@@ -338,7 +338,8 @@ const Engine = (() => {
       else if (o.state === 'resuming') env = Math.min(1, 1 - o.pz / (q.rf || 1));
       if (q.fi > 0 && v.fresh && v.running) env *= Math.min(1, (AC.currentTime - v.t0) / q.fi);
       if (q.fo > 0 && !el && !loop) env *= Math.min(1, o.left / q.fo);
-      const g = lin(dbOf(w.c.vol)) * (w.list ? 1 : lin(dbOf(o.lv ?? .83))) * lin(q.gain || 0) * env;
+      // pad: il livello del suono parte già sul suo faderino (lv), quindi non si moltiplica due volte
+      const g = lin(dbOf(w.c.vol)) * (w.list ? lin(q.gain || 0) : lin(dbOf(o.lv ?? .83))) * env;
       v.gain(Math.max(0, g));
     }
   }

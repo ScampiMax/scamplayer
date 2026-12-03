@@ -486,7 +486,7 @@ body.focused .fbar{display:flex}
   <header class="top">
     <button class="show" id="showb"><b id="pjn">Il giardino dei ciliegi</b><span><span id="scn">Atto II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Salva</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.13</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.14</small>
     <button class="tbtn opt" id="optb" aria-label="Opzioni">⚙</button><button class="tbtn" id="edit1">Modifica un suono</button><button class="tbtn" id="edit">Modifica suoni</button>
     <div class="fadeall">
       <button class="go" id="fadeall">FADE ALL</button>
@@ -658,13 +658,15 @@ desk.addEventListener('click',e=>{
  if(editMode&&(a==='pad'||a==='act')){openEd(a==='pad'?c.pads[+b.dataset.j]:c.cues[c.i],c);return}
  if(press&&press.long){press=null;return}
  if(a==='pad'){const p=c.pads[+b.dataset.j];if(p.state==='idle'&&c.nce){c.nce=false;ch.forEach(o=>{if(o.kind==='list'){if(o.state==='paused'||o.state==='pausing'){}else if(o.state!=='idle'&&!outFade(o,ftT(c))){o.state='fading';o.fadeLeft=o.fade=ftT(c)}}else o.pads.forEach(q=>{if(q!==p&&q.state!=='idle'){q.state='fading';q.fadeLeft=q.fade=ftT(c)}})});toast('Next clip fade others: "'+p.n+'" parte, tutto il resto sfuma in '+fs(ftT(c))+' s');setTimeout(render,0)}}
- if(a==='pad'){const p=c.pads[+b.dataset.j];if(p.state==='idle'){exclusive(k);p.state=p.loop?'loop':'play';p.left=p.loop?0:dur(p)}else if(p.state==='loop'&&c.loopEnd){p.state='ending';toast('"'+p.n+'" si ferma alla fine del giro')}else p.state='idle';paint(k);return}
+ if(a==='pad'){const p=c.pads[+b.dataset.j];if(p.state==='idle'){exclusive(k);p.state=p.loop?'loop':'play';p.left=p.loop?0:dur(p);p.lv=vOf(p.gain||0)}else if(p.state==='loop'&&c.loopEnd){p.state='ending';toast('"'+p.n+'" si ferma alla fine del giro')}else p.state='idle';paint(k);return}
  if(a==='act'){
   const now=Date.now();
   if(last.k===k&&now-last.t<320){clearTimeout(tapH);last={k:-1,t:0};if(c.state==='idle')start(k,true);else c.ov='next';render();toast(c.name+': play e prosegue con i successivi');return}
   last={k,t:now};tapH=setTimeout(()=>{if(c.state==='idle')start(k,false);else{const go=goes(c);stopCh(c);if(go)advance(k);}paint(k)},330);
  }
 });
+// posizione del fader per un livello in dB (inverso della scala del fader)
+const vOf=db=>db>=0?Math.min(1,.83+db/6*.17):db>=-10?.83+db/10*.28:db>=-20?.55-(-10-db)/10*.25:db>-60?.3-(-20-db)/40*.3:0;
 const dbs=v=>v<=0?'−∞':v>=.83?'+'+((v-.83)/.17*6).toFixed(1):(v>=.55?((v-.83)/.28*10):v>=.3?(-10-(.55-v)/.25*10):(-20-(.3-v)/.3*40)).toFixed(1).replace('-','−');
 function drawFbar(){const fb=$('fbar');if(focus)focus=focus.filter(k=>k<ch.length);if(focus&&!focus.length)focus=null;document.body.classList.toggle('focused',!!focus);if(!focus){fb.innerHTML='';return}
  fb.innerHTML=`<span>Vista: ${focus.map(k=>`<b style="--c:${ch[k].c}">${esc(ch[k].name)}${focus.length>1?` <i data-fx="${k}">×</i>`:''}</b>`).join('')}</span><span class="fadd">${ch.map((c,k)=>focus.includes(k)?'':`<button data-fa="${k}" style="--c:${c.c}">+ ${esc(c.name)}</button>`).join('')}</span><button class="fall" data-fall="1">▦ Tutti i canali</button>`}
@@ -893,7 +895,7 @@ setInterval(()=>{
  ch.forEach((c,k)=>{
   if(c.kind==='list'&&!c.cues.length){}
   else if(c.kind==='list'){if(c.state==='play'&&eff(c)==='mix'){const q=c.cues[c.i];if(c.left<=(q.mix||0)&&c.left>0){const n=nextOn(c);if(n>=0){if(OPT.tail)Engine.tail(q);leave(c);c.i=n;start(k,false,true);render();toast('Automix: parte «'+c.cues[n].n+'»')}else if(c.seqLoop)wrap(k)}}syncLoop(c);const cur=c.cues[c.i],wasPlay=c.state==='play',wasFade=c.state==='fading';c.loop=effL(c);c.len=dur(cur);if(step(c,dt)){if(wasPlay&&goes(c)){const n=nextOn(c),m=eff(c);if(n>=0){leave(c);c.i=n;start(k,false,m==='mix')}else if(c.playlist&&c.seqLoop){wrap(k);return}render()}else if(wasFade&&c.adv){c.adv=false;advance(k)}}}
-  else c.pads.forEach(p=>{step(p,dt);if(p.state!=='idle')p.hold=2;else if(p.hold>0)p.hold-=dt;if(p.state!=='idle'&&p.lv<=.005){p.zt=(p.zt||0)+dt;if(p.zt>=4){p.state='idle';p.zt=0;p.lv=.8;toast('"'+p.n+'" fermato: 4 s a −∞')}}else p.zt=0});
+  else c.pads.forEach(p=>{step(p,dt);if(p.state!=='idle')p.hold=2;else if(p.hold>0)p.hold-=dt;if(p.state!=='idle'&&p.lv<=.005){p.zt=(p.zt||0)+dt;if(p.zt>=4){p.state='idle';p.zt=0;p.lv=vOf(p.gain||0);toast('"'+p.n+'" fermato: 4 s a −∞')}}else p.zt=0});
   paint(k);
   const s=desk.children[k],lv=c.kind==='list'?(c.state==='idle'||c.state==='paused'?0:c.state==='fading'?c.fadeLeft/c.fade:c.state==='pausing'?c.pz/(c.pzT||c.cues[c.i].pf):c.state==='resuming'?1-c.pz/c.cues[c.i].rf:1):Math.min(1,c.pads.filter(p=>p.state!=='idle').length*.7);
   const lvl=(e,pk)=>{if(!e)return;const db=pk>0?20*Math.log10(pk):-99,x=Math.max(0,Math.min(1,(db+60)/66));e.style.setProperty('--h',(100-x*100)+'%')};

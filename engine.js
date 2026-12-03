@@ -452,5 +452,5 @@ const Engine = (() => {
   const previewGain = g => pv && pv.gain(g);
   const previewOn = () => !!pv;
 
-  return { remove, setPrj, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
+  return { LOOP_MAX: REG_MAX - 30, SHORT_MAX, remove, setPrj, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
 })();

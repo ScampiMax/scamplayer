@@ -24,7 +24,7 @@ const Engine = (() => {
   function loadMeta() {
     return new Promise((ok, ko) => {
       const m = new Map(), c = db.transaction('files').objectStore('files').openCursor();
-      c.onsuccess = () => { const cur = c.result; if (!cur) { META = m; return ok(m); } const v = cur.value; m.set(v.id, { id: v.id, name: v.name, cat: v.cat, size: v.size, dur: v.dur }); cur.continue(); };
+      c.onsuccess = () => { const cur = c.result; if (!cur) { META = m; return ok(m); } const v = cur.value; m.set(v.id, { id: v.id, name: v.name, cat: v.cat, size: v.size, dur: v.dur, prj: v.prj || null, tab: !!v.tab }); cur.continue(); };
       c.onerror = () => ko(c.error);
     });
   }
@@ -45,25 +45,34 @@ const Engine = (() => {
     });
   }
   // entries: [{path, size, blob: () => Promise<Blob>}]; onProgress(testo, frazione)
-  async function importEntries(entries, onProgress = () => {}) {
+  // prjOf(parti del percorso, indice della cartella categoria) -> id del progetto (o null per saltare)
+  // tab: file aggiunti dal tablet (da riportare poi sul Synology)
+  async function importEntries(entries, onProgress = () => {}, prjOf = () => null, tab = false) {
     await ready;
-    entries = entries.filter(e => AUD.test(e.path) && !/(^|\/)(__MACOSX|#recycle|@eaDir)\//.test(e.path) && !/(^|\/)\._/.test(e.path));
-    const tot = entries.reduce((a, e) => a + e.size, 0) || 1, added = [];
+    const ok = e => !/(^|\/)(__MACOSX|#recycle|@eaDir)\//.test(e.path) && !/(^|\/)\._/.test(e.path);
+    const json = entries.filter(e => ok(e) && /scamplayer\.json$/i.test(e.path));
+    entries = entries.filter(e => ok(e) && AUD.test(e.path));
+    const tot = entries.reduce((a, e) => a + e.size, 0) || 1, added = [], updated = [], seen = [], prjs = new Set();
     let n = 0, done = 0, skip = 0;
     for (const e of entries) {
       n++;
-      const parts = e.path.split('/').filter(Boolean), cat = catOf(parts), file = parts[parts.length - 1], id = cat + '/' + file;
+      const parts = e.path.split('/').filter(Boolean), cat = catOf(parts), file = parts[parts.length - 1];
+      let ci = -1; for (let i = parts.length - 2; i >= 0; i--) if (parts[i].toLowerCase() === cat.toLowerCase()) { ci = i; break; }
+      const prj = prjOf(parts, ci); if (prj === false) continue;
+      let id = (prj ? prj + '/' : '') + cat + '/' + file; const lg = META.get(cat + '/' + file); if (prj && !META.has(id) && lg && lg.prj === prj) id = lg.id; seen.push(id); if (prj) prjs.add(prj);
       const old = META.get(id);
-      if (old && old.size === e.size) { skip++; done += e.size; onProgress(`${n}/${entries.length}: ${file} (già presente)`, done / tot); continue; }
+      if (old && old.size === e.size) { skip++; done += e.size; if (old.tab && !tab) { const v = await tx('readonly', s => s.get(id)); v.tab = false; await tx('readwrite', s => s.put(v)); old.tab = false; } onProgress(`${n}/${entries.length}: ${file} (già presente)`, done / tot); continue; }
       onProgress(`${n}/${entries.length}: ${file}`, done / tot);
       const blob = await e.blob(), dur = await durationOf(blob), name = file.replace(/\.[^.]+$/, '');
-      await tx('readwrite', s => s.put({ id, name, cat, size: e.size, dur, blob }));
-      META.set(id, { id, name, cat, size: e.size, dur }); bufs.delete(id); urls.delete(id);
-      added.push(id); done += e.size; onProgress(`${n}/${entries.length}: ${file}`, done / tot);
+      await tx('readwrite', s => s.put({ id, name, cat, size: e.size, dur, blob, prj, tab }));
+      META.set(id, { id, name, cat, size: e.size, dur, prj, tab }); bufs.delete(id); urls.delete(id); WAVES.forEach((v, k) => { if (k.startsWith(id + '|')) WAVES.delete(k); });
+      (old ? updated : added).push(id); done += e.size; onProgress(`${n}/${entries.length}: ${file}`, done / tot);
     }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-    return { added, skipped: skip, total: entries.length };
+    return { added, updated, skipped: skip, total: entries.length, seen, prjs: [...prjs], json };
   }
+  async function remove(ids) { await ready; for (const id of ids) { await tx('readwrite', s => s.delete(id)); META.delete(id); bufs.delete(id); urls.delete(id); } }
+  async function setPrj(ids, prj) { await ready; for (const id of ids) { const v = await tx('readonly', s => s.get(id)); if (!v) continue; v.prj = prj; await tx('readwrite', s => s.put(v)); META.get(id).prj = prj; } }
   const fromFiles = list => [...list].map(f => ({ path: f.webkitRelativePath || f.name, size: f.size, blob: async () => f }));
 
   /* zip letto a pezzi dalla directory centrale: mai caricato tutto in memoria (store/deflate, ZIP64) */
@@ -443,5 +452,5 @@ const Engine = (() => {
   const previewGain = g => pv && pv.gain(g);
   const previewOn = () => !!pv;
 
-  return { wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
+  return { remove, setPrj, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
 })();

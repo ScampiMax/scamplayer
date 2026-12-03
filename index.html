@@ -299,6 +299,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .ie{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
 .pl .ie button{display:flex;align-items:center;justify-content:center;text-align:center;min-height:50px;border-radius:10px;background:#2a2a33;border:1px solid var(--line);font-weight:600}
 .pick.iw{z-index:9}
+#ioc h4{margin:4px 0 6px}
+#ioc .ie{grid-template-columns:repeat(4,minmax(0,1fr))}
+.iob{display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:58px;padding:6px 10px;border-radius:10px;background:#2a2a33;border:1px solid var(--line);font-weight:600;font-size:11.5px;text-align:left;cursor:pointer}
+.iob small{font-weight:400;color:var(--dim);font-size:8.6px}
+.iob:disabled{opacity:.45}
+.sumg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sumg span{background:var(--panel2);border-radius:10px;padding:8px;text-align:center;font-size:9.4px;color:var(--dim)}
+.sumg b{display:block;font:700 22px/1.1 'Barlow Condensed',sans-serif;color:#fff}
+.missl{display:flex;flex-wrap:wrap;gap:4px;max-height:140px;overflow:auto}
+.missl span{background:#2a2a33;border-radius:6px;padding:4px 8px;font-size:9.4px}
+.fi .tab{color:#e8c547;font-weight:600}
+.sn{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;margin-right:8px;border-radius:6px;background:#fff;color:#111;font:700 13px/1 'Barlow Condensed',sans-serif}
+.prog{height:8px;background:#2a2a33;border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:#fff}
+.iwbar{display:flex;gap:8px;justify-content:flex-end}
 .pick.iw .box{width:min(640px,100%);border-top-color:#fff;padding:16px 18px;display:grid;gap:10px}
 .iw h3{margin:0}
 .iw p{margin:0;color:var(--dim);font-size:10.1px}
@@ -419,7 +433,7 @@ header.top{position:relative}
   <header class="top">
     <button class="show" id="showb"><b id="pjn">Il giardino dei ciliegi</b><span><span id="scn">Atto II</span> <span id="dirty"></span> ▾</span></button>
     <button class="tbtn sv" id="save" hidden>Salva</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.3.8</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.0</small>
     <button class="tbtn opt" id="optb" aria-label="Opzioni">⚙</button><button class="tbtn" id="edit1">Modifica un suono</button><button class="tbtn" id="edit">Modifica suoni</button>
     <div class="fadeall">
       <button class="go" id="fadeall">FADE ALL</button>
@@ -437,7 +451,7 @@ header.top{position:relative}
  <div class="wbar" id="wbar"></div>
  <div class="fl" id="efl"></div>
 </div></div>
-<div class="pick sw" id="sw"><div class="box"><div class="sh"><div><h3>Progetti e scene</h3><small>Una scena salva i suoni caricati, il loro ordine, le impostazioni, i fader e le opzioni di tutti i canali.</small></div><button class="kb" id="swclose" style="padding:0 22px">Chiudi</button></div><div class="cols"><div><h4>Progetti</h4><div class="pl" id="pl"></div></div><div><h4 id="slh">Scene</h4><div class="sl" id="sl"></div></div></div><div class="sbar"><input id="nsn" placeholder="Nome della nuova scena (facoltativo)" maxlength="40"><button class="pri2" id="newact">+ Nuova scena con gli stessi suoni</button><button class="pri" id="saveover">Salva su questa scena</button></div><div class="sbar2"><button class="pri2" id="addch">+ Aggiungi un canale alla scena</button></div><button class="kp" id="kp" aria-pressed="true"><i></i><span><b>Mantieni la Playlist al cambio scena</b><small>Quando carichi una scena, la Playlist continua a suonare così com'è: non si ferma e non viene sostituita.</small></span></button><p class="note2">Caricando una scena, i suoni in corso sfumano nel tempo di FADE ALL. Nel bozzetto i salvataggi restano solo in questo browser.</p></div></div>
+<div class="pick sw" id="sw"><div class="box"><div class="sh"><div><h3>Progetti e scene</h3><small>Una scena salva i suoni caricati, il loro ordine, le impostazioni, i fader e le opzioni di tutti i canali.</small></div><button class="kb" id="swclose" style="padding:0 22px">Chiudi</button></div><div class="cols"><div><h4>Progetti</h4><div class="pl" id="pl"></div></div><div><h4 id="slh">Scene</h4><div class="sl" id="sl"></div></div></div><div id="ioc"></div><div class="sbar"><input id="nsn" placeholder="Nome della nuova scena (facoltativo)" maxlength="40"><button class="pri2" id="newact">+ Nuova scena con gli stessi suoni</button><button class="pri" id="saveover">Salva su questa scena</button></div><div class="sbar2"><button class="pri2" id="addch">+ Aggiungi un canale alla scena</button></div><button class="kp" id="kp" aria-pressed="true"><i></i><span><b>Mantieni la Playlist al cambio scena</b><small>Quando carichi una scena, la Playlist continua a suonare così com'è: non si ferma e non viene sostituita.</small></span></button><p class="note2">Caricando una scena, i suoni in corso sfumano nel tempo di FADE ALL. Le scene restano salvate sul tablet: con «Invia backup» ne tieni una copia sul Synology.</p></div></div>
 <div class="pick tw" id="tw"><div class="box"><h3>Aggiungi un canale</h3><p>Scegli il tipo. Il canale nuovo compare a destra e si salva con la scena.</p><div class="types" id="types"></div><button class="kb close" id="twclose">Annulla</button></div></div>
 <div class="pick iw" id="iw"><div class="box" id="iwb"></div></div>
 <div class="ftp" id="ftp"><b id="ftn"></b><small id="ftd"></small><div class="ftr"><button data-d="-.5">−</button><span id="ftv"></span><button data-d=".5">+</button></div><div class="ftq"><button data-v="0.5">0.5</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="4">4</button><button data-v="8">8</button></div><button class="ftok" id="ftok">Fatto</button></div>
@@ -657,26 +671,27 @@ document.addEventListener('pointerdown',e=>{
 
 /* aggiungere suoni a un canale */
 let addK=0,addCat=null,picked=[],addSlot=null;
-const libCats=()=>{const n={};Engine.meta().forEach(m=>n[m.cat]=(n[m.cat]||0)+1);return [...Engine.CATS.filter(c=>n[c]),...Object.keys(n).filter(c=>!Engine.CATS.includes(c)).sort()].map(c=>[c,n[c]])};
+const lib=()=>{const id=projects[curP].id;return Engine.meta().filter(m=>m.prj===id)};
+const libCats=()=>{const n={};lib().forEach(m=>n[m.cat]=(n[m.cat]||0)+1);return [...Engine.CATS.filter(c=>n[c]),...Object.keys(n).filter(c=>!Engine.CATS.includes(c)).sort()].map(c=>[c,n[c]])};
 const usedIn=id=>ch.filter(c=>(c.cues||c.pads||[]).some(q=>q.fid===id)).map(c=>c.name);
 function openAdd(k,slot){addK=k;delete $('apath').dataset.msg;addSlot=slot??null;picked=[];const c=ch[k];$('abox').style.setProperty('--c',c.c);$('at').textContent='Aggiungi a '+c.name;$('pick').classList.remove('on');
  const cats=libCats().map(x=>x[0]);addCat=cats.includes(c.name)?c.name:c.playlist&&cats.includes('Playlist')?'Playlist':cats.includes(addCat)?addCat:cats[0]??null;drawAdd();$('addw').classList.add('on')}
 function drawAdd(){const cats=libCats();if(!cats.some(x=>x[0]===addCat))addCat=cats[0]?.[0]??null;
  $('asrc').innerHTML=cats.map(([c,n])=>`<button data-cat="${esc(c)}" aria-pressed="${c===addCat}">${esc(c)}<small>${n}</small></button>`).join('');
- const list=Engine.meta().filter(m=>m.cat===addCat).sort((a,b)=>a.name.localeCompare(b.name,'it',{numeric:true}));
+ const list=lib().filter(m=>m.cat===addCat).sort((a,b)=>a.name.localeCompare(b.name,'it',{numeric:true}));
  if(!$('apath').dataset.busy)$('apath').textContent=$('apath').dataset.msg||(list.length?'':'La libreria è vuota: importa file, una cartella o uno zip.');
- $('afiles').innerHTML=list.map(m=>{const on=picked.indexOf(m.id),u=usedIn(m.id);return `<button class="fi" data-id="${esc(m.id)}" aria-pressed="${on>=0}"><i>${on>=0?on+1:''}</i><span>${esc(m.name)}</span><span class="x">${u.length?'in '+esc(u.join(', ')):''}</span><span class="d">${fmt(m.dur)}</span></button>`}).join('');
+ $('afiles').innerHTML=list.map(m=>{const on=picked.indexOf(m.id),u=usedIn(m.id);return `<button class="fi" data-id="${esc(m.id)}" aria-pressed="${on>=0}"><i>${on>=0?on+1:''}</i><span>${esc(m.name)}</span><span class="x">${m.tab?'<b class="tab">solo sul tablet</b> ':''}${u.length?'in '+esc(u.join(', ')):''}</span><span class="d">${fmt(m.dur)}</span></button>`}).join('');
  const n=picked.length;$('ago').disabled=!n;$('ago').textContent=n?'Aggiungi '+n+(n>1?' suoni':' suono'):'Aggiungi'}
 $('asrc').addEventListener('click',e=>{const b=e.target.closest('button');if(b){addCat=b.dataset.cat;drawAdd()}});
 $('afiles').addEventListener('click',e=>{const b=e.target.closest('.fi');if(!b)return;const id=b.dataset.id,i=picked.indexOf(id);if(i>=0)picked.splice(i,1);else picked.push(id);drawAdd()});
-async function runImport(getEntries){const ap=$('apath');ap.dataset.busy=1;
- try{const es=await getEntries();const r=await Engine.importEntries(es,(t,f)=>{ap.textContent='Importo '+t+' · '+Math.round(f*100)+'%'});
-  delete ap.dataset.busy;ap.dataset.msg=r.total?`${r.added.length} file importati`+(r.skipped?`, ${r.skipped} già presenti`:''):'Nessun file audio trovato';
+async function runImport(getEntries,tab){const ap=$('apath');ap.dataset.busy=1;const pid=projects[curP].id;
+ try{const es=await getEntries();const r=await Engine.importEntries(es,(t,f)=>{ap.textContent='Importo '+t+' · '+Math.round(f*100)+'%'},()=>pid,!!tab);
+  delete ap.dataset.busy;ap.dataset.msg=r.total?`${r.added.length} file importati`+(r.updated.length?`, ${r.updated.length} aggiornati`:'')+(r.skipped?`, ${r.skipped} già presenti`:'')+(tab?' · segnati «solo sul tablet»: ricordati di mandarli al Synology dal pannello Progetti':''):'Nessun file audio trovato';
   if(r.added.length){const m0=Engine.metaOf(r.added[0]);const c=ch[addK],inCh=r.added.filter(id=>Engine.metaOf(id).cat===c.name);addCat=inCh.length?c.name:m0.cat;r.added.filter(id=>Engine.metaOf(id).cat===addCat).forEach(id=>{if(!picked.includes(id))picked.push(id)})}
  }catch(err){delete ap.dataset.busy;ap.dataset.msg='Errore: '+err.message}
  drawAdd()}
-$('aif').onchange=e=>{const l=[...e.target.files];e.target.value='';runImport(async()=>Engine.fromFiles(l))};
-$('aid').onchange=e=>{const l=[...e.target.files];e.target.value='';runImport(async()=>Engine.fromFiles(l))};
+$('aif').onchange=e=>{const l=[...e.target.files];e.target.value='';runImport(async()=>Engine.fromFiles(l),true)};
+$('aid').onchange=e=>{const l=[...e.target.files];e.target.value='';runImport(async()=>Engine.fromFiles(l),true)};
 $('aiz').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)runImport(()=>Engine.zipEntries(f))};
 $('acancel').onclick=()=>$('addw').classList.remove('on');
 $('addw').addEventListener('click',e=>{if(e.target.id==='addw')$('addw').classList.remove('on')});
@@ -701,31 +716,72 @@ $('tw').addEventListener('click',e=>{if(e.target.id==='tw'){$('tw').classList.re
  const c=Object.assign({name,excl:false,vol:.8,state:'idle',left:0,i:0},T.mk());if(c.kind==='list')c.cues=[];else c.pads=[];
  ch.push(c);$('tw').classList.remove('on');render();desk.scrollTo({left:desk.scrollWidth,behavior:'smooth'});toast('Canale «'+name+'» aggiunto');if(c.kind==='list')setTimeout(()=>openAdd(ch.length-1),350)});
 
-/* importa / esporta */
-const IMP=[
- {n:'Il gabbiano',w:'Synology › Teatro › Il gabbiano',k:'Cartella',sz:'2,1 GB · 64 file',v:'Teatro Comunale, Vicenza',sc:['Atto I','Atto II','Atto III','Atto IV']},
- {n:'Le stagioni, presentazione',w:'Synology › Backup › Le stagioni.zip',k:'Pacchetto',sz:'340 MB · 12 file',v:'Libreria Feltrinelli',sc:['Serata','Prova']},
- {n:'Concerto di Natale',w:'Synology › Musica › Natale 2026.zip',k:'Pacchetto',sz:'890 MB · 28 file',v:'Chiesa di San Rocco',sc:['Primo tempo','Secondo tempo']}];
-const DEST=[{n:'Synology',w:'Synology › Backup',s:'tramite Synology Drive'},{n:'Memoria del tablet',w:'Download',s:'per copiarlo poi dove vuoi'},{n:'Chiavetta USB',w:'USB_SUONI',s:'se collegata'}];
-let io=null;
-const treeOf=(name,sc)=>`Player Teatro/\n  ${name}/\n    Sottofondi/\n    Suoni e Loop/\n    Stacchi/\n    Playlist/\n    Scene/\n${sc.map(x=>'      '+x+'.scena').join('\n')}`;
-function openIO(t){io={t,sel:0,busy:false};drawIO();$('iw').classList.add('on')}
-function drawIO(){const P=projects[selP];
- if(io.t==='imp'){$('iwb').innerHTML=`<h3>Importa un progetto</h3><p>Scegli una cartella di progetto o un pacchetto .zip. Nell'app vera si aprirà il selettore di Android, che vede il Synology tramite Synology Drive o le cartelle di rete. I file vengono copiati sul tablet, così durante lo spettacolo non serve la rete.</p>
-  <div class="opts">${IMP.map((x,i)=>`<button data-i="${i}" aria-pressed="${io.sel===i}"><b>${esc(x.n)}</b><em>${x.k}<br>${x.sz}</em><small>${esc(x.w)}</small></button>`).join('')}</div>
-  <pre class="tree">${esc(treeOf(IMP[io.sel].n,IMP[io.sel].sc))}</pre><div class="prog"><i id="iop"></i></div><p id="iot"></p>
-  <div class="iwbar"><button class="kb" id="iocancel">Annulla</button><button class="kb go" id="iogo" ${io.busy?'disabled':''}>Importa «${esc(IMP[io.sel].n)}»</button></div>`}
- else{$('iwb').innerHTML=`<h3>Esporta «${esc(P.n)}»</h3><p>Crea un unico pacchetto .zip con tutte le cartelle e le scene del progetto, da usare come copia di sicurezza o per portarlo su un altro tablet.</p>
-  <div class="opts">${DEST.map((x,i)=>`<button data-i="${i}" aria-pressed="${io.sel===i}"><b>${x.n}</b><em>${x.s}</em><small>${esc(x.w)} › ${esc(P.n)}.zip</small></button>`).join('')}</div>
-  <pre class="tree">${esc(treeOf(P.n,P.scenes.map(x=>x.n)))}</pre><div class="prog"><i id="iop"></i></div><p id="iot"></p>
-  <div class="iwbar"><button class="kb" id="iocancel">Annulla</button><button class="kb go" id="iogo" ${io.busy?'disabled':''}>Esporta su ${DEST[io.sel].n}</button></div>`}}
-$('iw').addEventListener('click',e=>{if(!io)return;if(e.target.id==='iw'||e.target.id==='iocancel'){if(!io.busy)$('iw').classList.remove('on');return}
- const o=e.target.closest('[data-i]');if(o&&!io.busy){io.sel=+o.dataset.i;drawIO();return}
- if(e.target.id==='iogo'&&!io.busy){io.busy=true;e.target.disabled=true;let pct=0;const tot=io.t==='imp'?IMP[io.sel].sz.split('· ')[1]:'';
-  const h=setInterval(()=>{pct=Math.min(100,pct+7+Math.random()*9);$('iop').style.width=pct+'%';$('iot').textContent=(io.t==='imp'?'Copio sul tablet… ':'Creo il pacchetto… ')+Math.floor(pct)+'%'+(tot?' di '+tot:'');
-   if(pct>=100){clearInterval(h);io.busy=false;
-    if(io.t==='imp'){const X=IMP[io.sel];let nm=X.n;if(projects.some(P=>P.n===nm))nm+=' (importato)';projects.push({n:nm,v:X.v,scenes:X.sc.map((x,i)=>({n:x,t:stamp(),d:JSON.parse(JSON.stringify(projects[0].scenes[i%projects[0].scenes.length].d))}))});selP=projects.length-1;persist();$('iw').classList.remove('on');drawSw();toast('Importato «'+nm+'» con '+X.sc.length+' scene')}
-    else{$('iw').classList.remove('on');toast('Esportato «'+projects[selP].n+'.zip» su '+DEST[io.sel].n)}}},160)}});
+/* aggiornamento da zip, backup delle scene, suoni aggiunti dal tablet */
+const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const normN=n=>n.toLowerCase().replace(/\s+/g,' ').trim();
+const stemOf=n=>n.replace(/\.zip$/i,'').replace(/\s*\(\d+\)$/,'').replace(/[ _-]\d{1,3}$/,'').trim();
+const newProject=n=>{const P={id:uid(),n,v:'',scenes:[{n:'Scena 1',t:stamp(),d:JSON.parse(JSON.stringify(base))}]};projects.push(P);return P};
+let iwBusy=false;
+const iwShow=h=>{$('iwb').innerHTML=h;$('iw').classList.add('on')};
+async function zipUpdate(file){
+ const stem=stemOf(file.name),made=[],cache={};
+ const prjOf=(parts,ci)=>{const nm=ci>0?parts[ci-1]:stem;const k=normN(nm);if(cache[k])return cache[k];
+  let P=projects.find(P=>normN(P.n)===k);if(!P&&ci<=0)P=projects[curP];if(!P){P=newProject(nm);made.push(P)}return cache[k]=P.id};
+ iwBusy=true;iwShow(`<h3>Aggiorno da «${esc(file.name)}»</h3><div class="prog"><i id="iop"></i></div><p id="iot">Leggo lo zip…</p>`);
+ let r;try{r=await Engine.importEntries(await Engine.zipEntries(file),(t,f)=>{$('iop').style.width=Math.round(f*100)+'%';$('iot').textContent=t},prjOf,false)}
+ catch(e){iwBusy=false;iwShow(`<h3>Zip non letto</h3><p>${esc(e.message)}</p><div class="iwbar"><button class="kb" id="iocancel">Chiudi</button></div>`);return}
+ iwBusy=false;persist();
+ const seen=new Set(r.seen),miss=Engine.meta().filter(m=>r.prjs.includes(m.prj)&&!seen.has(m.id)&&!m.tab);
+ zipRes={miss:miss.map(m=>m.id),json:r.json};
+ const pn=r.prjs.map(id=>projects.find(P=>P.id===id)?.n).filter(Boolean);
+ iwShow(`<h3>Aggiornato ${pn.map(n=>'«'+esc(n)+'»').join(', ')||'—'}</h3>
+  <div class="sumg"><span><b>${r.added.length}</b>nuovi</span><span><b>${r.updated.length}</b>cambiati</span><span><b>${r.skipped}</b>già presenti</span><span><b>${miss.length}</b>non più nello zip</span></div>
+  ${made.length?`<p>Creato il progetto ${made.map(P=>'«'+esc(P.n)+'»').join(', ')}.</p>`:''}
+  ${miss.length?`<p><b>Questi suoni sono sul tablet ma non nello zip.</b> Se li togli, spariscono anche dalle scene.</p><div class="missl">${miss.map(m=>`<span>${esc(m.cat)} › ${esc(m.name)}</span>`).join('')}</div><div class="iwbar"><button class="kb" id="zkeep">Lasciali</button><button class="kb go" id="zdel">Togli questi ${miss.length}</button></div>`:''}
+  ${r.json.length?`<p>Nello zip c'è un backup delle scene (${esc(r.json[0].path.split('/').pop())}).</p><div class="iwbar"><button class="kb go" id="zjson">Carica le scene dal backup nello zip</button></div>`:''}
+  <p class="note2">I suoni sono copiati nell'app: ora puoi eliminare «${esc(file.name)}» dai Download.</p>
+  <div class="iwbar"><button class="kb" id="iocancel">Chiudi</button></div>`);
+ render();head();if($('sw').classList.contains('on'))drawSw();
+}
+let zipRes=null;
+function dropFids(ids){const S=new Set(ids),f=c=>{if(c.cues){const cur=c.cues[c.i];c.cues=c.cues.filter(q=>!S.has(q.fid));c.i=Math.max(0,c.cues.indexOf(cur))}if(c.pads)c.pads=c.pads.filter(p=>!S.has(p.fid))};
+ projects.forEach(P=>P.scenes.forEach(Sc=>Sc.d.forEach(f)));ch.forEach(c=>{if(c.state!=='idle'&&c.cues&&S.has(c.cues[c.i]?.fid))stopCh(c);f(c)})}
+// backup: un file .scamplayer.json con il progetto e tutte le sue scene
+const fname=n=>n.replace(/[\\/:*?"<>|]+/g,'_');
+const backupFile=P=>new File([JSON.stringify({app:'scamplayer',v:1,saved:new Date().toISOString(),project:P},null,1)],fname(P.n)+'.scamplayer.json',{type:'application/json'});
+async function shareFile(f,title){
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title});return 'shared'}catch(e){if(e.name==='AbortError')return 'abort'}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);return 'download'}
+function applyBackup(txt,src){let o;try{o=JSON.parse(txt)}catch(e){toast('File di backup non valido');return}
+ if(!o||o.app!=='scamplayer'||!o.project||!Array.isArray(o.project.scenes)){toast('Questo file non è un backup di Scamplayer');return}
+ const B=o.project,prev=JSON.stringify(projects);let P=projects.find(P=>P.id===B.id)||projects.find(P=>normN(P.n)===normN(B.n));
+ if(P){const keep=P.id;Object.assign(P,B);P.id=keep}else{P=B;P.id=P.id||uid();projects.push(P)}
+ const pi=projects.indexOf(P);if(pi===curP){curS=Math.min(curS,P.scenes.length-1);load(P.scenes[curS].d)}
+ selP=pi;persist();head();if($('sw').classList.contains('on'))drawSw();
+ toast('Scene di «'+P.n+'» caricate dal backup'+(o.saved?' del '+new Date(o.saved).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''),()=>{projects=JSON.parse(prev);persist();load(projects[curP].scenes[curS].d);head();drawSw()})}
+// zip senza compressione per riportare sul Synology i suoni aggiunti dal tablet
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+async function makeZip(files){const parts=[],cen=[];let off=0;const enc=new TextEncoder();
+ for(const f of files){const nm=enc.encode(f.path),data=new Uint8Array(await f.blob.arrayBuffer()),crc=crc32(data);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);
+  parts.push(h.buffer,nm,data);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  cen.push(c.buffer,nm);off+=30+nm.length+data.length}
+ const cs=cen.reduce((a,x)=>a+(x.byteLength??x.length),0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,e.buffer],{type:'application/zip'})}
+const tabOnly=P=>Engine.meta().filter(m=>m.prj===P.id&&m.tab);
+async function sendTab(P){const l=tabOnly(P);if(!l.length){toast('Nessun suono aggiunto dal tablet in «'+P.n+'»');return}
+ iwShow(`<h3>Preparo lo zip…</h3><p>${l.length} suoni aggiunti dal tablet</p>`);
+ const z=await makeZip(await Promise.all(l.map(async m=>({path:P.n+'/'+m.cat+'/'+m.id.split('/').pop(),blob:await Engine.getBlob(m.id)}))));
+ const f=new File([z],fname(P.n)+' - dal tablet.zip',{type:'application/zip'});
+ iwShow(`<h3>Suoni aggiunti dal tablet</h3><p>Lo zip contiene ${l.length} suoni, già nelle cartelle giuste (${[...new Set(l.map(m=>m.cat))].join(', ')}). Mandalo con Synology Drive e scompattalo nella cartella madre: i suoni finiscono nelle cartelle di «${esc(P.n)}». Al prossimo zip dal Synology non saranno più segnati «solo sul tablet».</p><div class="iwbar"><button class="kb" id="iocancel">Chiudi</button><button class="kb go" id="tshare">Condividi lo zip</button></div>`);
+ $('tshare').onclick=async()=>{const r=await shareFile(f,f.name);if(r==='download')toast('Zip salvato nei Download')}}
+$('iw').addEventListener('click',async e=>{const id=e.target.id;
+ if((id==='iw'||id==='iocancel')&&!iwBusy){$('iw').classList.remove('on');return}
+ if(id==='zkeep'){e.target.parentElement.previousElementSibling.remove();e.target.parentElement.remove();return}
+ if(id==='zdel'&&zipRes){const ids=zipRes.miss;await Engine.remove(ids);dropFids(ids);persist();render();head();toast(ids.length+' suoni tolti dal tablet e dalle scene');e.target.parentElement.previousElementSibling.remove();e.target.parentElement.remove();return}
+ if(id==='zjson'&&zipRes){const j=zipRes.json[0];applyBackup(await (await j.blob()).text(),'zip');e.target.disabled=true;e.target.textContent='Scene caricate'}});
 document.addEventListener('touchmove',e=>{if(dragging)e.preventDefault()},{passive:false});
 function openPick(k){
  const c=ch[k];$('pbox').style.setProperty('--c',c.c);
@@ -890,21 +946,26 @@ const base=snap();
 let projects=[{n:'Spettacolo Test',v:'',scenes:[{n:'Scena 1',t:'',d:base}]}];
 let curP=0,curS=0,selP=0,ask=null,keepPl=true;
 try{const sv=JSON.parse(localStorage.getItem('scamplayer-progetti')||'null');if(sv&&sv.projects){if(sv.keepPl!=null)keepPl=sv.keepPl;projects=sv.projects;projects.forEach(P=>P.scenes.forEach(S=>S.d.forEach(c=>{if(c.kind==='list'&&c.name==='Sottofondi'&&c.pofMode==null){c.pofMode=true;c.pof=true;delete c.excl}})));curP=sv.curP;curS=sv.curS;selP=curP;load(projects[curP].scenes[curS].d,true)}}catch(e){}
+projects.forEach(P=>{P.id??=uid()});
 function persist(){try{localStorage.setItem('scamplayer-progetti',JSON.stringify({projects,curP,curS,keepPl}))}catch(e){}}
 const noPl=d=>keepPl?d.filter(c=>!c.playlist):d;
 const isDirty=()=>JSON.stringify(noPl(snap()))!==JSON.stringify(noPl(projects[curP].scenes[curS].d));
-function head(){const P=projects[curP],S=P.scenes[curS];$('pjn').textContent=P.n;$('scn').textContent=S.n;const d=isDirty();$('dirty').textContent=d?'· modifiche non salvate':'';$('save').classList.toggle('on',d)}
+function head(){const P=projects[curP],S=P.scenes[curS];$('pjn').textContent=P.n;$('scn').textContent=(curS+1)+' · '+S.n;const d=isDirty();$('dirty').textContent=d?'· modifiche non salvate':'';$('save').classList.toggle('on',d)}
 function load(d,quiet){const nw=JSON.parse(JSON.stringify(d));nw.forEach(c=>{if(c.cues){c.state='idle';c.left=0;c.i=0}});
  const merge=()=>{if(keepPl&&!quiet){const live=ch.filter(c=>c.playlist);if(live.length){const out=[];let used=0;nw.forEach(c=>{if(c.playlist){if(used<live.length)out.push(live[used++])}else out.push(c)});while(used<live.length)out.push(live[used++]);return out}}return nw};
  if(!quiet&&ch.some(c=>playing(c)&&!(keepPl&&c.playlist))){ch.forEach(c=>{if(!(keepPl&&c.playlist))fadeCh(c,fadeT)});setTimeout(()=>{ch.splice(0,ch.length,...merge());render();head()},fadeT*1000)}else{ch.splice(0,ch.length,...merge());if(!quiet){render();head()}}}
 const stamp=()=>{const d=new Date();return d.getDate()+' '+['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'][d.getMonth()]+', '+d.toTimeString().slice(0,5)};
 function drawSw(){
- $('pl').innerHTML=projects.map((P,i)=>`<button data-p="${i}" aria-pressed="${i===selP}"><b>${esc(P.n)}</b><small>${esc(P.v)} · ${P.scenes.length} scen${P.scenes.length>1?'e':'a'}</small></button>`).join('')+'<button class="new" id="newp">+ Nuovo progetto</button><div class="ie"><button id="imp">↓ Importa</button><button id="exp">↑ Esporta</button></div>';
+ $('pl').innerHTML=projects.map((P,i)=>`<button data-p="${i}" aria-pressed="${i===selP}"><b>${esc(P.n)}</b><small>${P.v?esc(P.v)+' · ':''}${P.scenes.length} scen${P.scenes.length>1?'e':'a'}</small></button>`).join('')+'<button class="new" id="newp">+ Nuovo progetto</button>';
+ const P0=projects[selP],nt=tabOnly(P0).length;
+ $('ioc').innerHTML=`<h4>Suoni e backup di «${esc(P0.n)}»</h4><div class="ie"><label class="iob">↓ Aggiorna i suoni da zip<small>dal Synology: aggiunge solo le novità</small><input id="uz" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></label><button class="iob" id="bk">↑ Invia backup delle scene<small>file .scamplayer.json da mettere sul Synology</small></button><label class="iob">↓ Carica un backup<small>ripristina le scene da un file .scamplayer.json</small><input id="ub" type="file" accept=".json,application/json" hidden></label><button class="iob" id="tz" ${nt?'':'disabled'}>↑ Suoni aggiunti dal tablet (${nt})<small>${nt?'zip da riportare sul Synology':'nessuno da riportare'}</small></button></div>`;
+ $('uz').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)zipUpdate(f)};
+ $('ub').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)applyBackup(await f.text(),'file')};
  const P=projects[selP];$('slh').textContent='Scene di '+P.n;
  $('sl').innerHTML=P.scenes.map((S,i)=>{const cur=selP===curP&&i===curS,id=selP+':'+i;
   if(ask&&ask.id===id&&ask.t==='ren')return `<div class="sr"><input id="renin" value="${esc(S.n)}" maxlength="40"><button data-a="renok" data-s="${i}">OK</button><button data-a="no">Annulla</button><span></span><span></span></div>`;
   if(ask&&ask.id===id&&ask.t==='del')return `<div class="sr"><span><b>Eliminare ${esc(S.n)}?</b><small>Non si può annullare</small></span><button class="yes" data-a="delok" data-s="${i}">Elimina</button><button data-a="no">No</button><span></span><span></span></div>`;
-  return `<div class="sr ${cur?'cur':''}"><span><b>${esc(S.n)}</b><small>${cur?'<span class="in">in uso</span> · ':''}salvata ${esc(S.t)} · ${S.d.reduce((a,c)=>a+(c.cues||c.pads).length,0)} suoni</small></span><button class="ld" data-a="ld" data-s="${i}">${cur?'Ricarica':'Carica'}</button><button data-a="dup" data-s="${i}">Duplica</button><button data-a="ren" data-s="${i}">Rinomina</button><button class="rm" data-a="del" data-s="${i}" ${P.scenes.length<2?'disabled':''}>Elimina</button></div>`}).join('');
+  return `<div class="sr ${cur?'cur':''}"><span><b><em class="sn">${i+1}</em>${esc(S.n)}</b><small>${cur?'<span class="in">in uso</span> · ':''}salvata ${esc(S.t)} · ${S.d.reduce((a,c)=>a+(c.cues||c.pads).length,0)} suoni</small></span><button class="ld" data-a="ld" data-s="${i}">${cur?'Ricarica':'Carica'}</button><button data-a="dup" data-s="${i}">Duplica</button><button data-a="ren" data-s="${i}">Rinomina</button><button class="rm" data-a="del" data-s="${i}" ${P.scenes.length<2?'disabled':''}>Elimina</button></div>`}).join('');
  $('saveover').textContent='Salva su «'+projects[curP].scenes[curS].n+'»';
 }
 $('kp').onclick=()=>{keepPl=!keepPl;$('kp').setAttribute('aria-pressed',keepPl);persist();toast(keepPl?'La Playlist resta com\'è quando cambi scena':'Al cambio scena anche la Playlist viene sostituita')};
@@ -913,9 +974,9 @@ $('swclose').onclick=()=>$('sw').classList.remove('on');
 $('sw').addEventListener('click',e=>{
  if(e.target.id==='sw'){$('sw').classList.remove('on');return}
  const pb=e.target.closest('[data-p]');if(pb){selP=+pb.dataset.p;ask=null;drawSw();return}
- if(e.target.id==='imp'){openIO('imp');return}
- if(e.target.id==='exp'){openIO('exp');return}
- if(e.target.id==='newp'){projects.push({n:'Nuovo progetto '+(projects.length+1),v:'luogo da definire',scenes:[{n:'Scena 1',t:stamp(),d:snap()}]});selP=projects.length-1;persist();drawSw();toast('Progetto creato con la scena attuale: rinominalo come vuoi');return}
+ if(e.target.closest('#bk')){const P=projects[selP];if(selP===curP&&isDirty())toast('Attenzione: la scena in uso ha modifiche non salvate, non sono nel backup');shareFile(backupFile(P),P.n).then(r=>{if(r==='download')toast('Backup salvato nei Download: copialo nella cartella del progetto sul Synology')});return}
+ if(e.target.closest('#tz')){sendTab(projects[selP]);return}
+ if(e.target.id==='newp'){projects.push({id:uid(),n:'Nuovo progetto '+(projects.length+1),v:'',scenes:[{n:'Scena 1',t:stamp(),d:JSON.parse(JSON.stringify(base))}]});selP=projects.length-1;persist();drawSw();toast('Progetto creato con la scena attuale: rinominalo come vuoi');return}
  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.s,P=projects[selP];
  if(a==='ld'){curP=selP;curS=i;load(P.scenes[i].d);persist();drawSw();toast('Caricata «'+P.scenes[i].n+'»');$('sw').classList.remove('on')}
  if(a==='ren'){ask={id:selP+':'+i,t:'ren'};drawSw();$('renin').focus()}
@@ -934,8 +995,12 @@ $('saveover').onclick=saveOver;
 $('addch').onclick=()=>{$('sw').classList.remove('on');openTypes()};$('save').onclick=saveOver;
 setInterval(head,700);head();
 render();
-Engine.ready.then(()=>{
- const lib=Engine.meta();if(!lib.length||ch.some(c=>(c.cues||c.pads||[]).length))return;
+Engine.ready.then(async()=>{
+ // file importati prima dei progetti: vanno al progetto che li usa (o a quello in uso)
+ const old=Engine.meta().filter(m=>!m.prj);
+ if(old.length){const by={};old.forEach(m=>{const P=projects.find(P=>P.scenes.some(S=>S.d.some(c=>(c.cues||c.pads||[]).some(q=>q.fid===m.id))))||projects[curP];(by[P.id]??=[]).push(m.id)});
+  for(const pid in by)await Engine.setPrj(by[pid],pid)}
+ const lib=Engine.meta().filter(m=>m.prj===projects[curP].id);if(!lib.length||ch.some(c=>(c.cues||c.pads||[]).length))return;
  const by=n=>ch.find(c=>c.name===n);
  const sorted=lib.slice().sort((a,b)=>a.name.localeCompare(b.name,'it',{numeric:true}));
  if(sorted.some(m=>m.cat==='Playlist')&&!ch.some(c=>c.playlist)){const T=TYPES.find(t=>t.n==='Playlist');ch.push(Object.assign({name:'Playlist',excl:false,vol:.83,state:'idle',left:0,i:0,cues:[]},T.mk()))}

@@ -494,7 +494,7 @@ body.focused .fbar{display:flex}
   <header class="top">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.5.3</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.5.4</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <div class="fadeall">
       <button class="go" id="fadeall">FADE ALL</button>
@@ -524,7 +524,7 @@ const OPT_KEY='scamplayer-opzioni',OPT0={out:-30,in:-30,win:30,tail:true,clean:t
 const cleanN=s=>{const o=String(s??'');let t=o.replace(/\.(wav|mp3|m4a|aac|flac|ogg)$/i,'').replace(/[\(\[]\s*\d*\s*[\)\]]/g,' ').replace(/[_.]+/g,' ').replace(/\s*[-–—~#+]+\s*/g,' ').replace(/\s+/g,' ').trim();t=t.replace(/^([a-z]?\d+[a-z]?\s+)+/i,'').replace(/(\s+v?\d+)+$/i,'').trim();if(!t)return o;return t[0].toUpperCase()+t.slice(1)};
 const ownN=q=>{if(q.nc)return true;const m=window.Engine&&Engine.metaOf(q.fid);return !!m&&q.n!==m.name};
 const nm=q=>!q?'':OPT.clean&&!ownN(q)?cleanN(q.n):q.n;
-const CN={Sottofondi:'Beds',Suoni:'SFX',Loop:'Loops',Stacchi:'Cues'};
+const CN={Sottofondi:'Music Beds',Suoni:'Sounds',Loop:'Loops',Stacchi:'Breaks'};
 const dn=s=>{s=String(s??'');const k=Object.keys(CN).find(x=>s===x||s.startsWith(x+' '));return k?CN[k]+s.slice(k.length):s};
 {
 const LOOP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>';

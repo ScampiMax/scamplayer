@@ -119,6 +119,33 @@ const Engine = (() => {
   const urlOf = async id => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(await getBlob(id))); return urls.get(id); };
   const metaDur = q => (META.get(q.fid) || {}).dur || q.d || 0;
 
+  // file lunghi con loop: si carica in memoria solo il tratto dall'inizio del loop all'OUT
+  const REG_MAX = 240, regs = new Map();
+  function region(fid, r0, r1) {
+    const k = fid + '|' + r0 + '|' + r1;
+    if (!regs.has(k)) {
+      if (regs.size >= 4) regs.delete(regs.keys().next().value);
+      regs.set(k, (async () => {
+        const blob = await getBlob(fid), w = await wavInfo(blob);
+        if (w) {
+          const fb = w.ch * w.bits / 8, bs = w.bits / 8, f0 = Math.floor(r0 * w.sr), nf = Math.min(Math.ceil((r1 - r0) * w.sr), Math.floor(w.size / fb) - f0);
+          const dv = new DataView(await blob.slice(w.off + f0 * fb, w.off + (f0 + nf) * fb).arrayBuffer());
+          const ab = AC.createBuffer(w.ch, nf, w.sr), chs = []; for (let c = 0; c < w.ch; c++) chs.push(ab.getChannelData(c));
+          for (let i = 0; i < nf; i++) for (let c = 0; c < w.ch; c++) { const o = i * fb + c * bs; let v;
+            if (w.f === 3) v = bs === 8 ? dv.getFloat64(o, true) : dv.getFloat32(o, true);
+            else if (bs === 2) v = dv.getInt16(o, true) / 32768; else if (bs === 3) v = ((dv.getUint8(o) | dv.getUint8(o + 1) << 8 | dv.getInt8(o + 2) << 16)) / 8388608;
+            else if (bs === 4) v = dv.getInt32(o, true) / 2147483648; else v = (dv.getUint8(o) - 128) / 128;
+            chs[c][i] = v; }
+          return { buf: ab, base: f0 / w.sr };
+        }
+        const m = META.get(fid), bps = blob.size / (m.dur || 1), a = Math.max(0, Math.floor((r0 - 0.5) * bps));
+        const ab = await AC.decodeAudioData(await blob.slice(a, Math.ceil((r1 + 0.5) * bps)).arrayBuffer());
+        return { buf: ab, base: a / bps };
+      })().catch(e => { regs.delete(k); throw e; }));
+    }
+    return regs.get(k);
+  }
+
   class Voice {
     constructor(q) {
       this.q = q; this.fid = q.fid; this.tok = 0; this.running = false; this.loop = false;
@@ -141,11 +168,18 @@ const Engine = (() => {
             this.startAt = AC.currentTime; this.startOff = offset;
           }
         } else {
-          const u = await urlOf(this.fid); if (t !== this.tok) return;
-          const el = new Audio(u); el.preload = 'auto';
-          this.mes = AC.createMediaElementSource(el); this.mes.connect(this.g);
-          el.currentTime = offset; await el.play(); if (t !== this.tok) { el.pause(); return; }
-          this.el = el;
+          const q = this.q, rEnd = Math.min(q.out, q.lout + 30), useReg = q.loop && q.lout - q.lin <= REG_MAX - 30 && q.lout > q.lin + 0.5;
+          let R = null; const rp = useReg ? region(this.fid, q.lin, rEnd) : null;
+          if (rp && offset >= lin - 0.01) { try { R = await rp; } catch (e) { console.warn('regione', e); } if (t !== this.tok) return; }
+          if (R) { this.regOn(R, lout); this.seg(Math.max(0, offset - R.base), AC.currentTime, 0); }
+          else {
+            const u = await urlOf(this.fid); if (t !== this.tok) return;
+            const el = new Audio(u); el.preload = 'auto';
+            this.mes = AC.createMediaElementSource(el); this.eg = AC.createGain(); this.mes.connect(this.eg); this.eg.connect(this.g);
+            el.currentTime = offset; await el.play(); if (t !== this.tok) { el.pause(); return; }
+            this.el = el;
+            if (rp) rp.then(R2 => { if (t === this.tok) this.handoff(R2, t, lout); }).catch(e => console.warn('regione', e));
+          }
         }
         this.t0 = AC.currentTime; this.running = true;
       } catch (e) { console.warn('audio', this.fid, e); this.failed = e; }
@@ -155,13 +189,15 @@ const Engine = (() => {
       const s = AC.createBufferSource(), sg = AC.createGain(); s.buffer = this.buf; s.connect(sg); sg.connect(this.g);
       const C = 24, up = new Float32Array(C), dn = new Float32Array(C);
       for (let i = 0; i < C; i++) { const x = i / (C - 1); up[i] = Math.sin(x * Math.PI / 2); dn[i] = Math.cos(x * Math.PI / 2); }
-      if (fadeIn) { sg.gain.setValueAtTime(0, at); sg.gain.setValueCurveAtTime(up, at, this.xf); }
+      const fd = typeof fadeIn === 'number' ? fadeIn : this.xf;
+      if (fadeIn && fd > 0) { sg.gain.setValueAtTime(0, at); sg.gain.setValueCurveAtTime(up, at, fd); }
       s.start(at, off); const g = { s, sg, at, off, dn }; this.segs.push(g);
       s.onended = () => { try { s.disconnect(); sg.disconnect(); } catch (e) {} if (this.segs) this.segs = this.segs.filter(x => x !== g); };
       this.plan();
     }
     plan() {
-      clearTimeout(this.ptm); if (!this.loop || !this.segs || !this.segs.length) return;
+      clearTimeout(this.ptm); if (!this.segs || !this.segs.length) return;
+      if (!this.loop) { this.tailOut(); return; }
       const cur = this.segs[this.segs.length - 1], endAt = cur.at + (this.lout - cur.off), nextAt = endAt - this.xf;
       if (nextAt <= AC.currentTime + 0.02) return;
       const tok = this.tok;
@@ -172,9 +208,48 @@ const Engine = (() => {
         this.seg(this.lin, nextAt, true);
       }, Math.max(0, (nextAt - AC.currentTime - 0.4) * 1000));
     }
+    // uscito dal loop, se l'OUT è oltre il tratto in memoria si torna allo streaming con un crossfade
+    tailOut() {
+      if (!this.buf || this.base == null || !this.segs || !this.segs.length || this.el) return;
+      const regEnd = this.base + this.buf.duration; if (regEnd >= this.q.out - 0.3) return;
+      const cur = this.segs[this.segs.length - 1], endAt = cur.at + (this.buf.duration - cur.off), tok = this.tok;
+      clearTimeout(this.ttm);
+      this.ttm = setTimeout(async () => {
+        if (tok !== this.tok || this.loop || this.segs[this.segs.length - 1] !== cur) return;
+        const u = await urlOf(this.fid), el = new Audio(u); el.preload = 'auto';
+        const mes = AC.createMediaElementSource(el), eg = AC.createGain(); eg.gain.value = 0; mes.connect(eg); eg.connect(this.g);
+        el.currentTime = this.pos() + 0.15; await el.play().catch(() => {});
+        if (tok !== this.tok) { el.pause(); return; }
+        const now = AC.currentTime; eg.gain.setValueAtTime(0, now); eg.gain.linearRampToValueAtTime(1, now + 0.3);
+        cur.sg.gain.cancelScheduledValues(now); cur.sg.gain.setValueAtTime(cur.sg.gain.value, now); cur.sg.gain.linearRampToValueAtTime(0, now + 0.3);
+        const segs = this.segs; this.segs = null; this.buf = null; this.base = 0; this.lin = this.q.lin; this.lout = this.q.lout;
+        this.el = el; this.mes = mes; this.eg = eg;
+        setTimeout(() => segs.forEach(x => { try { x.s.stop(); } catch (e) {} }), 400);
+      }, Math.max(0, (endAt - AC.currentTime - 2) * 1000));
+    }
+    regOn(R, lout) {
+      this.buf = R.buf; this.base = R.base; this.segs = this.segs || [];
+      this.lin = this.lin - R.base; this.lout = Math.min(lout - R.base, R.buf.duration);
+      this.xf = Math.max(0, Math.min(+this.q.xf || 0, (this.lout - this.lin) / 2));
+    }
+    // dallo streaming al tratto in memoria con un crossfade breve, poco prima dell'inizio del loop
+    handoff(R, t, lout) {
+      const linF = this.lin, outF = this.q.out;
+      this.hot = setInterval(() => {
+        if (t !== this.tok || !this.el) { clearInterval(this.hot); return; }
+        const ct = this.el.currentTime; if (linF - ct > 0.35) return;
+        clearInterval(this.hot);
+        const T = Math.max(linF, ct + 0.15); if (T >= outF - 0.2) return;
+        const at = AC.currentTime + (T - ct), el = this.el, eg = this.eg, mes = this.mes;
+        this.regOn(R, lout); this.seg(T - R.base, at, 0.12);
+        eg.gain.setValueAtTime(1, at); eg.gain.linearRampToValueAtTime(0, at + 0.12);
+        setTimeout(() => { if (this.el === el) this.el = null; el.pause(); el.removeAttribute('src'); el.load(); try { mes.disconnect(); eg.disconnect(); } catch (e) {} }, (at - AC.currentTime + 0.3) * 1000);
+      }, 40);
+    }
     pos() {
+      const now = AC.currentTime;
+      if (this.segs && this.segs.length) { let g = null; for (const x of this.segs) if (x.at <= now) g = x; if (g || !this.el) { g = g || this.segs[0]; return (this.base || 0) + g.off + now - g.at; } }
       if (this.el) return this.el.currentTime;
-      if (this.segs && this.segs.length) { const now = AC.currentTime; let g = this.segs[0]; for (const x of this.segs) if (x.at <= now) g = x; return g.off + now - g.at; }
       let t = this.startOff + AC.currentTime - this.startAt;
       if (this.loop && t >= this.lout) t = this.lin + (t - this.lin) % (this.lout - this.lin);
       return t;
@@ -182,25 +257,27 @@ const Engine = (() => {
     setLoop(loop) {
       if (loop === this.loop) return;
       if (this.segs) {
-        this.loop = loop;
+        this.loop = loop; if (this.el) return;
         if (loop) { this.plan(); return; }
         clearTimeout(this.ptm); const now = AC.currentTime;
         // giro successivo già programmato ma non ancora partito: lo tolgo e il giro in corso prosegue fino alla fine
         const pend = this.segs.filter(x => x.at > now);
         if (pend.length) { pend.forEach(x => { try { x.s.stop(); } catch (e) {} }); this.segs = this.segs.filter(x => x.at <= now);
           const cur = this.segs[this.segs.length - 1]; if (cur) { cur.sg.gain.cancelScheduledValues(now); cur.sg.gain.setValueAtTime(1, now); try { cur.s.stop(now + 3600 * 24); } catch (e) {} } }
+        this.tailOut();
         return;
       }
+      if (this.el) { this.loop = loop; return; }
       if (this.src) { this.startOff = this.pos(); this.startAt = AC.currentTime; this.src.loop = loop; }
       this.loop = loop;
     }
-    seekIfLooped() { if (this.el && this.loop && this.el.currentTime >= this.lout - 0.03) this.el.currentTime = this.lin; }
+    seekIfLooped() { if (this.el && !this.segs && this.loop && this.el.currentTime >= this.lout - 0.03) this.el.currentTime = this.lin; }
     gain(v) { this.g.gain.setTargetAtTime(v, AC.currentTime, 0.03); }
     level() { if (!this.running) return 0; this.an.getFloatTimeDomainData(this.tbuf); let pk = 0; for (const x of this.tbuf) { const a = x < 0 ? -x : x; if (a > pk) pk = a; } return pk; }
     stop(fade = 0.05) {
       this.tok++; const g = this.g.gain, now = AC.currentTime;
       g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + fade);
-      const src = this.src, el = this.el, mes = this.mes, segs = this.segs || []; this.running = false; this.src = this.el = null; this.segs = null; clearTimeout(this.ptm);
+      const src = this.src, el = this.el, mes = this.mes, segs = this.segs || []; this.running = false; this.src = this.el = null; this.segs = null; clearTimeout(this.ptm); clearTimeout(this.ttm); clearInterval(this.hot);
       setTimeout(() => {
         try { src && src.stop(); } catch (e) {}
         segs.forEach(x => { try { x.s.stop(); } catch (e) {} });

@@ -132,9 +132,14 @@ const Engine = (() => {
       try {
         if (this.mode === 'buf') {
           const b = await buffer(this.fid); if (t !== this.tok) return;
-          const s = AC.createBufferSource(); s.buffer = b; s.loop = loop; s.loopStart = lin; s.loopEnd = Math.min(lout, b.duration);
-          s.connect(this.g); s.start(0, Math.min(offset, b.duration - 0.01)); this.src = s;
-          this.startAt = AC.currentTime; this.startOff = offset;
+          this.buf = b; this.lout = Math.min(lout, b.duration); this.xf = Math.max(0, Math.min(+this.q.xf || 0, (this.lout - this.lin) / 2));
+          this.segs = [];
+          if (this.xf > 0.01) this.seg(Math.min(offset, b.duration - 0.01), AC.currentTime, false);
+          else {
+            const s = AC.createBufferSource(); s.buffer = b; s.loop = loop; s.loopStart = lin; s.loopEnd = this.lout;
+            s.connect(this.g); s.start(0, Math.min(offset, b.duration - 0.01)); this.src = s;
+            this.startAt = AC.currentTime; this.startOff = offset;
+          }
         } else {
           const u = await urlOf(this.fid); if (t !== this.tok) return;
           const el = new Audio(u); el.preload = 'auto';
@@ -145,14 +150,47 @@ const Engine = (() => {
         this.t0 = AC.currentTime; this.running = true;
       } catch (e) { console.warn('audio', this.fid, e); this.failed = e; }
     }
+    // loop con crossfade: ogni giro è una sorgente nuova che entra mentre la precedente sfuma (potenza costante)
+    seg(off, at, fadeIn) {
+      const s = AC.createBufferSource(), sg = AC.createGain(); s.buffer = this.buf; s.connect(sg); sg.connect(this.g);
+      const C = 24, up = new Float32Array(C), dn = new Float32Array(C);
+      for (let i = 0; i < C; i++) { const x = i / (C - 1); up[i] = Math.sin(x * Math.PI / 2); dn[i] = Math.cos(x * Math.PI / 2); }
+      if (fadeIn) { sg.gain.setValueAtTime(0, at); sg.gain.setValueCurveAtTime(up, at, this.xf); }
+      s.start(at, off); const g = { s, sg, at, off, dn }; this.segs.push(g);
+      s.onended = () => { try { s.disconnect(); sg.disconnect(); } catch (e) {} if (this.segs) this.segs = this.segs.filter(x => x !== g); };
+      this.plan();
+    }
+    plan() {
+      clearTimeout(this.ptm); if (!this.loop || !this.segs || !this.segs.length) return;
+      const cur = this.segs[this.segs.length - 1], endAt = cur.at + (this.lout - cur.off), nextAt = endAt - this.xf;
+      if (nextAt <= AC.currentTime + 0.02) return;
+      const tok = this.tok;
+      this.ptm = setTimeout(() => {
+        if (tok !== this.tok || !this.loop || this.segs[this.segs.length - 1] !== cur) return;
+        cur.sg.gain.cancelScheduledValues(nextAt); cur.sg.gain.setValueCurveAtTime(cur.dn, nextAt, this.xf);
+        cur.stopAt = endAt + 0.05; try { cur.s.stop(cur.stopAt); } catch (e) {}
+        this.seg(this.lin, nextAt, true);
+      }, Math.max(0, (nextAt - AC.currentTime - 0.4) * 1000));
+    }
     pos() {
       if (this.el) return this.el.currentTime;
+      if (this.segs && this.segs.length) { const now = AC.currentTime; let g = this.segs[0]; for (const x of this.segs) if (x.at <= now) g = x; return g.off + now - g.at; }
       let t = this.startOff + AC.currentTime - this.startAt;
       if (this.loop && t >= this.lout) t = this.lin + (t - this.lin) % (this.lout - this.lin);
       return t;
     }
     setLoop(loop) {
       if (loop === this.loop) return;
+      if (this.segs) {
+        this.loop = loop;
+        if (loop) { this.plan(); return; }
+        clearTimeout(this.ptm); const now = AC.currentTime;
+        // giro successivo già programmato ma non ancora partito: lo tolgo e il giro in corso prosegue fino alla fine
+        const pend = this.segs.filter(x => x.at > now);
+        if (pend.length) { pend.forEach(x => { try { x.s.stop(); } catch (e) {} }); this.segs = this.segs.filter(x => x.at <= now);
+          const cur = this.segs[this.segs.length - 1]; if (cur) { cur.sg.gain.cancelScheduledValues(now); cur.sg.gain.setValueAtTime(1, now); try { cur.s.stop(now + 3600 * 24); } catch (e) {} } }
+        return;
+      }
       if (this.src) { this.startOff = this.pos(); this.startAt = AC.currentTime; this.src.loop = loop; }
       this.loop = loop;
     }
@@ -162,9 +200,10 @@ const Engine = (() => {
     stop(fade = 0.05) {
       this.tok++; const g = this.g.gain, now = AC.currentTime;
       g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + fade);
-      const src = this.src, el = this.el, mes = this.mes; this.running = false; this.src = this.el = null;
+      const src = this.src, el = this.el, mes = this.mes, segs = this.segs || []; this.running = false; this.src = this.el = null; this.segs = null; clearTimeout(this.ptm);
       setTimeout(() => {
         try { src && src.stop(); } catch (e) {}
+        segs.forEach(x => { try { x.s.stop(); } catch (e) {} });
         if (el) { el.pause(); el.removeAttribute('src'); el.load(); }
         try { mes && mes.disconnect(); this.g.disconnect(); this.an.disconnect(); } catch (e) {}
       }, fade * 1000 + 60);

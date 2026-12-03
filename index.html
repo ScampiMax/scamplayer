@@ -252,6 +252,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .sh small{display:block;color:var(--dim);font:400 10.1px Inter,sans-serif;margin-top:4px}
 .wave{position:relative;height:clamp(150px,26vh,230px);background:#0e0e11;border-radius:10px;border:1px solid var(--line);touch-action:none}
 .wave svg{position:absolute;inset:0;width:100%;height:100%}
+.wbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wbar .kb{min-height:40px;padding:0 14px}
+.wbar .kb.pv{background:#ffd84a;color:#111;border-color:#ffd84a}
+.wbar .wsp{flex:1}
+.wbar small{color:var(--dim);font-size:9.4px}
 .wave text{font:600 9.4px Inter,sans-serif;fill:#fff}
 .fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 @media(min-width:1000px){.fl{grid-template-columns:repeat(5,minmax(0,1fr))}}
@@ -261,7 +266,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .stp{display:grid;grid-template-columns:48px 1fr 48px;align-items:center}
 .stp button,.seg button{min-height:46px;border-radius:8px;background:#2a2a33;font-size:17.2px}
 .stp output{text-align:center;font:600 18.7px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 .seg button{font:600 12.5px/1 Inter,sans-serif}
 .seg button[aria-pressed=true]{background:var(--c);color:#111}
 .f input[type=range]{width:100%;height:46px;accent-color:var(--c)}
@@ -413,7 +418,7 @@ header.top{position:relative}
   <header class="top">
     <button class="show" id="showb"><b id="pjn">Il giardino dei ciliegi</b><span><span id="scn">Atto II</span> <span id="dirty"></span> ▾</span></button>
     <button class="tbtn sv" id="save" hidden>Salva</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.3.5</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.3.6</small>
     <button class="tbtn opt" id="optb" aria-label="Opzioni">⚙</button><button class="tbtn" id="edit1">Modifica un suono</button><button class="tbtn" id="edit">Modifica suoni</button>
     <div class="fadeall">
       <button class="go" id="fadeall">FADE ALL</button>
@@ -426,8 +431,9 @@ header.top{position:relative}
 <div class="pick" id="pick"><div class="box" id="pbox"></div></div>
 <div class="pick aw" id="addw"><div class="box" id="abox"><h3 id="at"></h3><p>Scegli i file dalla libreria del tablet. Puoi selezionarne più di uno: vanno in fondo alla coda o alla griglia, nell'ordine in cui li tocchi. Con «Importa» porti nella libreria nuovi file, una cartella o uno zip (da Download, chiavetta USB, Synology Drive…).</p><div class="improw"><label class="kb">Importa file<input id="aif" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg" multiple hidden></label><label class="kb">Importa cartella<input id="aid" type="file" webkitdirectory multiple hidden></label><label class="kb">Importa zip<input id="aiz" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></label></div><div class="src" id="asrc"></div><div class="path" id="apath"></div><div class="files" id="afiles"></div><div class="abar"><button class="kb" id="acancel">Annulla</button><button class="kb go" id="ago" disabled>Aggiungi</button></div></div></div></div>
 <div class="ed" id="ed"><div class="sheet" id="sheet">
- <div class="sh"><div><h3 id="en"></h3><small id="ef"></small></div><button class="kb" id="edel" style="padding:0 18px;color:#ff6b6b;border-color:#ff6b6b55">Rimuovi</button><button class="kb" id="eplay" style="padding:0 20px">▶ Ascolta</button><button class="kb" id="eclose" style="padding:0 24px;background:#fff;color:#111">Fatto</button></div>
+ <div class="sh"><div><h3 id="en"></h3><small id="ef"></small></div><button class="kb" id="edel" style="padding:0 18px;color:#ff6b6b;border-color:#ff6b6b55">Rimuovi</button><button class="kb" id="eclose" style="padding:0 24px;background:#fff;color:#111">Fatto</button></div>
  <div class="wave" id="wave"><svg id="wsv"></svg></div>
+ <div class="wbar" id="wbar"></div>
  <div class="fl" id="efl"></div>
 </div></div>
 <div class="pick sw" id="sw"><div class="box"><div class="sh"><div><h3>Progetti e scene</h3><small>Una scena salva i suoni caricati, il loro ordine, le impostazioni, i fader e le opzioni di tutti i canali.</small></div><button class="kb" id="swclose" style="padding:0 22px">Chiudi</button></div><div class="cols"><div><h4>Progetti</h4><div class="pl" id="pl"></div></div><div><h4 id="slh">Scene</h4><div class="sl" id="sl"></div></div></div><div class="sbar"><input id="nsn" placeholder="Nome della nuova scena (facoltativo)" maxlength="40"><button class="pri2" id="newact">+ Nuova scena con gli stessi suoni</button><button class="pri" id="saveover">Salva su questa scena</button></div><div class="sbar2"><button class="pri2" id="addch">+ Aggiungi un canale alla scena</button></div><button class="kp" id="kp" aria-pressed="true"><i></i><span><b>Mantieni la Playlist al cambio scena</b><small>Quando carichi una scena, la Playlist continua a suonare così com'è: non si ferma e non viene sostituita.</small></span></button><p class="note2">Caricando una scena, i suoni in corso sfumano nel tempo di FADE ALL. Nel bozzetto i salvataggi restano solo in questo browser.</p></div></div>
@@ -784,70 +790,90 @@ const F=[
  {k:'lin',l:'Loop: inizio',u:' s',st:.1,lp:1},
  {k:'lout',l:'Loop: fine',u:' s',st:.1,lp:1},
  {k:'xf',l:'Loop: crossfade',u:' s',st:.1,lp:1},
- {k:'thr',l:'Il prossimo parte quando questo scende sotto',st:1,ls:1},
- {k:'mix',l:'Automix: il prossimo parte a (dalla fine)',st:.5},
+ {k:'mix',l:'Automix: entra il prossimo a (dalla fine)',st:.5},
  {k:'pf',l:'Pausa: fade in uscita',st:.5},
  {k:'rf',l:'Pausa: fade alla ripresa',st:.5}];
 const r1=v=>Math.round(v*10)/10;
 function clampQ(q){
- q.in=r1(Math.max(0,Math.min(q.in,q.d-.5)));q.out=r1(Math.max(q.in+.5,Math.min(q.out,q.d)));
+ const QD=qd(q);q.in=r1(Math.max(0,Math.min(q.in,QD-.5)));q.out=r1(Math.max(q.in+.5,Math.min(q.out,QD)));
  const D=q.out-q.in;q.fi=r1(Math.max(0,Math.min(q.fi,D)));q.fo=r1(Math.max(0,Math.min(q.fo,D-q.fi)));
  q.lin=r1(Math.max(q.in,Math.min(q.lin,q.out-.5)));q.lout=r1(Math.max(q.lin+.5,Math.min(q.lout,q.out)));
- q.xf=r1(Math.max(0,Math.min(q.xf,(q.lout-q.lin)/2)));q.gain=Math.max(-40,Math.min(6,q.gain));q.thr=Math.max(-60,Math.min(0,q.thr));q.pf=r1(Math.max(0,Math.min(10,q.pf)));if(q.mix!=null)q.mix=r1(Math.max(0,Math.min(30,q.mix)));q.rf=r1(Math.max(0,Math.min(10,q.rf)));
+ q.xf=r1(Math.max(0,Math.min(q.xf,(q.lout-q.lin)/2)));q.gain=Math.max(-40,Math.min(6,q.gain));q.pf=r1(Math.max(0,Math.min(10,q.pf)));if(q.mix!=null)q.mix=r1(Math.max(0,Math.min(30,q.mix)));q.rf=r1(Math.max(0,Math.min(10,q.rf)));
 }
 const fv=(f,v)=>f.k==='thr'?(v<0?'−':'')+Math.abs(v).toFixed(0)+' dB':f.k==='gain'?(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+' dB':(f.k==='in'||f.k==='out'||f.k==='lin'||f.k==='lout'?fmt(v):v.toFixed(1)+' s');
+let ev0=0,ev1=1,efoc=0,wdat=null,wtok=0,pvFrom=0,pvStop=0,pvRaf=0,pvKind='';
+const qd=q=>Engine.metaOf(q.fid)?.dur||q.d;
 function openEd(q,c){if(editOnce)setEdit(false);eq=q;ec=c;$('edel').hidden=!c.pads;$('sheet').style.setProperty('--c',c.c);$('en').textContent=q.n;
- $('ef').textContent=q.n.toLowerCase().replace(/[^a-zà-ù0-9]+/g,'_')+'.wav · durata file '+fmt(q.d)+' · canale '+c.name;
- $('ed').classList.add('on');drawEd()}
+ const m=Engine.metaOf(q.fid);$('ef').textContent=(m?m.name:'file non nella libreria')+' · durata file '+fmt(qd(q))+' · canale '+c.name;
+ ev0=0;ev1=qd(q);efoc=q.in;wdat=null;$('ed').classList.add('on');drawEd();loadWave()}
+function setView(a,b){const D=qd(eq),sp=Math.min(D,Math.max(2,b-a));a=Math.max(0,Math.min(D-sp,a));ev0=a;ev1=a+sp;wdat=null;drawWave();loadWave()}
+function zoom(f){const sp=(ev1-ev0)*f;setView(efoc-sp/2,efoc+sp/2)}
+async function loadWave(){const t=++wtok,q=eq,W=$('wsv').clientWidth||800,N=Math.max(100,Math.floor((W-16)/3));
+ try{const d=await Engine.wave(q.fid,ev0,ev1,N);if(t!==wtok||q!==eq)return;wdat=d}catch(e){if(t===wtok)wdat=false}drawWave()}
 function drawEd(){
  const q=eq,isList=ec.kind==='list';
- const fld=f=>{const dis=(f.lp&&!q.loop)||(f.ls&&q.end!=='next');
+ const fld=f=>{const dis=(f.lp&&!q.loop);
   if(f.k==='gain')return `<label class="f"><span>${f.l}</span><input type="range" id="e-gain" min="-40" max="6" step=".5" value="${q.gain}"><div class="stp"><button data-k="gain" data-s="-.5">−</button><output>${fv(f,q.gain)}</output><button data-k="gain" data-s=".5">+</button></div></label>`;
-  return `<div class="f ${dis?'dis':''}"><span>${f.l}</span><div class="stp"><button data-k="${f.k}" data-s="-${f.st}">−</button><output>${fv(f,q[f.k])}</output><button data-k="${f.k}" data-s="${f.st}">+</button></div></div>`};
+  return `<div class="f ${dis?'dis':''}"><span>${f.l}</span><div class="stp"><button data-k="${f.k}" data-s="-${f.st}">−</button><output>${fv(f,q[f.k]||0)}</output><button data-k="${f.k}" data-s="${f.st}">+</button></div></div>`};
  const by=k=>fld(F.find(f=>f.k===k));
  $('efl').innerHTML=['gain','in','out','fi','fo'].map(by).join('')+
   `<div class="f"><span>Loop</span><div class="seg"><button data-loop="0" aria-pressed="${!q.loop}">No</button><button data-loop="1" aria-pressed="${!!q.loop}">Sì</button></div></div>`+
   ['lin','lout','xf'].map(by).join('')+'<div></div>'+
-  (isList?`<div class="f"><span>A fine suono</span><div class="seg"><button data-end="stop" aria-pressed="${q.end==='stop'}">Si ferma</button><button data-end="next" aria-pressed="${q.end==='next'}">Va al prossimo</button></div></div>`+by('thr')+by('pf')+by('rf')+(ec.playlist?by('mix'):''):'');
- drawWave();
+  (isList?(ec.playlist?'':`<div class="f"><span>A fine suono</span><div class="seg"><button data-end="stop" aria-pressed="${(q.end||'stop')==='stop'}">Si ferma</button><button data-end="mix" aria-pressed="${q.end==='mix'}">Automix</button><button data-end="next" aria-pressed="${q.end==='next'}">Sequenza</button></div></div>`)+by('mix')+by('pf')+by('rf'):'');
+ drawBar();drawWave();
 }
+function drawBar(){const q=eq,on=Engine.previewOn(),b=(k,l)=>`<button class="kb${on&&pvKind===k?' pv':''}" data-pv="${k}">${on&&pvKind===k?'■ Stop':l}</button>`;
+ $('wbar').innerHTML=b('in','▶ Dall\'IN')+b('end','▶ Ultimi 5 s')+(q.loop?b('loop','▶ Giro del loop'):'')+'<span class="wsp"></span><small id="wview"></small><button class="kb" data-z="4">Zoom −</button><button class="kb" data-z=".25">Zoom +</button><button class="kb" data-z="0">Tutto</button>'}
 function drawWave(){
  const sv=$('wsv'),W=sv.clientWidth,H=sv.clientHeight,q=eq;if(!W)return;
- const top=26,bot=H-26,mid=(top+bot)/2,x=t=>8+t/q.d*(W-16),a=(bot-top)/2;
- let seed=[...q.n].reduce((h,ch)=>h*31+ch.charCodeAt(0)|0,7)>>>0||1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
- let bars='';const n=Math.floor((W-16)/4);
- for(let i=0;i<n;i++){const t=i/n*q.d,env=.35+.65*Math.abs(Math.sin(i/n*7+seed%5)),h=Math.max(1,a*env*(.3+.7*rnd()));bars+=`<rect x="${8+i*4}" y="${mid-h}" width="2.4" height="${2*h}"/>`}
- const xi=x(q.in),xo=x(q.out),xfi=x(q.in+q.fi),xfo=x(q.out-q.fo);
- let g=`<g fill="${ec.c}" opacity=".85">${bars}</g>`;
- g+=`<rect x="0" y="0" width="${xi}" height="${H}" fill="#0e0e11" opacity=".78"/><rect x="${xo}" y="0" width="${W-xo}" height="${H}" fill="#0e0e11" opacity=".78"/>`;
- g+=`<polygon points="${xi},${bot} ${xfi},${top} ${xi},${top}" fill="#0e0e11" opacity=".6"/><polygon points="${xo},${bot} ${xfo},${top} ${xo},${top}" fill="#0e0e11" opacity=".6"/>`;
+ const top=26,bot=H-26,mid=(top+bot)/2,sp=ev1-ev0,x=t=>8+(t-ev0)/sp*(W-16),a=(bot-top)/2,cl=v=>Math.max(-20,Math.min(W+20,v));
+ let bars='';
+ if(wdat){const n=wdat.length,bw=(W-16)/n;for(let i=0;i<n;i++){const h=Math.max(.5,a*Math.min(1,wdat[i]));bars+=`<rect x="${(8+i*bw).toFixed(1)}" y="${(mid-h).toFixed(1)}" width="${Math.max(1,bw*.7).toFixed(1)}" height="${(2*h).toFixed(1)}"/>`}}
+ const xi=cl(x(q.in)),xo=cl(x(q.out)),xfi=cl(x(q.in+q.fi)),xfo=cl(x(q.out-q.fo));
+ let g=wdat?`<g fill="${ec.c}" opacity=".85">${bars}</g>`:`<text x="${W/2}" y="${mid}" text-anchor="middle" style="fill:#888">${wdat===false?'forma d\'onda non disponibile':'carico la forma d\'onda…'}</text>`;
+ g+=`<line x1="8" y1="${mid}" x2="${W-8}" y2="${mid}" stroke="#333"/>`;
+ g+=`<rect x="0" y="0" width="${Math.max(0,xi)}" height="${H}" fill="#0e0e11" opacity=".78"/><rect x="${xo}" y="0" width="${Math.max(0,W-xo)}" height="${H}" fill="#0e0e11" opacity=".78"/>`;
  g+=`<polyline points="${xi},${bot} ${xfi},${top} ${xfo},${top} ${xo},${bot}" fill="none" stroke="#fff" stroke-width="2"/>`;
- if(q.loop){const l1=x(q.lin),l2=x(q.lout),xw=x(q.xf)-x(0);g+=`<rect x="${l1}" y="2" width="${l2-l1}" height="20" rx="4" fill="${ec.c}" opacity=".35"/><rect x="${l2-xw}" y="2" width="${xw}" height="20" fill="#fff" opacity=".35"/><text x="${l1+6}" y="16">loop</text><rect x="${l1-3}" y="0" width="6" height="${bot}" fill="#fff" opacity=".8"/><rect x="${l2-3}" y="0" width="6" height="${bot}" fill="#fff" opacity=".8"/>`}
+ if(q.loop){const l1=cl(x(q.lin)),l2=cl(x(q.lout)),xw=q.xf/sp*(W-16);g+=`<rect x="${l1}" y="2" width="${Math.max(0,l2-l1)}" height="20" rx="4" fill="${ec.c}" opacity=".35"/><rect x="${l2-xw}" y="2" width="${xw}" height="20" fill="#fff" opacity=".35"/><text x="${l1+6}" y="16">loop</text><rect x="${l1-3}" y="0" width="6" height="${bot}" fill="#fff" opacity=".8"/><rect x="${l2-3}" y="0" width="6" height="${bot}" fill="#fff" opacity=".8"/>`}
+ if(ec.kind==='list'&&q.mix>0){const xm=cl(x(q.out-q.mix));g+=`<line x1="${xm}" y1="${top}" x2="${xm}" y2="${bot}" stroke="#fff" stroke-dasharray="4 4"/><text x="${xm-6}" y="${top+14}" text-anchor="end">entra il prossimo</text>`}
+ if(ec.kind==='list'&&q.ain>q.in){const xa=cl(x(q.ain));g+=`<line x1="${xa}" y1="${top}" x2="${xa}" y2="${bot}" stroke="${ec.c}" stroke-dasharray="2 3" stroke-width="2"/><text x="${xa+6}" y="${bot-6}">parte da qui in automix</text>`}
  const tab=(xx,t,al)=>`<line x1="${xx}" y1="${top}" x2="${xx}" y2="${bot}" stroke="#fff" stroke-width="2"/><rect x="${al?xx-40:xx}" y="${bot}" width="40" height="24" rx="5" fill="#fff"/><text x="${al?xx-20:xx+20}" y="${bot+16}" text-anchor="middle" style="fill:#111">${t}</text>`;
- if(ec.kind==='list'&&q.end==='next'&&q.fo>0){const am=10**(q.thr/20),xt=xo-am*(xo-xfo),yt=bot-am*(bot-top);g+=`<line x1="${xt}" y1="${top}" x2="${xt}" y2="${bot}" stroke="#fff" stroke-dasharray="4 4"/><circle cx="${xt}" cy="${yt}" r="6" fill="${ec.c}" stroke="#fff" stroke-width="2"/><text x="${xt-8}" y="${top+16}" text-anchor="end">parte il prossimo</text>`}
  g+=tab(xi,'IN',0)+tab(xo,'OUT',1)+`<circle cx="${xfi}" cy="${top}" r="9" fill="#fff"/><circle cx="${xfo}" cy="${top}" r="9" fill="#fff"/>`;
- sv.innerHTML=g;
+ g+=`<line id="wph" x1="-10" y1="0" x2="-10" y2="${H}" stroke="#ffd84a" stroke-width="2"/>`;
+ sv.innerHTML=g;const v=$('wview');if(v)v.textContent=sp<qd(q)-.01?'vista '+fmt(ev0)+' – '+fmt(ev1):'tutto il file';
 }
+function pvStart(from,kind){const q=eq,loop=!!q.loop&&kind!=='tap';pvKind=kind;pvFrom=from;pvStop=from<q.out?q.out:qd(q);Engine.preview(q,from,loop);drawBar();cancelAnimationFrame(pvRaf);
+ const tick=()=>{if(!Engine.previewOn()||!eq){drawBar();return}const p=Engine.previewPos();
+  if(p!=null){const sv=$('wsv'),W=sv.clientWidth,xx=8+(p-ev0)/(ev1-ev0)*(W-16),l=$('wph');if(l){l.setAttribute('x1',xx);l.setAttribute('x2',xx)}
+   let env=1;if(p>=q.in&&p<q.out){if(q.fi>0&&p<q.in+q.fi)env=(p-q.in)/q.fi;if(!loop&&q.fo>0&&p>q.out-q.fo)env=Math.min(env,(q.out-p)/q.fo)}
+   Engine.previewGain(10**((q.gain||0)/20)*Math.max(0,env));
+   if(!loop&&p>=pvStop-.02){pvEnd();return}}
+  pvRaf=requestAnimationFrame(tick)};pvRaf=requestAnimationFrame(tick)}
+function pvEnd(){Engine.stopPreview();cancelAnimationFrame(pvRaf);const l=$('wph');if(l){l.setAttribute('x1',-10);l.setAttribute('x2',-10)}if(eq)drawBar()}
+$('wbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!eq)return;const q=eq;
+ if(b.dataset.pv){const k=b.dataset.pv;if(Engine.previewOn()&&pvKind===k){pvEnd();return}
+  const from=k==='in'?q.in:k==='end'?Math.max(q.in,q.out-5):Math.max(q.lin,q.lout-3);efoc=k==='in'?q.in:k==='end'?q.out:q.lout;pvStart(from,k);return}
+ if(b.dataset.z!=null){const z=+b.dataset.z;if(!z)setView(0,qd(q));else zoom(z)}});
 $('efl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!eq)return;
- if(b.dataset.k){eq[b.dataset.k]=+eq[b.dataset.k]+ +b.dataset.s}
+ if(b.dataset.k){eq[b.dataset.k]=+(eq[b.dataset.k]||0)+ +b.dataset.s;efoc=b.dataset.k==='out'||b.dataset.k==='fo'?eq.out:b.dataset.k==='lin'?eq.lin:b.dataset.k==='lout'?eq.lout:eq.in}
  if(b.dataset.loop){eq.loop=b.dataset.loop==='1';if(eq.loop&&!eq.xf)eq.xf=2}
  if(b.dataset.end)eq.end=b.dataset.end;
- clampQ(eq);drawEd()});
+ clampQ(eq);if(b.dataset.k==='in'||b.dataset.k==='out')mixOf(eq);drawEd()});
 $('efl').addEventListener('input',e=>{if(e.target.id==='e-gain'){eq.gain=+e.target.value;e.target.nextElementSibling.querySelector('output').textContent=fv(F[0],eq.gain)}});
 $('wave').addEventListener('pointerdown',e=>{
- const sv=$('wsv'),r=sv.getBoundingClientRect(),q=eq,W=r.width,x=t=>8+t/q.d*(W-16),px=e.clientX-r.left,py=e.clientY-r.top;
+ const sv=$('wsv'),r=sv.getBoundingClientRect(),q=eq,W=r.width,sp=ev1-ev0,x=t=>8+(t-ev0)/sp*(W-16),px=e.clientX-r.left,py=e.clientY-r.top,tAt=cx=>Math.max(0,Math.min(qd(q),ev0+(cx-r.left-8)/(W-16)*sp));
  const hs=[['in',x(q.in)],['out',x(q.out)],['fi',x(q.in+q.fi)],['fo',x(q.out-q.fo)]];if(q.loop)hs.push(['lin',x(q.lin)],['lout',x(q.lout)]);
  const pref=py<30?['fi','fo','lin','lout']:['in','out','lin','lout'];
- let best=null,bd=40;hs.forEach(([k,hx])=>{const d=Math.abs(hx-px)-(pref.includes(k)?12:0);if(d<bd){bd=d;best=k}});if(!best)return;
+ let best=null,bd=36;hs.forEach(([k,hx])=>{const d=Math.abs(hx-px)-(pref.includes(k)?12:0);if(d<bd){bd=d;best=k}});
+ if(!best){const t=tAt(e.clientX);efoc=t;pvStart(t,'tap');return}
  $('wave').setPointerCapture(e.pointerId);
- const mv=ev=>{const t=Math.max(0,Math.min(q.d,(ev.clientX-r.left-8)/(W-16)*q.d));
-  if(best==='fi')q.fi=t-q.in;else if(best==='fo')q.fo=q.out-t;else q[best]=t;clampQ(q);drawEd()};
- mv(e);$('wave').onpointermove=mv;$('wave').onpointerup=()=>{$('wave').onpointermove=null;render()};
+ const mv=ev=>{const t=tAt(ev.clientX);
+  if(best==='fi')q.fi=t-q.in;else if(best==='fo')q.fo=q.out-t;else q[best]=t;clampQ(q);efoc=best==='fi'?q.in+q.fi:best==='fo'?q.out-q.fo:q[best];drawEd()};
+ mv(e);$('wave').onpointermove=mv;$('wave').onpointerup=()=>{$('wave').onpointermove=null;if(typeof mixOf==='function')mixOf(q);drawEd();render()};
 });
 $('edel').onclick=()=>{const c=ec,p=eq,j=c.pads.indexOf(p);if(j<0)return;c.pads.splice(j,1);$('ed').classList.remove('on');render();
  toast('"'+p.n+'" rimosso da '+'ABCD'[Math.floor(p.slot/8)]+(p.slot%8+1),()=>{p.state='idle';c.pads.splice(j,0,p);render()})};
-$('eclose').onclick=()=>{$('ed').classList.remove('on');render();if($('pick').classList.contains('on'))openPick(+$('pick').dataset.k)};
-$('eplay').onclick=()=>toast('Anteprima da '+fmt(eq.in)+' a '+fmt(eq.out));
+$('eclose').onclick=()=>{pvEnd();if(eq)mixOf(eq);eq=null;$('ed').classList.remove('on');render();if($('pick').classList.contains('on'))openPick(+$('pick').dataset.k)};
 const ro2=new ResizeObserver(()=>eq&&drawWave());ro2.observe($('wave'));
 
 /* progetti e scene */

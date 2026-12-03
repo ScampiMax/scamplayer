@@ -287,5 +287,45 @@ const Engine = (() => {
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
 
-  return { analyze, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
+
+  /* ---------------- forma d'onda per la scheda di modifica ---------------- */
+  // restituisce N valori di picco (0..1) tra t0 e t1 secondi del file
+  const WAVES = new Map();
+  const binPk = (x, sr, t0, t1, N, from = 0) => { const out = new Float32Array(N), w = (t1 - t0) / N;
+    for (let i = 0; i < N; i++) { const a = Math.max(0, Math.floor((t0 + i * w - from) * sr)), b = Math.min(x.length, Math.ceil((t0 + (i + 1) * w - from) * sr)); let m = 0; for (let j = a; j < b; j++) if (x[j] > m) m = x[j]; out[i] = m; }
+    return out; };
+  async function wave(id, t0, t1, N) {
+    await ready; const m = META.get(id); if (!m) return null; const dur = m.dur || 0;
+    t0 = Math.max(0, t0); t1 = Math.min(dur, t1); if (!(t1 > t0)) return null;
+    const whole = t0 === 0 && t1 === dur, key = id + '|' + N;
+    if (whole && WAVES.has(key)) return WAVES.get(key);
+    let out;
+    if (dur <= SHORT_MAX) { const ab = await buffer(id); out = binPk(peaks(ab), ab.sampleRate, t0, t1, N); }
+    else {
+      const blob = await getBlob(id), w = await wavInfo(blob), span = t1 - t0;
+      if (w && span <= 180) out = binPk(await wavPeaks(blob, w, t0, span), w.sr, t0, t1, N, t0);
+      else if (w) { out = new Float32Array(N); const st = span / N, look = Math.min(st, 0.25);
+        for (let i = 0; i < N; i++) { const x = await wavPeaks(blob, w, t0 + i * st, look); let mm = 0; for (const v of x) if (v > mm) mm = v; out[i] = mm; } }
+      else {
+        const bps = blob.size / (dur || 1);
+        if (span <= 180) { const a = Math.max(0, Math.floor((t0 - 1) * bps)), ab = await AC.decodeAudioData(await blob.slice(a, Math.ceil((t1 + 1) * bps)).arrayBuffer());
+          out = binPk(peaks(ab), ab.sampleRate, t0, t1, N, a / bps); }
+        else { const K = Math.min(N, 300), pk = new Float32Array(K), st = span / K;
+          for (let i = 0; i < K; i++) { try { const a = Math.floor((t0 + i * st) * bps), ab = await AC.decodeAudioData(await blob.slice(a, a + Math.max(16384, Math.ceil(bps * 0.6))).arrayBuffer()); const x = peaks(ab); let mm = 0; for (const v of x) if (v > mm) mm = v; pk[i] = mm; } catch (e) { pk[i] = i ? pk[i - 1] : 0; } }
+          out = new Float32Array(N); for (let i = 0; i < N; i++) out[i] = pk[Math.min(K - 1, Math.floor(i * K / N))]; }
+      }
+    }
+    if (whole) WAVES.set(key, out);
+    return out;
+  }
+
+  /* ---------------- ascolto di prova dalla scheda di modifica ---------------- */
+  let pv = null;
+  function preview(q, from, loop) { stopPreview(); pv = new Voice(q); pv.c = null; pv.start(Math.max(0, from), !!loop, q.lin ?? q.in, q.lout ?? q.out); return pv; }
+  function stopPreview() { if (pv) { pv.stop(0.08); pv = null; } }
+  const previewPos = () => pv && pv.running ? (pv.seekIfLooped(), pv.pos()) : null;
+  const previewGain = g => pv && pv.gain(g);
+  const previewOn = () => !!pv;
+
+  return { wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
 })();

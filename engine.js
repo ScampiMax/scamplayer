@@ -339,7 +339,7 @@ const Engine = (() => {
       if (q.fi > 0 && v.fresh && v.running) env *= Math.min(1, (AC.currentTime - v.t0) / q.fi);
       if (q.fo > 0 && !el && !loop) env *= Math.min(1, o.left / q.fo);
       // pad: il livello del suono parte già sul suo faderino (lv), quindi non si moltiplica due volte
-      const g = lin(dbOf(w.c.vol)) * (w.list ? lin(q.gain || 0) : lin(dbOf(o.lv ?? .83))) * env;
+      const g = lin(dbOf(w.c.vol)) * (w.list ? lin((q.gain || 0) + (q.ag || 0)) : lin(dbOf(o.lv ?? .83))) * env;
       v.gain(Math.max(0, g));
     }
   }
@@ -405,6 +405,52 @@ const Engine = (() => {
     return { dur, h, t, t0, blk: BLK };
   }
 
+  /* ---------------- loudness (EBU R128 / ITU BS.1770, integrated) ---------------- */
+  function kw(fs) {
+    let K = Math.tan(Math.PI * 1681.974450955533 / fs); const Vh = Math.pow(10, 3.999843853973347 / 20), Vb = Math.pow(Vh, 0.4996667741545416), Q1 = 0.7071752369554196;
+    let a0 = 1 + K / Q1 + K * K; const s1 = [(Vh + Vb * K / Q1 + K * K) / a0, 2 * (K * K - Vh) / a0, (Vh - Vb * K / Q1 + K * K) / a0, 2 * (K * K - 1) / a0, (1 - K / Q1 + K * K) / a0];
+    K = Math.tan(Math.PI * 38.13547087602444 / fs); const Q2 = 0.5003270373238773; a0 = 1 + K / Q2 + K * K; const s2 = [1, -2, 1, 2 * (K * K - 1) / a0, (1 - K / Q2 + K * K) / a0];
+    return [s1, s2];
+  }
+  function meter(fs, nch) {
+    const [s1, s2] = kw(fs), st = Array.from({ length: nch }, () => new Float64Array(8)), sub = Math.round(fs * 0.1), subs = []; let acc = 0, n = 0, pk = 0;
+    return {
+      push(chs, len) {
+        for (let i = 0; i < len; i++) { let e = 0;
+          for (let c = 0; c < nch; c++) { const x = chs[c][i], a = x < 0 ? -x : x; if (a > pk) pk = a; const z = st[c];
+            const y1 = s1[0] * x + s1[1] * z[0] + s1[2] * z[1] - s1[3] * z[2] - s1[4] * z[3]; z[1] = z[0]; z[0] = x; z[3] = z[2]; z[2] = y1;
+            const y2 = y1 - 2 * z[4] + z[5] - s2[3] * z[6] - s2[4] * z[7]; z[5] = z[4]; z[4] = y1; z[7] = z[6]; z[6] = y2; e += y2 * y2; }
+          acc += e; if (++n === sub) { subs.push(acc / sub); acc = 0; n = 0; } }
+      },
+      result() {
+        const bl = []; for (let i = 0; i + 3 < subs.length; i++) bl.push((subs[i] + subs[i + 1] + subs[i + 2] + subs[i + 3]) / 4);
+        const L = p => -0.691 + 10 * Math.log10(p), ab = bl.filter(p => p > 0 && L(p) > -70); if (!ab.length) return null;
+        const rel = L(ab.reduce((a, b) => a + b, 0) / ab.length) - 10, g = ab.filter(p => L(p) > rel); if (!g.length) return null;
+        return { lu: Math.round(L(g.reduce((a, b) => a + b, 0) / g.length) * 10) / 10, pk: pk > 0 ? Math.round(20 * Math.log10(pk) * 10) / 10 : -99 };
+      }
+    };
+  }
+  async function loudness(id) {
+    await ready; const m = META.get(id); if (!m) return null;
+    const key = 'lu1|' + id + '|' + m.size; if (ANC[key]) return ANC[key].fail ? null : ANC[key];
+    let r = null;
+    try {
+      const blob = await getBlob(id);
+      if (blob.size < 60e6) { const ab = await AC.decodeAudioData(await blob.arrayBuffer()), nch = Math.min(ab.numberOfChannels, 6), M = meter(ab.sampleRate, nch);
+        M.push(Array.from({ length: nch }, (_, c) => ab.getChannelData(c)), ab.length); r = M.result(); }
+      else { const w = await wavInfo(blob); if (w) { const fb = w.ch * w.bits / 8, bs = w.bits / 8, tot = Math.floor(w.size / fb), step = w.sr * 10, M = meter(w.sr, w.ch), chs = Array.from({ length: w.ch }, () => new Float32Array(step));
+        for (let f0 = 0; f0 < tot; f0 += step) { const nf = Math.min(step, tot - f0), dv = new DataView(await blob.slice(w.off + f0 * fb, w.off + (f0 + nf) * fb).arrayBuffer());
+          for (let i = 0; i < nf; i++) for (let c = 0; c < w.ch; c++) { const o = i * fb + c * bs; let v;
+            if (w.f === 3) v = bs === 8 ? dv.getFloat64(o, true) : dv.getFloat32(o, true);
+            else if (bs === 2) v = dv.getInt16(o, true) / 32768; else if (bs === 3) v = ((dv.getUint8(o) | dv.getUint8(o + 1) << 8 | dv.getInt8(o + 2) << 16)) / 8388608;
+            else if (bs === 4) v = dv.getInt32(o, true) / 2147483648; else v = (dv.getUint8(o) - 128) / 128; chs[c][i] = v; }
+          M.push(chs, nf); await new Promise(res => setTimeout(res, 0)); }
+        r = M.result(); } }
+    } catch (e) { console.warn('loudness failed', id, e); }
+    ANC[key] = r || { fail: 1 }; try { localStorage.setItem(AN_KEY, JSON.stringify(ANC)); } catch (e) {}
+    return r;
+  }
+
   /* ---------------- schermo acceso ---------------- */
   let lock = null;
   async function wake() {
@@ -453,5 +499,5 @@ const Engine = (() => {
   const previewGain = g => pv && pv.gain(g);
   const previewOn = () => !!pv;
 
-  return { LOOP_MAX: REG_MAX - 30, SHORT_MAX, remove, setPrj, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
+  return { LOOP_MAX: REG_MAX - 30, SHORT_MAX, remove, setPrj, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, loudness, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
 })();

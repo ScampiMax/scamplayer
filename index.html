@@ -516,7 +516,7 @@ body.focused.fbhide #vwb{display:block}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.6.5</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.7.0</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -544,7 +544,7 @@ body.focused.fbhide #vwb{display:block}
 <div class="toast" id="toast"><span id="tt"></span><button id="undo">Undo</button></div>
 <script src="engine.js"></script>
 <script>
-const OPT_KEY='scamplayer-opzioni',OPT0={out:-30,in:-30,win:30,tail:true,clean:true,trim:true,sth:-60,smg:.5,fade:4};let OPT={...OPT0};try{Object.assign(OPT,JSON.parse(localStorage.getItem(OPT_KEY)||'{}'))}catch(e){}
+const OPT_KEY='scamplayer-opzioni',OPT0={out:-30,in:-30,win:30,tail:true,clean:true,trim:true,sth:-60,smg:.5,fade:4,al:true,lt:-16};let OPT={...OPT0};try{Object.assign(OPT,JSON.parse(localStorage.getItem(OPT_KEY)||'{}'))}catch(e){}
 const cleanN=s=>{const o=String(s??'');let t=o.replace(/\.(wav|mp3|m4a|aac|flac|ogg)$/i,'').replace(/[\(\[]\s*\d*\s*[\)\]]/g,' ').replace(/[_.]+/g,' ').replace(/\s*[-–—~#+]+\s*/g,' ').replace(/\s+/g,' ').trim();t=t.replace(/^([a-z]?\d+[a-z]?\s+)+/i,'').replace(/(\s+v?\d+)+$/i,'').trim();if(!t)return o;return t[0].toUpperCase()+t.slice(1)};
 const ownN=q=>{if(q.nc)return true;const m=window.Engine&&Engine.metaOf(q.fid);return !!m&&q.n!==m.name};
 const nm=q=>!q?'':OPT.clean&&!ownN(q)?cleanN(q.n):q.n;
@@ -1004,7 +1004,7 @@ const fv=(f,v)=>f.k==='thr'?(v<0?'−':'')+Math.abs(v).toFixed(0)+' dB':f.k==='g
 let wr0=0,wr1=1,ev0=0,ev1=1,efoc=0,wdat=null,wtok=0,pvFrom=0,pvStop=0,pvRaf=0,pvKind='';
 const qd=q=>Engine.metaOf(q.fid)?.dur||q.d;
 function openEd(q,c){if(editOnce)setEdit(false);eq=q;ec=c;$('edel').hidden=!c.pads;$('sheet').style.setProperty('--c',c.c);$('en').value=nm(q);
- const m=Engine.metaOf(q.fid);$('ef').textContent=(m?m.name:'file not in the library')+' · file length '+fmt(qd(q))+' · channel '+dn(c.name);
+ const m=Engine.metaOf(q.fid);$('ef').textContent=(m?m.name:'file not in the library')+' · file length '+fmt(qd(q))+' · channel '+dn(c.name)+(c.kind==='list'&&LU[q.fid]?' · '+LU[q.fid].lu+' LUFS, peak '+LU[q.fid].pk+' dB'+(OPT.al?' → auto '+(q.ag>0?'+':'')+(q.ag||0).toFixed(1)+' dB'+(q.agl?' (limited by peak)':''):''):'');
  ev0=0;ev1=qd(q);efoc=q.in;wdat=null;$('ed').classList.add('on');drawEd();loadWave()}
 function setView(a,b,keep){const D=qd(eq),sp=Math.min(D,Math.max(2,b-a));a=Math.max(0,Math.min(D-sp,a));ev0=a;ev1=a+sp;if(!keep)wdat=null;drawWave();if(!keep)loadWave()}
 function zoom(f){const sp=(ev1-ev0)*f;setView(efoc-sp/2,efoc+sp/2)}
@@ -1052,7 +1052,7 @@ function pvStart(from,kind){const q=eq,loop=!!q.loop&&kind==='loop';pvKind=kind;
  const tick=()=>{if(!Engine.previewOn()||!eq){drawBar();return}const p=Engine.previewPos();
   if(p!=null){const sv=$('wsv'),W=sv.clientWidth,xx=8+(p-ev0)/(ev1-ev0)*(W-16),l=$('wph');if(l){l.setAttribute('x1',xx);l.setAttribute('x2',xx)}
    let env=1;if(p>=q.in&&p<q.out){if(q.fi>0&&p<q.in+q.fi)env=(p-q.in)/q.fi;if(!loop&&q.fo>0&&p>q.out-q.fo)env=Math.min(env,(q.out-p)/q.fo)}
-   Engine.previewGain(10**((q.gain||0)/20)*Math.max(0,env));
+   Engine.previewGain(10**(((q.gain||0)+(q.ag||0))/20)*Math.max(0,env));
    if(!loop&&p>=pvStop-.02){pvEnd();return}}
   pvRaf=requestAnimationFrame(tick)};pvRaf=requestAnimationFrame(tick)}
 function pvEnd(){Engine.stopPreview();cancelAnimationFrame(pvRaf);const l=$('wph');if(l){l.setAttribute('x1',-10);l.setAttribute('x2',-10)}if(eq)drawBar()}
@@ -1111,7 +1111,7 @@ try{const bz=JSON.parse(localStorage.getItem(BZ)||'null');if(bz&&bz.p===projects
 let bzLast='';
 function persist(){try{localStorage.setItem('scamplayer-progetti',JSON.stringify({projects,curP,curS,keepPl}))}catch(e){}}
 const noPl=d=>keepPl?d.filter(c=>!c.playlist):d;
-const AN_F=new Set(['mix','ain','an','bank','bp','sin','sq']),jsD=d=>JSON.stringify(d,(k,v)=>AN_F.has(k)?undefined:v);
+const AN_F=new Set(['mix','ain','an','bank','bp','sin','sq','ag','agl']),jsD=d=>JSON.stringify(d,(k,v)=>AN_F.has(k)?undefined:v);
 const isDirty=()=>jsD(noPl(snap()))!==jsD(noPl(projects[curP].scenes[curS].d));
 let stArm=-1,stArmT=0;
 function drawTabs(){const P=projects[curP],h=P.scenes.map((S,i)=>`<button data-s="${i}" aria-pressed="${i===curS}" class="${i===stArm?'arm':''}">${i+1}<small>${esc(S.n)}</small></button>`).join('');if($('stabs').innerHTML!==h)$('stabs').innerHTML=h}
@@ -1176,7 +1176,9 @@ Engine.ready.then(async()=>{
  const S=projects[curP].scenes[curS];S.d=snap();S.t=stamp();persist();render();head();toast(lib.length+' library files loaded into the channels');
 }).catch(e=>toast('Library not available: '+e.message));
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
-const OROWS=[{k:'fade',l:'FADE ALL · time',d:'How long FADE ALL takes to fade everything out. Loading a scene fades the playing sounds over the same time.',u:' s',st:.5,min:.5,max:20},
+const OROWS=[{k:'al',l:'Auto level',d:'Music Beds, Breaks and Playlist: every track is brought to the same perceived loudness (LUFS, EBU R128), not to its peak. Your Level in the editor is added on top.',b:1},
+ {k:'lt',l:'Auto level · target',d:'The loudness every track is brought to. Tracks that would need more boost than their peaks allow are raised only up to −1 dB peak.',u:' LUFS',st:1,min:-30,max:-8},
+ {k:'fade',l:'FADE ALL · time',d:'How long FADE ALL takes to fade everything out. Loading a scene fades the playing sounds over the same time.',u:' s',st:.5,min:.5,max:20},
  {k:'out',l:'Automix · out threshold',d:'The next track comes in when the current one drops below this level for the last time.',u:' dB',st:1,min:-70,max:-6},
  {k:'win',l:'Automix · end window',d:'Silence is searched for only in the last seconds of the track. If it is all below the threshold, the next track comes in at this distance from the end.',u:' s',st:5,min:5,max:60},
  {k:'in',l:'Automix · in threshold',d:'The next track starts at the first point above this level: it skips the leading silence.',u:' dB',st:1,min:-70,max:-6},
@@ -1186,14 +1188,15 @@ const OROWS=[{k:'fade',l:'FADE ALL · time',d:'How long FADE ALL takes to fade e
  {k:'clean',l:'Clean up file names',d:'Hides numbers at the start and end, underscores, dots and dashes from file names. Names you typed yourself in the editor stay as they are.',b:1},
  {k:'tail',l:'Let the outgoing track\'s tail finish',d:'On: the outgoing track keeps playing to its end, under the new one. Off: it fades out in 1 s.',b:1}];
 function drawOpt(){$('orows').innerHTML=OROWS.map(o=>o.b?`<button class="kp" data-o="${o.k}" aria-pressed="${!!OPT[o.k]}"><i></i><span><b>${o.l}</b><small>${o.d}</small></span></button>`:`<div class="orow"><span><b>${o.l}</b><small>${o.d}</small></span><span class="ostep"><button data-o="${o.k}" data-d="-1">−</button><output>${OPT[o.k]}${o.u}</output><button data-o="${o.k}" data-d="1">+</button></span></div>`).join('')}
-function optChanged(){fadeT=OPT.fade;try{localStorage.setItem(OPT_KEY,JSON.stringify(OPT))}catch(e){}ch.forEach(c=>c.kind==='list'&&c.cues.forEach(mixOf));drawOpt();render()}
+function optChanged(){fadeT=OPT.fade;try{localStorage.setItem(OPT_KEY,JSON.stringify(OPT))}catch(e){}ch.forEach(c=>c.kind==='list'&&c.cues.forEach(q=>{mixOf(q);agOf(q)}));drawOpt();render()}
 $('optb').onclick=()=>{drawOpt();$('ow').classList.add('on')};
 $('owclose').onclick=()=>$('ow').classList.remove('on');
 $('ow').addEventListener('click',e=>{if(e.target.id==='ow'){$('ow').classList.remove('on');return}if(e.target.id==='oreset'){OPT={...OPT0};optChanged();toast('Options reset');return}
  const b=e.target.closest('[data-o]');if(!b)return;const o=OROWS.find(x=>x.k===b.dataset.o);if(o.b)OPT[o.k]=!OPT[o.k];else OPT[o.k]=Math.round(Math.min(o.max,Math.max(o.min,OPT[o.k]+o.st*(+b.dataset.d)))*100)/100;optChanged()});
 // automix: il prossimo entra quando questo scende per l'ultima volta sotto la soglia di uscita (negli ultimi N s);
 // il prossimo parte dal primo punto sopra la soglia di ingresso. Parametri in Opzioni.
-const AR={};let anBusy=false;
+const AR={},LU={};let anBusy=false;
+function agOf(q){const r=LU[q.fid];if(!OPT.al||!r){q.ag=0;q.agl=false;return}let g=OPT.lt-r.lu;const hr=-1-r.pk;q.agl=g>hr&&g>0;if(q.agl)g=Math.max(0,hr);g=Math.max(-24,Math.min(18,g));q.ag=Math.round(g*10)/10}
 function mixOf(q){const r=AR[q.fid];if(!r)return;const b=r.blk,t=r.t,lo=Math.max(q.in,q.out-OPT.win);let last=-1;
  for(let i=0;i<t.length;i++){const x=r.t0+i*b;if(x+b>q.out)break;if(x>=lo&&t[i]>=OPT.out)last=i}
  const m=last<0?q.out-Math.max(lo,r.t0):q.out-(r.t0+(last+1)*b);q.mix=m>=.3?Math.round(m*10)/10:0;
@@ -1203,12 +1206,12 @@ function mixOf(q){const r=AR[q.fid];if(!r)return;const b=r.blk,t=r.t,lo=Math.max
  let sq=sl<0?0:Math.max(0,Math.round((q.out-(r.t0+(sl+1)*b+OPT.smg))*100)/100);
  if(q.out-sq-si<1){si=q.in;sq=0}q.sin=si>q.in+.02?si:0;q.sq=sq>=.1?sq:0}
 async function analyzePl(){if(anBusy)return;anBusy=true;let n=0;
- try{for(const c of ch.filter(c=>c.kind==='list'))for(const q of c.cues){if(!q.fid||(q.an===2&&AR[q.fid]))continue;
+ try{for(const c of ch.filter(c=>c.kind==='list'))for(const q of c.cues){if(!q.fid)continue;if(q.an===2&&AR[q.fid]){if(LU[q.fid]===undefined){LU[q.fid]=await Engine.loudness(q.fid);agOf(q);if(!dragging)render()}else if(q.ag==null)agOf(q);continue}
   if(c.playlist&&q.an===1)q.in=0;const neu=q.an!==2;
-  const r=AR[q.fid]||await Engine.analyze(q.fid);q.an=2;if(!r)continue;AR[q.fid]=r;mixOf(q);if(neu)n++;
+  const r=AR[q.fid]||await Engine.analyze(q.fid);q.an=2;if(!r)continue;AR[q.fid]=r;mixOf(q);if(LU[q.fid]===undefined)LU[q.fid]=await Engine.loudness(q.fid);agOf(q);if(neu)n++;
   if(!dragging)render();}
  }finally{anBusy=false}
- if(n)toast('Analysed '+n+(n>1?' sounds':' sound')+' for automix')}
+ if(n)toast('Analysed '+n+(n>1?' sounds':' sound')+' for automix and level')}
 setInterval(analyzePl,3000);
 window._ch=()=>ch;
 if('serviceWorker' in navigator&&location.protocol!=='file:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!ch.some(playing))location.reload()})}

@@ -448,6 +448,10 @@ body.focused .fbar{display:flex}
 .fbar button{min-height:36px;padding:0 12px;border-radius:8px;background:#1d1d23;border:1px dashed var(--c);color:var(--c);font:600 12px/1 'Barlow Condensed',sans-serif;white-space:nowrap}
 .fbar .fall{border:1px solid #fff;color:#111;background:#fff;font-size:13px}
 .pads.big{grid-template-columns:22px repeat(8,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
+.pads.big.half{grid-template-columns:22px repeat(4,minmax(0,1fr))}
+.pads.big.half .bl{grid-row:span 2}
+.pads.big.half .pad .t{font-size:1.25em}
+.banks.two{grid-template-columns:1fr 1fr}
 .pads.big .bl{display:grid;place-items:center;font:700 16px/1 'Barlow Condensed',sans-serif;color:var(--c);background:#1d1d23;border-radius:8px}
 .hd h2{cursor:pointer;user-select:none}
 .f.lpd{display:flex;flex-direction:column;gap:4px}
@@ -487,7 +491,7 @@ body.focused .fbar{display:flex}
   <header class="top">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.5.1</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.5.2</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <div class="fadeall">
       <button class="go" id="fadeall">FADE ALL</button>
@@ -557,9 +561,10 @@ function stripHTML(c,k){
   <div class="qh"><span>${c.playlist&&c.seqLoop?'<b class="rep">↻ Repeat all</b>':'Queue'}${(()=>{const n=c.cues.filter(q=>q.played).length;return n?` <button class="rst" data-a="rst">↺ Restore ${n}</button>`:''})()}</span><span>${after} next${after>3?' ↓':''}</span></div><div class="q sc">${q.join('')}</div>
   <div class="row"><button class="kb nxt" data-a="next">Next ▸</button>${c.playlist?`<button class="kb lp seq" data-a="loop" aria-label="Repeat the sequence" aria-pressed="${!!c.seqLoop}">${LOOP}<small>all</small></button>`:`<button class="kb lp" data-a="loop" aria-label="Loop" aria-pressed="${effL(c)}">${LOOP}</button>`}<button class="kb" data-a="list" aria-label="All">☰</button></div>`;
  }else{
-  slots(c);const big=focus&&focus.includes(k)&&focus.length<=2,b0=big?0:(c.bank||0)*8,cells=[];
-  for(let sl=b0;sl<b0+(big?32:8);sl++){if(big&&sl%8===0)cells.push(`<span class="bl">${'ABCD'[sl/8]}</span>`);{const j=c.pads.findIndex(p=>p.slot===sl);cells.push(j>=0?`<button class="pad" data-a="pad" data-j="${j}" data-slot="${sl}"><span class="t">${esc(nm(c.pads[j]))}</span><span class="s"></span><span class="bar"></span></button>`:`<button class="pad empty" data-a="padadd" data-slot="${sl}">+</button>`)}}
-  body=big?`<div class="pads big">${cells.join('')}</div>`:`<div class="banks">${'ABCD'.split('').map((L,b)=>`<button class="bk" data-a="bank" data-b="${b}" aria-pressed="${(c.bank||0)===b}">${L}<small>${c.pads.filter(p=>p.slot>=b*8&&p.slot<b*8+8).length}</small><i></i></button>`).join('')}</div><div class="pads">${cells.join('')}</div>`;
+  slots(c);const big=focus&&focus.includes(k)&&focus.length<=2,half=big&&focus.length===2,b0=half?(c.bp||0)*16:big?0:(c.bank||0)*8,cells=[];
+  for(let sl=b0;sl<b0+(half?16:big?32:8);sl++){if(big&&sl%8===0)cells.push(`<span class="bl">${'ABCD'[sl/8]}</span>`);{const j=c.pads.findIndex(p=>p.slot===sl);cells.push(j>=0?`<button class="pad" data-a="pad" data-j="${j}" data-slot="${sl}"><span class="t">${esc(nm(c.pads[j]))}</span><span class="s"></span><span class="bar"></span></button>`:`<button class="pad empty" data-a="padadd" data-slot="${sl}">+</button>`)}}
+  const cnt=(a,n)=>c.pads.filter(p=>p.slot>=a&&p.slot<a+n).length;
+  body=half?`<div class="banks two">${['A · B','C · D'].map((L,b)=>`<button class="bk" data-a="bpair" data-b="${b}" aria-pressed="${(c.bp||0)===b}">${L}<small>${cnt(b*16,16)}</small><i></i></button>`).join('')}</div><div class="pads big half">${cells.join('')}</div>`:big?`<div class="pads big">${cells.join('')}</div>`:`<div class="banks">${'ABCD'.split('').map((L,b)=>`<button class="bk" data-a="bank" data-b="${b}" aria-pressed="${(c.bank||0)===b}">${L}<small>${c.pads.filter(p=>p.slot>=b*8&&p.slot<b*8+8).length}</small><i></i></button>`).join('')}</div><div class="pads">${cells.join('')}</div>`;
  }
  return `<section class="strip ${c.kind==='list'?'lst':''} ${c.nce?'armed':''} ${focus&&!focus.includes(k)?'hid':''}" style="--c:${c.c}" data-k="${k}">${head}<div class="body">${body}</div>${c.kind==='list'?'':fader}</section>`;
 }
@@ -660,6 +665,7 @@ desk.addEventListener('click',e=>{
  if(a==='loop'){const q=c.cues[c.i];c.lov=!effL(c);syncLoop(c);b.setAttribute('aria-pressed',c.lov);paint(k);toast(c.lov?'"'+nm(q)+'" loops for this play only: stays here until you press Next':'"'+nm(q)+'" leaves the loop and plays to the end');return}
  if(a==='list'){openPick(k);return}
  if(a==='bank'){c.bank=+b.dataset.b;render();return}
+ if(a==='bpair'){c.bp=+b.dataset.b;render();return}
  if(a==='padadd'||a==='addq'){openAdd(k,b.dataset.slot!=null?+b.dataset.slot:null);return}
  if(padDrag)return;
  if(editMode&&(a==='pad'||a==='act')){openEd(a==='pad'?c.pads[+b.dataset.j]:c.cues[c.i],c);return}
@@ -1045,7 +1051,7 @@ try{const bz=JSON.parse(localStorage.getItem(BZ)||'null');if(bz&&bz.p===projects
 let bzLast='';
 function persist(){try{localStorage.setItem('scamplayer-progetti',JSON.stringify({projects,curP,curS,keepPl}))}catch(e){}}
 const noPl=d=>keepPl?d.filter(c=>!c.playlist):d;
-const AN_F=new Set(['mix','ain','an']),jsD=d=>JSON.stringify(d,(k,v)=>AN_F.has(k)?undefined:v);
+const AN_F=new Set(['mix','ain','an','bank','bp']),jsD=d=>JSON.stringify(d,(k,v)=>AN_F.has(k)?undefined:v);
 const isDirty=()=>jsD(noPl(snap()))!==jsD(noPl(projects[curP].scenes[curS].d));
 let stArm=-1,stArmT=0;
 function drawTabs(){const P=projects[curP],h=P.scenes.map((S,i)=>`<button data-s="${i}" aria-pressed="${i===curS}" class="${i===stArm?'arm':''}">${i+1}<small>${esc(S.n)}</small></button>`).join('');if($('stabs').innerHTML!==h)$('stabs').innerHTML=h}

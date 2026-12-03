@@ -459,6 +459,14 @@ body.focused.fbhide #vwb{display:block}
 .fbar button{min-height:36px;padding:0 12px;border-radius:8px;background:#1d1d23;border:1px dashed var(--c);color:var(--c);font:600 12px/1 'Barlow Condensed',sans-serif;white-space:nowrap}
 .fbar .fall{border:1px solid #fff;color:#111;background:#fff;font-size:13px}
 .pads.big{grid-template-columns:22px repeat(8,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
+.strip.split .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:16px;row-gap:8px}
+.strip.split .pgw{grid-column:1;grid-row:1}
+.strip.split .top2{grid-column:1;grid-row:2;height:auto;min-height:0}
+.strip.split .row{grid-column:1;grid-row:3}
+.strip.split .qh{grid-column:2;grid-row:1;align-self:end}
+.strip.split .q.sc{grid-column:2;grid-row:2 / span 2;height:auto;min-height:0;grid-auto-rows:56px}
+.strip.split .q.sc .qi .t{font-size:16px}
+.strip.split .q.sc .qi .d{font-size:11px}
 .pads.big.half{grid-template-columns:22px repeat(4,minmax(0,1fr))}
 .pads.big.half .bl{grid-row:span 2}
 .pads.big.half .pad .t{font-size:13px;line-height:1.08}
@@ -503,7 +511,7 @@ body.focused.fbhide #vwb{display:block}
     <img class="logo" src="icons/icon-192-v3.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.6.2</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.6.3</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -580,7 +588,7 @@ function stripHTML(c,k){
   const cnt=(a,n)=>c.pads.filter(p=>p.slot>=a&&p.slot<a+n).length;
   body=half?`<div class="banks two">${['A · B','C · D'].map((L,b)=>`<button class="bk" data-a="bpair" data-b="${b}" aria-pressed="${(c.bp||0)===b}">${L}<small>${cnt(b*16,16)}</small><i></i></button>`).join('')}</div><div class="pads big half">${cells.join('')}</div>`:big?`<div class="pads big">${cells.join('')}</div>`:`<div class="banks">${'ABCD'.split('').map((L,b)=>`<button class="bk" data-a="bank" data-b="${b}" aria-pressed="${(c.bank||0)===b}">${L}<small>${c.pads.filter(p=>p.slot>=b*8&&p.slot<b*8+8).length}</small><i></i></button>`).join('')}</div><div class="pads">${cells.join('')}</div>`;
  }
- return `<section class="strip ${c.kind==='list'?'lst':''} ${c.nce?'armed':''} ${focus&&!focus.includes(k)?'hid':''}" style="--c:${c.c}" data-k="${k}">${head}<div class="body">${body}</div>${c.kind==='list'?'':fader}</section>`;
+ return `<section class="strip ${c.kind==='list'?'lst':''} ${c.nce?'armed':''} ${focus&&!focus.includes(k)?'hid':''} ${c.playlist&&c.cues.length&&focus&&focus.length===1&&focus[0]===k?'split':''}" style="--c:${c.c}" data-k="${k}">${head}<div class="body">${body}</div>${c.kind==='list'?'':fader}</section>`;
 }
 function render(){if(dragging){dirty=true;return}ch.forEach(c=>c.sig=null);drawFbar();cols();desk.innerHTML=ch.map(stripHTML).join('');ch.forEach((c,k)=>paint(k));sizePads();desk.querySelectorAll('.q.sc').forEach(q=>{const f=q.querySelector('.qi:not(.past)');if(f)q.scrollTop+=f.getBoundingClientRect().top-q.getBoundingClientRect().top})}
 function paint(k){

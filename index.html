@@ -480,6 +480,7 @@ body.focused.fbhide #vwb{display:block}
 .act.loop,.pad.loop{--bp:1.6s}.act.fading,.pad.fading{--bp:.35s}.act.pausing,.act.resuming{--bp:.5s}.pad.ending{--bp:.7s}
 @keyframes blinkO{0%{opacity:1}50%{opacity:0}}
 .pad.dk{background:#3d3d48;border-color:#6a6a78}
+.pad.wait{border-color:#fff;border-style:dashed}
 .pad.dk .t::before{content:'⤓ ';color:var(--c)}
 .pads.big.half{grid-template-columns:22px repeat(4,minmax(0,1fr))}
 .pads.big.half .bl{grid-row:span 2}
@@ -525,7 +526,7 @@ body.focused.fbhide #vwb{display:block}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.8.0</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.8.1</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -719,7 +720,8 @@ desk.addEventListener('click',e=>{
  if(editMode&&(a==='pad'||a==='act')){openEd(a==='pad'?c.pads[+b.dataset.j]:c.cues[c.i],c);return}
  if(press&&press.long){press=null;return}
  if(a==='pad'){const p=c.pads[+b.dataset.j];if(p.state==='idle'&&c.nce){c.nce=false;ch.forEach(o=>{if(o.kind==='list'){if(o.state==='paused'||o.state==='pausing'){}else if(o.state!=='idle'&&!outFade(o,ftT(c))){o.state='fading';o.fadeLeft=o.fade=ftT(c)}}else o.pads.forEach(q=>{if(q!==p&&q.state!=='idle'){q.state='fading';q.fadeLeft=q.fade=ftT(c)}})});toast('Next clip fade others: "'+nm(p)+'" starts, everything else fades in '+fs(ftT(c))+' s');setTimeout(render,0)}}
- if(a==='pad'){const p=c.pads[+b.dataset.j];if(p.state==='idle'){exclusive(k);p.state=p.loop?'loop':'play';p.left=p.loop?0:dur(p);p.lv=vOf(p.gain||0)}else if(p.state==='loop'&&c.loopEnd){p.state='ending';toast('"'+nm(p)+'" stops at the end of the loop')}else p.state='idle';paint(k);return}
+ if(a==='pad'){const p=c.pads[+b.dataset.j];if(p.state==='idle'){if(p.dk){const o=ch.flatMap(x=>x.pads||[]).find(x=>x!==p&&x.dk&&x.state!=='idle');if(o){toast('"'+nm(o)+'" (autoduck) is still playing: wait for it or stop it first');return}}exclusive(k);p.lv=vOf(p.gain||0);const w=p.dk?(p.dkw??(p.dka??1)/2):0;if(w>0){p.state='wait';p.wt=w}else{p.state=p.loop?'loop':'play';p.left=p.loop?0:dur(p)}}
+ else if(p.state==='wait'){p.state='idle'}else if(p.state==='loop'&&c.loopEnd){p.state='ending';toast('"'+nm(p)+'" stops at the end of the loop')}else p.state='idle';paint(k);return}
  if(a==='act'){
   const now=Date.now();
   if(last.k===k&&now-last.t<320){clearTimeout(tapH);last={k:-1,t:0};if(c.state==='idle')start(k,true);else c.ov='next';render();toast(dn(c.name)+': play and continue with the next ones');return}
@@ -970,7 +972,7 @@ function step(o,dt){const D=o.len??dur(o);
 }
 const DK={db:0,depth:12,rel:2};
 function duckStep(dt){let act=null;ch.forEach(c=>c.kind==='pads'&&c.pads.forEach(p=>{if(p.dk&&p.state!=='idle'&&(!act||(p.dkd??-12)<(act.dkd??-12)))act=p}));
- if(act){DK.depth=-(act.dkd??-12);DK.rel=act.dkr??2;DK.db=Math.max(-DK.depth,DK.db-DK.depth/.4*dt);if(DK.db<-DK.depth)DK.db=-DK.depth}
+ if(act){DK.depth=-(act.dkd??-12);DK.rel=act.dkr??2;DK.db=Math.max(-DK.depth,DK.db-DK.depth/Math.max(.05,act.dka??1)*dt);if(DK.db<-DK.depth)DK.db=-DK.depth}
  else DK.db=Math.min(0,DK.db+DK.depth/Math.max(.1,DK.rel)*dt);
  Engine.setDuck(10**(DK.db/20))}
 let tPrev=performance.now();
@@ -980,7 +982,7 @@ setInterval(()=>{
   if(c.kind==='list'&&!c.cues.length){}
   else if(c.kind==='list'){if(c.state==='play'&&eff(c)==='mix'){const q=c.cues[c.i];if(c.left<=(q.mix||0)&&c.left>0){const n=nextOn(c);if(n>=0){if(OPT.tail)Engine.tail(q);leave(c);c.i=n;start(k,false,true);render();toast('Automix: starting «'+nm(c.cues[n])+'»')}else if(c.seqLoop)wrap(k)}}if(c.state==='play'&&OPT.trim&&eff(c)==='next'&&!effL(c)){const q=c.cues[c.i];if(q.sq>0&&c.left<=q.sq&&c.left>0){const n=nextOn(c);if(n>=0){leave(c);c.i=n;start(k);render()}else if(c.playlist&&c.seqLoop){wrap(k);return}else{c.left=0}}}
   syncLoop(c);const cur=c.cues[c.i],wasPlay=c.state==='play',wasFade=c.state==='fading';c.loop=effL(c);c.len=dur(cur);if(step(c,dt)){if(wasPlay&&goes(c)){const n=nextOn(c),m=eff(c);if(n>=0){leave(c);c.i=n;start(k,false,m==='mix')}else if(c.playlist&&c.seqLoop){wrap(k);return}render()}else if(wasFade&&c.adv){c.adv=false;advance(k)}}}
-  else c.pads.forEach(p=>{step(p,dt);if(p.state!=='idle')p.hold=2;else if(p.hold>0)p.hold-=dt;if(p.state!=='idle'&&p.lv<=.005){p.zt=(p.zt||0)+dt;if(p.zt>=4){p.state='idle';p.zt=0;p.lv=vOf(p.gain||0);toast('"'+nm(p)+'" stopped: 4 s at −∞')}}else p.zt=0});
+  else c.pads.forEach(p=>{if(p.state==='wait'){p.wt-=dt;if(p.wt<=0){p.state=p.loop?'loop':'play';p.left=p.loop?0:dur(p)}}step(p,dt);if(p.state!=='idle')p.hold=2;else if(p.hold>0)p.hold-=dt;if(p.state!=='idle'&&p.lv<=.005){p.zt=(p.zt||0)+dt;if(p.zt>=4){p.state='idle';p.zt=0;p.lv=vOf(p.gain||0);toast('"'+nm(p)+'" stopped: 4 s at −∞')}}else p.zt=0});
   paint(k);
   const s=desk.children[k],lv=c.kind==='list'?(c.state==='idle'||c.state==='paused'?0:c.state==='fading'?c.fadeLeft/c.fade:c.state==='pausing'?c.pz/(c.pzT||c.cues[c.i].pf):c.state==='resuming'?1-c.pz/c.cues[c.i].rf:1):Math.min(1,c.pads.filter(p=>p.state!=='idle').length*.7);
  });
@@ -999,6 +1001,8 @@ let eq=null,ec=null,eh=null;
 const F=[
  {k:'gain',l:'Level',u:' dB',st:.5,min:-40,max:6},
  {k:'dkd',l:'Autoduck: others down by',u:' dB',st:1,dk:1},
+ {k:'dka',l:'Autoduck: others go down in',u:' s',st:.1,dk:1},
+ {k:'dkw',l:'Autoduck: this sound starts after',u:' s',st:.1,dk:1},
  {k:'dkr',l:'Autoduck: back up in',u:' s',st:.5,dk:1},
  {k:'in',l:'In point',u:' s',st:.1},
  {k:'out',l:'Out point',u:' s',st:.1},
@@ -1032,7 +1036,7 @@ function loopSt(q){const L=q.lout-q.lin,long=qd(q)>Engine.SHORT_MAX,M=Engine.LOO
 function loopBox(q){if(!q.loop)return '<div></div>';const st=loopSt(q);
  return `<div class="f lpd ${st.cls}"><span>Loop length</span><output>${fmt(st.L)}</output><small>${!st.long?'short file: all in memory, no limit':st.cls==='red'?'over '+fmt(st.M)+': no crossfade, the loop jumps with a hard cut':st.cls==='warn'?'close to the '+fmt(st.M)+' limit':fmt(st.M)+' limit for the crossfade'}</small></div>`}
 function drawEd(){
- const q=eq,isList=ec.kind==='list';
+ const q=eq,isList=ec.kind==='list';if(q.dk){q.dka??=1;q.dkw??=q.dka/2;q.dkd??=-12;q.dkr??=2}
  const fld=f=>{const dis=(f.lp&&!q.loop)||(f.dk&&!q.dk);
   if(f.k==='gain')return `<label class="f"><span>${f.l}</span><input type="range" id="e-gain" min="-40" max="6" step=".5" value="${q.gain}"><div class="stp"><button data-k="gain" data-s="-.5">−</button><output>${fv(f,q.gain)}</output><button data-k="gain" data-s=".5">+</button></div></label>`;
   return `<div class="f ${dis?'dis':''}"><span>${f.l}</span><div class="stp"><button data-k="${f.k}" data-s="-${f.st}">−</button><output>${fv(f,q[f.k]||0)}</output><button data-k="${f.k}" data-s="${f.st}">+</button></div></div>`};
@@ -1040,7 +1044,7 @@ function drawEd(){
  $('efl').innerHTML=['gain','in','out','fi','fo'].map(by).join('')+
   `<div class="f"><span>Loop</span><div class="seg"><button data-loop="0" aria-pressed="${!q.loop}">No</button><button data-loop="1" aria-pressed="${!!q.loop}">Yes</button></div></div>`+
   ['lin','lout','xf'].map(by).join('')+loopBox(q)+
-  (isList?`<div class="f"><span>At end of sound</span><div class="seg"><button data-end="def" aria-pressed="${!isForce(q)}">Default</button><button data-end="force" aria-pressed="${isForce(q)}">Force end</button></div></div>`+by('mix')+by('pf')+by('rf')+alBox(q):'')+(ec.kind==='pads'?`<div class="f"><span>Autoduck: lowers everything else while it plays</span><div class="seg"><button data-dk="0" aria-pressed="${!q.dk}">Off</button><button data-dk="1" aria-pressed="${!!q.dk}">On</button></div></div>`+by('dkd')+by('dkr'):'');
+  (isList?`<div class="f"><span>At end of sound</span><div class="seg"><button data-end="def" aria-pressed="${!isForce(q)}">Default</button><button data-end="force" aria-pressed="${isForce(q)}">Force end</button></div></div>`+by('mix')+by('pf')+by('rf')+alBox(q):'')+(ec.kind==='pads'?`<div class="f"><span>Autoduck: lowers everything else while it plays</span><div class="seg"><button data-dk="0" aria-pressed="${!q.dk}">Off</button><button data-dk="1" aria-pressed="${!!q.dk}">On</button></div></div>`+by('dkd')+by('dka')+by('dkw')+by('dkr'):'');
  drawBar();drawWave();
 }
 function dkPlace(c,p){slots(c);const dks=c.pads.filter(x=>x.dk&&x!==p).map(x=>x.slot);let s=0;while(dks.includes(s))s++;if(p.slot<=s)return;const t=c.pads.find(x=>x.slot===s);if(t)t.slot=p.slot;p.slot=s;toast('"'+nm(p)+'" moved to '+'ABCD'[Math.floor(s/8)]+(s%8+1)+' with the other autoduck pads')}
@@ -1085,8 +1089,8 @@ $('wbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
 $('efl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!eq)return;
  if(b.dataset.k){eq[b.dataset.k]=+(eq[b.dataset.k]||0)+ +b.dataset.s;efoc=b.dataset.k==='out'||b.dataset.k==='fo'?eq.out:b.dataset.k==='lin'?eq.lin:b.dataset.k==='lout'?eq.lout:eq.in}
  if(b.dataset.loop){eq.loop=b.dataset.loop==='1';if(eq.loop&&!eq.xf)eq.xf=2}
- if(b.dataset.dk){eq.dk=b.dataset.dk==='1';if(eq.dk){eq.dkd??=-12;eq.dkr??=2;dkPlace(ec,eq)}render()}
- if(b.dataset.k==='dkd')eq.dkd=Math.max(-40,Math.min(-1,eq.dkd));if(b.dataset.k==='dkr')eq.dkr=Math.round(Math.max(.5,Math.min(10,eq.dkr))*10)/10;
+ if(b.dataset.dk){eq.dk=b.dataset.dk==='1';if(eq.dk){eq.dkd??=-12;eq.dkr??=2;eq.dka??=1;eq.dkw??=.5;dkPlace(ec,eq)}render()}
+ if(b.dataset.k==='dkd')eq.dkd=Math.max(-40,Math.min(-1,eq.dkd));if(b.dataset.k==='dka'){eq.dka=Math.round(Math.max(.1,Math.min(5,eq.dka))*10)/10;eq.dkw=Math.round(eq.dka/2*10)/10}if(b.dataset.k==='dkw')eq.dkw=Math.round(Math.max(0,Math.min(5,eq.dkw))*10)/10;if(b.dataset.k==='dkr')eq.dkr=Math.round(Math.max(.5,Math.min(10,eq.dkr))*10)/10;
  if(b.dataset.end){if(b.dataset.end==='force')eq.end='force';else delete eq.end;render()}
  clampQ(eq);if(b.dataset.k==='in'||b.dataset.k==='out')mixOf(eq);drawEd()});
 $('efl').addEventListener('input',e=>{if(e.target.id==='e-gain'){eq.gain=+e.target.value;e.target.nextElementSibling.querySelector('output').textContent=fv(F[0],eq.gain)}});

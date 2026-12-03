@@ -290,7 +290,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .excl i{width:22px}
 .excl i{flex-shrink:0}
 .excl.pof{font-size:8.6px;line-height:1.05;text-align:left;padding:0 10px 0 8px}
-.excl.pof small{display:inline;margin-left:4px;white-space:nowrap}
 .row{grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px}
 .kb.nxt{font-size:12.5px}
 .pz{width:48px;height:46px}
@@ -465,8 +464,11 @@ body.focused .fbar{display:flex}
 .lst .body>.pgw.paused .pg{height:16px;outline:2px dashed color-mix(in srgb,var(--c) 60%,transparent);outline-offset:2px;cursor:pointer}
 .lst .body>.pgw.paused .pg i{position:relative}
 .top2 .act .nm{font-size:15.5px;line-height:1.12;font-weight:700;-webkit-line-clamp:3;padding-right:0;order:0;word-break:normal;overflow-wrap:break-word;hyphens:auto}
-.top2 .actw .pz{top:auto;right:auto;bottom:52px;width:64px;left:50%;transform:translateX(-50%)}
+.top2 .actw .pz{top:auto;left:auto;right:8px;bottom:52px;width:calc(50% - 12px);max-width:64px;transform:none}
 .top2 .act.pzv{padding-bottom:50px}
+.top2 .actw .pz.rw{left:8px;right:auto}
+.top2 .actw .pz.rw b{font-size:12px}
+.top2 .actw .pz.rw small{font-size:7px}
 .top2 .act{padding:8px 10px}
 .top2 .act .lb{font-size:9.4px;padding-right:0;order:1;white-space:normal;line-height:1.5}
 
@@ -484,7 +486,7 @@ body.focused .fbar{display:flex}
   <header class="top">
     <button class="show" id="showb"><b id="pjn">Il giardino dei ciliegi</b><span><span id="scn">Atto II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Salva</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.12</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.13</small>
     <button class="tbtn opt" id="optb" aria-label="Opzioni">⚙</button><button class="tbtn" id="edit1">Modifica un suono</button><button class="tbtn" id="edit">Modifica suoni</button>
     <div class="fadeall">
       <button class="go" id="fadeall">FADE ALL</button>
@@ -544,7 +546,7 @@ function stripHTML(c,k){
   for(let j=c.i+1;j<c.cues.length;j++)q.push(qi(c,k,j,j===nj?(goes(c)?'chain':'wait'):''));
   if(c.playlist&&c.seqLoop)q.push('<div class="qi wrap">↻ poi ricomincia dal primo</div>');
   q.push('<button class="qi addq" data-a="addq">+ Aggiungi in coda</button>');
-  body=`<div class="pgw" data-a="scrub"><span class="pg"><i></i></span><span class="el"><span class="e1"></span><span class="e2"></span></span></div><div class="top2"><div class="actw"><button class="cue act" data-a="act"><span class="nm"></span><span class="lb"></span><span class="meta"></span></button><button class="endt" data-a="endt"></button><button class="pz" data-a="pause" aria-label="Pausa"></button></div>${fsm}</div>
+  body=`<div class="pgw" data-a="scrub"><span class="pg"><i></i></span><span class="el"><span class="e1"></span><span class="e2"></span></span></div><div class="top2"><div class="actw"><button class="cue act" data-a="act"><span class="nm"></span><span class="lb"></span><span class="meta"></span></button><button class="endt" data-a="endt"></button><button class="pz" data-a="pause" aria-label="Pausa"></button><button class="pz rw" data-a="rewind" aria-label="Stop e torna all'inizio"><b>■</b><small>da capo</small></button></div>${fsm}</div>
   <div class="qh"><span>${c.playlist&&c.seqLoop?'<b class="rep">↻ Ripete tutta</b>':'Coda'}${(()=>{const n=c.cues.filter(q=>q.played).length;return n?` <button class="rst" data-a="rst">↺ Ripristina ${n}</button>`:''})()}</span><span>${after} dopo${after>3?' ↓':''}</span></div><div class="q sc">${q.join('')}</div>
   <div class="row"><button class="kb nxt" data-a="next">Prossimo ▸</button>${c.playlist?`<button class="kb lp seq" data-a="loop" aria-label="Ripeti la sequenza" aria-pressed="${!!c.seqLoop}">${LOOP}<small>tutta</small></button>`:`<button class="kb lp" data-a="loop" aria-label="Loop" aria-pressed="${effL(c)}">${LOOP}</button>`}<button class="kb" data-a="list" aria-label="Tutti">☰</button></div>`;
  }else{
@@ -563,7 +565,7 @@ function paint(k){
   a.className='cue act '+c.state;s.querySelector('.pgw').className='pgw '+c.state;
   {const D=dur(cur),el=c.state==='idle'?0:effL(c)?c.left:Math.max(0,D-c.left);s.querySelector('.pg i').style.width=Math.min(100,el/D*100)+'%';s.querySelector('.e1').textContent=fmt(el);s.querySelector('.e2').textContent=fmt(D)}
   const lpb=s.querySelector('.kb.lp');if(!c.playlist)lpb.setAttribute('aria-pressed',effL(c));if(!c.playlist)lpb.classList.toggle('tmp',c.lov!=null&&c.lov!==!!cur.loop);
-  const pzb=s.querySelector('.pz'),pst=c.state==='paused'||c.state==='pausing';pzb.hidden=c.state==='idle'||c.state==='fading';a.classList.toggle('pzv',!pzb.hidden);pzb.classList.toggle('on',pst);const ph=pst?'<b>▶</b><small>'+cur.rf.toFixed(1)+' s</small>':'<b>❚❚</b><small>'+cur.pf.toFixed(1)+' s</small>';if(pzb.innerHTML!==ph)pzb.innerHTML=ph;
+  const pzb=s.querySelector('.pz'),pst=c.state==='paused'||c.state==='pausing';pzb.hidden=c.state==='idle'||c.state==='fading';s.querySelector('.rw').hidden=c.state==='idle'||c.state==='fading';a.classList.toggle('pzv',!pzb.hidden);pzb.classList.toggle('on',pst);const ph=pst?'<b>▶</b><small>'+cur.rf.toFixed(1)+' s</small>':'<b>❚❚</b><small>'+cur.pf.toFixed(1)+' s</small>';if(pzb.innerHTML!==ph)pzb.innerHTML=ph;
   {const stt=c.state==='idle'||c.state==='play'?'':c.state==='fading'?'In dissolvenza':c.state==='paused'?'In pausa':c.state==='pausing'?'Va in pausa…':c.state==='resuming'?'Riprende…':c.state==='loop'?'In loop':'In corso',
    tt=effL(c)&&c.state!=='idle'?'loop '+fmt(c.left)+' / '+fmt(dur(cur)):c.state==='idle'?fmt(dur(cur)):'−'+fmt(c.left),mx=mixT(c,cur),
    lh=`${stt?stt+' · ':''}<b>${tt}</b>${mx?' · <span class="mx">'+mx+'</span>':''}`;const lbe=a.querySelector('.lb');if(lbe.innerHTML!==lh)lbe.innerHTML=lh}
@@ -643,6 +645,7 @@ desk.addEventListener('click',e=>{
  if(a==='pof'){c.pof=!c.pof;b.setAttribute('aria-pressed',c.pof);toast(c.pof?c.name+': con Fade others va in pausa':c.name+': con Fade others si ferma');return}
  if(a==='excl'){c.excl=!c.excl;b.setAttribute('aria-pressed',c.excl);return}
  if(a==='next'){next(k);return}
+ if(a==='rewind'){if(c.state!=='idle'&&c.state!=='fading'){c.adv=false;fadeCh(c,.3);paint(k);toast('Stop: «'+c.cues[c.i].n+'» torna all\'inizio e resta pronto')}return}
  if(a==='pause'){const q=c.cues[c.i];c.pzT=0;if(c.state==='paused'||c.state==='pausing'){c.state='resuming';c.pz=q.rf||.01;toast('Riprende con fade '+q.rf.toFixed(1)+' s')}else if(['play','loop','resuming'].includes(c.state)){c.state='pausing';c.pz=q.pf||.01;toast('In pausa con fade '+q.pf.toFixed(1)+' s')}paint(k);return}
  if(a==='rst'){const cur=c.cues[c.i],pl=c.cues.filter(q=>q.played);pl.forEach(q=>{q.played=false;q.off=false});c.cues=c.cues.filter(q=>!pl.includes(q));c.i=c.cues.indexOf(cur);c.cues.splice(c.i+1,0,...pl);render();toast(pl.length+(pl.length>1?' suoni ripristinati, di nuovo in coda':' suono ripristinato, di nuovo in coda'));return}
  if(a==='endt'){setEnd(k,eff(c)==='mix'?'stop':'mix');return}

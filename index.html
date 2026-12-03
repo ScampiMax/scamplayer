@@ -434,6 +434,8 @@ header.top{position:relative}
 .stabs button[aria-pressed=true]{background:#fff;color:#111;border-color:#fff}
 .stabs button[aria-pressed=true] small{color:#444}
 .stabs button.arm{background:#e8c547;color:#111;border-color:#e8c547}
+.kb.oth{border-color:var(--c);color:var(--c)}
+.kb.oth[aria-pressed=true]{background:var(--c);color:#111}
 .obar{display:flex;justify-content:space-between;gap:10px}
 </style>
 </head>
@@ -442,7 +444,7 @@ header.top{position:relative}
   <header class="top">
     <button class="show" id="showb"><b id="pjn">Il giardino dei ciliegi</b><span><span id="scn">Atto II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Salva</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.1</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.2</small>
     <button class="tbtn opt" id="optb" aria-label="Opzioni">⚙</button><button class="tbtn" id="edit1">Modifica un suono</button><button class="tbtn" id="edit">Modifica suoni</button>
     <div class="fadeall">
       <button class="go" id="fadeall">FADE ALL</button>
@@ -453,7 +455,7 @@ header.top{position:relative}
   <main class="desk" id="desk"></main>
 </div>
 <div class="pick" id="pick"><div class="box" id="pbox"></div></div>
-<div class="pick aw" id="addw"><div class="box" id="abox"><h3 id="at"></h3><p>Scegli i file dalla libreria del tablet. Puoi selezionarne più di uno: vanno in fondo alla coda o alla griglia, nell'ordine in cui li tocchi. Con «Importa» porti nella libreria nuovi file, una cartella o uno zip (da Download, chiavetta USB, Synology Drive…).</p><div class="improw"><label class="kb">Importa file<input id="aif" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg" multiple hidden></label><label class="kb">Importa cartella<input id="aid" type="file" webkitdirectory multiple hidden></label><label class="kb">Importa zip<input id="aiz" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></label></div><div class="src" id="asrc"></div><div class="path" id="apath"></div><div class="files" id="afiles"></div><div class="abar"><button class="kb" id="acancel">Annulla</button><button class="kb go" id="ago" disabled>Aggiungi</button></div></div></div></div>
+<div class="pick aw" id="addw"><div class="box" id="abox"><h3 id="at"></h3><p>Scegli i file dalla libreria del tablet. Puoi selezionarne più di uno: vanno in fondo alla coda o alla griglia, nell'ordine in cui li tocchi. Con «Importa» porti nella libreria nuovi file, una cartella o uno zip (da Download, chiavetta USB, Synology Drive…).</p><div class="improw"><label class="kb">Importa file<input id="aif" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg" multiple hidden></label><label class="kb">Importa cartella<input id="aid" type="file" webkitdirectory multiple hidden></label><label class="kb">Importa zip<input id="aiz" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></label><button class="kb oth" id="aoth">Dalle altre cartelle del progetto</button></div><div class="src" id="asrc"></div><div class="path" id="apath"></div><div class="files" id="afiles"></div><div class="abar"><button class="kb" id="acancel">Annulla</button><button class="kb go" id="ago" disabled>Aggiungi</button></div></div></div></div>
 <div class="ed" id="ed"><div class="sheet" id="sheet">
  <div class="sh"><div><h3 id="en"></h3><small id="ef"></small></div><button class="kb" id="edel" style="padding:0 18px;color:#ff6b6b;border-color:#ff6b6b55">Rimuovi</button><button class="kb" id="eclose" style="padding:0 24px;background:#fff;color:#111">Fatto</button></div>
  <div class="wave" id="wave"><svg id="wsv"></svg></div>
@@ -679,13 +681,14 @@ document.addEventListener('pointerdown',e=>{
 });
 
 /* aggiungere suoni a un canale */
-let addK=0,addCat=null,picked=[],addSlot=null;
+let addK=0,addCat=null,picked=[],addSlot=null,addOth=false;
+const ownCat=c=>c.playlist?'Playlist':Engine.CATS.find(x=>c.name.startsWith(x))||c.name;
 const lib=()=>{const id=projects[curP].id;return Engine.meta().filter(m=>m.prj===id)};
 const libCats=()=>{const n={};lib().forEach(m=>n[m.cat]=(n[m.cat]||0)+1);return [...Engine.CATS.filter(c=>n[c]),...Object.keys(n).filter(c=>!Engine.CATS.includes(c)).sort()].map(c=>[c,n[c]])};
 const usedIn=id=>ch.filter(c=>(c.cues||c.pads||[]).some(q=>q.fid===id)).map(c=>c.name);
 function openAdd(k,slot){addK=k;delete $('apath').dataset.msg;addSlot=slot??null;picked=[];const c=ch[k];$('abox').style.setProperty('--c',c.c);$('at').textContent='Aggiungi a '+c.name;$('pick').classList.remove('on');
- const cats=libCats().map(x=>x[0]);addCat=cats.includes(c.name)?c.name:c.playlist&&cats.includes('Playlist')?'Playlist':cats.includes(addCat)?addCat:cats[0]??null;drawAdd();$('addw').classList.add('on')}
-function drawAdd(){const cats=libCats();if(!cats.some(x=>x[0]===addCat))addCat=cats[0]?.[0]??null;
+ const cats=libCats().map(x=>x[0]),own=ownCat(c);addOth=!cats.includes(own);addCat=cats.includes(own)?own:cats.includes(addCat)?addCat:cats[0]??null;drawAdd();$('addw').classList.add('on')}
+function drawAdd(){const all=libCats(),own=ownCat(ch[addK]),cats=addOth?all:all.filter(x=>x[0]===own||x[0]===addCat);const ob=$('aoth');if(ob){ob.hidden=!all.some(x=>x[0]!==own);ob.setAttribute('aria-pressed',addOth);ob.textContent=addOth?'Solo '+own:'Dalle altre cartelle del progetto'}if(!cats.some(x=>x[0]===addCat))addCat=cats[0]?.[0]??null;
  $('asrc').innerHTML=cats.map(([c,n])=>`<button data-cat="${esc(c)}" aria-pressed="${c===addCat}">${esc(c)}<small>${n}</small></button>`).join('');
  const list=lib().filter(m=>m.cat===addCat).sort((a,b)=>a.name.localeCompare(b.name,'it',{numeric:true}));
  if(!$('apath').dataset.busy)$('apath').textContent=$('apath').dataset.msg||(list.length?'':'La libreria è vuota: importa file, una cartella o uno zip.');
@@ -702,6 +705,7 @@ async function runImport(getEntries,tab){const ap=$('apath');ap.dataset.busy=1;c
 $('aif').onchange=e=>{const l=[...e.target.files];e.target.value='';runImport(async()=>Engine.fromFiles(l),true)};
 $('aid').onchange=e=>{const l=[...e.target.files];e.target.value='';runImport(async()=>Engine.fromFiles(l),true)};
 $('aiz').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)runImport(()=>Engine.zipEntries(f))};
+$('aoth').onclick=()=>{addOth=!addOth;if(!addOth)addCat=ownCat(ch[addK]);drawAdd()};
 $('acancel').onclick=()=>$('addw').classList.remove('on');
 $('addw').addEventListener('click',e=>{if(e.target.id==='addw')$('addw').classList.remove('on')});
 const cueOf=(id,c)=>{const m=Engine.metaOf(id),d=Math.max(.1,Math.round((m.dur||1)*100)/100);const it=L(m.name,d,{fid:id,loop:!!c.multi});if(c.playlist)it.end='next';return it};
@@ -958,7 +962,8 @@ try{const sv=JSON.parse(localStorage.getItem('scamplayer-progetti')||'null');if(
 projects.forEach(P=>{P.id??=uid()});
 function persist(){try{localStorage.setItem('scamplayer-progetti',JSON.stringify({projects,curP,curS,keepPl}))}catch(e){}}
 const noPl=d=>keepPl?d.filter(c=>!c.playlist):d;
-const isDirty=()=>JSON.stringify(noPl(snap()))!==JSON.stringify(noPl(projects[curP].scenes[curS].d));
+const AN_F=new Set(['mix','ain','an']),jsD=d=>JSON.stringify(d,(k,v)=>AN_F.has(k)?undefined:v);
+const isDirty=()=>jsD(noPl(snap()))!==jsD(noPl(projects[curP].scenes[curS].d));
 let stArm=-1,stArmT=0;
 function drawTabs(){const P=projects[curP],h=P.scenes.map((S,i)=>`<button data-s="${i}" aria-pressed="${i===curS}" class="${i===stArm?'arm':''}">${i+1}<small>${esc(S.n)}</small></button>`).join('');if($('stabs').innerHTML!==h)$('stabs').innerHTML=h}
 $('stabs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s,P=projects[curP];if(i===curS){stArm=-1;drawTabs();return}

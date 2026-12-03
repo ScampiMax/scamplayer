@@ -425,6 +425,15 @@ header.top{position:relative}
 .ostep button{width:44px;height:40px;border-radius:8px;background:#26262e;font-size:16px}
 .ostep output{min-width:64px;text-align:center;font:600 15px/1 'Barlow Condensed',sans-serif}
 .ow .kp b{font-size:12px}
+.show{margin-right:0;flex:0 0 auto;max-width:200px}
+.show b,.show span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.stabs{display:flex;gap:5px;margin-right:auto;overflow-x:auto;scrollbar-width:none;min-width:0;padding:2px 0}
+.stabs::-webkit-scrollbar{display:none}
+.stabs button{flex:0 0 auto;min-width:46px;height:44px;padding:0 8px;border-radius:10px;background:#1d1d23;border:1px solid var(--line);color:#ddd;font:700 17px/1 'Barlow Condensed',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;max-width:96px}
+.stabs button small{font:500 7.5px/1 Inter,sans-serif;color:var(--dim);max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stabs button[aria-pressed=true]{background:#fff;color:#111;border-color:#fff}
+.stabs button[aria-pressed=true] small{color:#444}
+.stabs button.arm{background:#e8c547;color:#111;border-color:#e8c547}
 .obar{display:flex;justify-content:space-between;gap:10px}
 </style>
 </head>
@@ -432,8 +441,8 @@ header.top{position:relative}
 <div class="app">
   <header class="top">
     <button class="show" id="showb"><b id="pjn">Il giardino dei ciliegi</b><span><span id="scn">Atto II</span> <span id="dirty"></span> ▾</span></button>
-    <button class="tbtn sv" id="save" hidden>Salva</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.0</small>
+    <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Salva</button>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.1</small>
     <button class="tbtn opt" id="optb" aria-label="Opzioni">⚙</button><button class="tbtn" id="edit1">Modifica un suono</button><button class="tbtn" id="edit">Modifica suoni</button>
     <div class="fadeall">
       <button class="go" id="fadeall">FADE ALL</button>
@@ -950,7 +959,12 @@ projects.forEach(P=>{P.id??=uid()});
 function persist(){try{localStorage.setItem('scamplayer-progetti',JSON.stringify({projects,curP,curS,keepPl}))}catch(e){}}
 const noPl=d=>keepPl?d.filter(c=>!c.playlist):d;
 const isDirty=()=>JSON.stringify(noPl(snap()))!==JSON.stringify(noPl(projects[curP].scenes[curS].d));
-function head(){const P=projects[curP],S=P.scenes[curS];$('pjn').textContent=P.n;$('scn').textContent=(curS+1)+' · '+S.n;const d=isDirty();$('dirty').textContent=d?'· modifiche non salvate':'';$('save').classList.toggle('on',d)}
+let stArm=-1,stArmT=0;
+function drawTabs(){const P=projects[curP],h=P.scenes.map((S,i)=>`<button data-s="${i}" aria-pressed="${i===curS}" class="${i===stArm?'arm':''}">${i+1}<small>${esc(S.n)}</small></button>`).join('');if($('stabs').innerHTML!==h)$('stabs').innerHTML=h}
+$('stabs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s,P=projects[curP];if(i===curS){stArm=-1;drawTabs();return}
+ if(isDirty()&&!(stArm===i&&Date.now()-stArmT<4000)){stArm=i;stArmT=Date.now();drawTabs();toast('«'+P.scenes[curS].n+'» ha modifiche non salvate: tocca di nuovo '+(i+1)+' per cambiare scena');setTimeout(()=>{if(stArm===i&&Date.now()-stArmT>=3900){stArm=-1;drawTabs()}},4000);return}
+ stArm=-1;curS=i;load(P.scenes[i].d);persist();head();toast((i+1)+' · '+P.scenes[i].n)});
+function head(){drawTabs();const P=projects[curP],S=P.scenes[curS];$('pjn').textContent=P.n;$('scn').textContent=(curS+1)+' · '+S.n;const d=isDirty();$('dirty').textContent=d?'· modifiche non salvate':'';$('save').classList.toggle('on',d)}
 function load(d,quiet){const nw=JSON.parse(JSON.stringify(d));nw.forEach(c=>{if(c.cues){c.state='idle';c.left=0;c.i=0}});
  const merge=()=>{if(keepPl&&!quiet){const live=ch.filter(c=>c.playlist);if(live.length){const out=[];let used=0;nw.forEach(c=>{if(c.playlist){if(used<live.length)out.push(live[used++])}else out.push(c)});while(used<live.length)out.push(live[used++]);return out}}return nw};
  if(!quiet&&ch.some(c=>playing(c)&&!(keepPl&&c.playlist))){ch.forEach(c=>{if(!(keepPl&&c.playlist))fadeCh(c,fadeT)});setTimeout(()=>{ch.splice(0,ch.length,...merge());render();head()},fadeT*1000)}else{ch.splice(0,ch.length,...merge());if(!quiet){render();head()}}}

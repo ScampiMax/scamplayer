@@ -290,6 +290,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .excl i{width:22px}
 .excl i{flex-shrink:0}
 .excl.pof{font-size:8.6px;line-height:1.05;text-align:left;padding:0 10px 0 8px}
+.excl.pof small{display:inline;margin-left:4px;white-space:nowrap}
 .row{grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px}
 .kb.nxt{font-size:12.5px}
 .pz{width:48px;height:46px}
@@ -483,7 +484,7 @@ body.focused .fbar{display:flex}
   <header class="top">
     <button class="show" id="showb"><b id="pjn">Il giardino dei ciliegi</b><span><span id="scn">Atto II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Salva</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.11</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.12</small>
     <button class="tbtn opt" id="optb" aria-label="Opzioni">⚙</button><button class="tbtn" id="edit1">Modifica un suono</button><button class="tbtn" id="edit">Modifica suoni</button>
     <div class="fadeall">
       <button class="go" id="fadeall">FADE ALL</button>
@@ -531,7 +532,7 @@ const nextOn=c=>{for(let j=c.i+1;j<c.cues.length;j++)if(!c.cues[j].off)return j;
 const mixT=(c,q)=>q.fid&&(c.playlist||c.cues.some(x=>x.mix))?(!q.an?'analisi…':q.mix?'mix −'+fmt(q.mix):'mix a fine'):'';
 const qi=(c,k,j,cls)=>{const q=c.cues[j],mx=mixT(c,q);return `<div class="qi q2 ${q.off?'off':''} ${q.played?'played':''} ${cls||''}" data-k="${k}" data-j="${j}"><span class="t">${esc(q.n)}</span><span class="d"><span class="n">${j+1}</span> · ${mx?`<span class="mx">${mx}</span> · `:''}${fmt(dur(q))}</span></div>`};
 function stripHTML(c,k){
- const head=`<div class="hd"><h2>${esc(c.name)}</h2>${c.kind==='pads'?`<button class="nce" data-a="nce" aria-pressed="${!!c.nce}">Next clip fade others<small>${fs(ftT(c))} s</small></button>`:c.pofMode?`<button class="excl pof" data-a="pof" aria-pressed="${!!c.pof}"><i></i><span>Pause on<br>fade others</span></button>`:`<button class="excl" data-a="excl" aria-pressed="${c.excl}"><i></i>Fade others<small>${fs(ftT(c))} s</small></button>`}</div>`;
+ const head=`<div class="hd"><h2>${esc(c.name)}</h2>${c.kind==='pads'?`<button class="nce" data-a="nce" aria-pressed="${!!c.nce}">Next clip fade others<small>${fs(ftT(c))} s</small></button>`:c.pofMode?`<button class="excl pof" data-a="pof" aria-pressed="${!!c.pof}"><i></i><span>Pause on<br>fade others</span><small>${fs(pfT(c))} s</small></button>`:`<button class="excl" data-a="excl" aria-pressed="${c.excl}"><i></i>Fade others<small>${fs(ftT(c))} s</small></button>`}</div>`;
  const fader=`<div class="fd"><div class="fm"><div class="scale"><span>+6</span><span>0</span><span>−10</span><span>−20</span><span>−40</span><span>−∞</span></div><div class="track" data-a="fader"><div class="rail"></div><div class="lvl"></div><div class="cap"></div></div><div class="db"></div></div><div class="minis"></div></div>`;
  let body;
  const fsm=`<div class="fd"><div class="fm"><div class="track" data-a="fader"><div class="rail"></div><div class="lvl"></div><div class="cap"></div></div><div class="db"></div></div><div class="minis"></div></div>`;
@@ -589,8 +590,8 @@ const playing=c=>c.kind==='list'?c.state!=='idle':c.pads.some(p=>p.state!=='idle
 function fadeCh(c,t){Engine.killTails(t,c);const f=o=>{if(o.state!=='idle'){o.state='fading';o.fadeLeft=t;o.fade=t}};if(c.kind==='list')f(c);else c.pads.forEach(f)}
 function advance(k){const c=ch[k],n=nextOn(c);if(n<0){toast(c.name+': fine playlist');return}const was=c.cues[c.i];leave(c);c.i=n;render();toast('"'+was.n+'" fermato: pronto "'+c.cues[n].n+'"')}
 function stopCh(c){Engine.killTails(.05,c);c.adv=false;c.ov=null;c.lov=null;if(c.kind==='list'){c.state='idle';}else c.pads.forEach(p=>p.state='idle')}
-const ftT=c=>c.ft!=null?c.ft:(c.kind==='pads'?1:4),fs=v=>v.toFixed(v%1?1:0);
-function outFade(o,t){if(o.kind==='list'&&o.pof&&['play','loop','resuming'].includes(o.state)){o.state='pausing';o.pz=o.pzT=t;return true}fadeCh(o,t)}
+const pfT=c=>c.pft??0.3,ftT=c=>c.ft!=null?c.ft:(c.kind==='pads'?1:4),fs=v=>v.toFixed(v%1?1:0);
+function outFade(o,t){if(o.kind==='list'&&o.pof&&['play','loop','resuming'].includes(o.state)){o.state='pausing';o.pz=o.pzT=pfT(o);return true}fadeCh(o,t)}
 function exclusive(k){const c=ch[k];if(!c.excl)return;ch.forEach((o,j)=>{if(j!==k&&playing(o))outFade(o,ftT(c))});toast(c.name+' · Fade others: sfumo gli altri canali in '+fs(ftT(c))+' s')}
 function start(k,auto,mx){const c=ch[k],cur=c.cues[c.i];exclusive(k);c.state='play';c.left=dur(cur);if(mx&&cur.ain>cur.in&&cur.ain<cur.out-1)c.left=cur.out-cur.ain;if(auto)c.ov='next'}
 const am=c=>c.am||'mix';
@@ -610,7 +611,7 @@ desk.addEventListener('pointerdown',e=>{
  if(a==='scrub'){if(ch[k].state==='paused'){e.preventDefault();scrub(e,k,b.querySelector('.pg'))}return}
  if(a==='act'&&ch[k].state==='paused'&&b.querySelector('.pg')){const pg=b.querySelector('.pg'),r0=pg.getBoundingClientRect();if(e.clientY>r0.top-22&&e.clientY<r0.bottom+26){e.preventDefault();scrub(e,k,pg);return}}
  if(a==='endt'){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;setEnd(k,'next')},600)};return}
- if(a==='excl'||a==='nce'){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;openFt(k,b)},550)};return}
+ if(a==='excl'||a==='nce'||a==='pof'){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;openFt(k,b)},550)};return}
  if(a==='act'||a==='pad'){const j=+b.dataset.j;press={long:false,h:setTimeout(()=>{press.long=true;const c=ch[k];let on;if(a==='act'){on=c.state!=='idle';if(on){fadeCh(c,fadeT);c.adv=goes(c)}}else{const p=c.pads[j];on=p.state!=='idle';if(on){p.state='fading';p.fadeLeft=p.fade=fadeT}}paint(k);toast(on?'Stop con fade '+fadeT.toFixed(1)+' s':a==='pad'?'Per spostare o rimuovere i pad attiva Modifica suoni in alto':'Per modificare attiva Modifica suoni in alto')},600)}}
 });
 desk.addEventListener('pointerup',()=>{if(press)clearTimeout(press.h)});
@@ -623,9 +624,11 @@ $('fbar').addEventListener('click',e=>{const a=e.target.closest('[data-fa]'),x=e
  if(x){setFocus(focus.filter(k=>k!==+x.dataset.fx));return}
  if(e.target.closest('[data-fall]'))setFocus(null)});
 let ftK=-1;
-function openFt(k,b){ftK=k;const c=ch[k],p=$('ftp'),r=b.getBoundingClientRect();$('ftn').textContent=(c.kind==='pads'?'Next clip fade others':'Fade others')+' · '+c.name;$('ftd').textContent='Tempo di sfumatura degli altri canali, solo per questo canale';ftShow();p.style.setProperty('--c',c.c);p.classList.add('on');const w=p.offsetWidth;p.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';p.style.top=(r.bottom+8)+'px'}
-function ftShow(){$('ftv').textContent=fs(ftT(ch[ftK]))+' s'}
+let ftMode='ft';
+function openFt(k,b){ftK=k;ftMode=b.dataset.a==='pof'?'pof':'ft';const c=ch[k],p=$('ftp'),r=b.getBoundingClientRect();$('ftn').textContent=(ftMode==='pof'?'Pause on fade others':c.kind==='pads'?'Next clip fade others':'Fade others')+' · '+c.name;$('ftd').textContent=ftMode==='pof'?'Quanto ci mette questo canale ad andare in pausa quando parte uno stacco con Fade others':'Tempo di sfumatura degli altri canali, solo per questo canale';$('ftp').querySelector('.ftq').innerHTML=(ftMode==='pof'?[0.1,0.3,0.5,1,2]:[0.5,1,2,4,8]).map(v=>`<button data-v="${v}">${v}</button>`).join('');ftShow();p.style.setProperty('--c',c.c);p.classList.add('on');const w=p.offsetWidth;p.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';p.style.top=(r.bottom+8)+'px'}
+function ftShow(){const c=ch[ftK];$('ftv').textContent=(ftMode==='pof'?pfT(c).toFixed(1):fs(ftT(c)))+' s'}
 $('ftp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=ch[ftK];if(b.id==='ftok'){$('ftp').classList.remove('on');render();return}
+ if(ftMode==='pof'){let v=b.dataset.v!=null?+b.dataset.v:pfT(c)+(+b.dataset.d)/5;c.pft=Math.round(Math.min(10,Math.max(.1,v))*10)/10;ftShow();render();return}
  let v=b.dataset.v!=null?+b.dataset.v:ftT(c)+(+b.dataset.d);c.ft=Math.min(20,Math.max(.5,v));ftShow();render()});
 document.addEventListener('pointerdown',e=>{if($('ftp').classList.contains('on')&&!e.target.closest('#ftp,.excl,.nce')){$('ftp').classList.remove('on')}},true);
 let scrubbed=false;

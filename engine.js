@@ -28,7 +28,7 @@ const Engine = (() => {
       c.onerror = () => ko(c.error);
     });
   }
-  const getBlob = id => tx('readonly', s => s.get(id)).then(v => { if (!v) throw new Error('file non trovato: ' + id); return v.blob; });
+  const getBlob = id => tx('readonly', s => s.get(id)).then(v => { if (!v) throw new Error('file not found: ' + id); return v.blob; });
 
   const AUD = /\.(wav|mp3|m4a|aac|flac|ogg|oga|opus|aif|aiff)$/i;
   const CATS = ['Sottofondi', 'Suoni', 'Loop', 'Stacchi', 'Playlist'];
@@ -85,10 +85,10 @@ const Engine = (() => {
     const rd = async (pos, len) => new DataView(await file.slice(pos, pos + len).arrayBuffer());
     const tailLen = Math.min(file.size, 65557), tail = await rd(file.size - tailLen, tailLen);
     let eo = -1; for (let i = tailLen - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { eo = i; break; }
-    if (eo < 0) throw new Error('non è un file zip valido');
+    if (eo < 0) throw new Error('not a valid zip file');
     let count = tail.getUint16(eo + 10, true), cdSize = tail.getUint32(eo + 12, true), cdOff = tail.getUint32(eo + 16, true);
     if (count === 0xffff || cdOff === 0xffffffff) {
-      const lo = eo - 20; if (lo < 0 || tail.getUint32(lo, true) !== 0x07064b50) throw new Error('zip64 non leggibile');
+      const lo = eo - 20; if (lo < 0 || tail.getUint32(lo, true) !== 0x07064b50) throw new Error('zip64 not supported');
       const z = await rd(Number(tail.getBigUint64(lo + 8, true)), 56);
       count = Number(z.getBigUint64(32, true)); cdSize = Number(z.getBigUint64(40, true)); cdOff = Number(z.getBigUint64(48, true));
     }
@@ -113,7 +113,7 @@ const Engine = (() => {
       p = eEnd + cl;
       if (name.endsWith('/') || (method !== 0 && method !== 8)) continue;
       out.push({ path: name, size, blob: async () => {
-        const lh = await rd(off, 30); if (lh.getUint32(0, true) !== 0x04034b50) throw new Error('zip danneggiato: ' + name);
+        const lh = await rd(off, 30); if (lh.getUint32(0, true) !== 0x04034b50) throw new Error('damaged zip: ' + name);
         const start = off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true), data = file.slice(start, start + comp);
         if (method === 0) return new Blob([data]);
         return await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();

@@ -1,5 +1,5 @@
 // Service worker: tiene in cache l'app per l'uso offline. I file audio stanno in IndexedDB, non qui.
-const CACHE = 'scamplayer-0.4.14';
+const CACHE = 'scamplayer-0.5.0';
 const FILES = ['./', 'index.html', 'engine.js', 'prova.html', 'style.css', 'prova.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });

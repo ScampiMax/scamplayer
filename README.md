@@ -2,16 +2,17 @@
 
 Player audio per teatro, come web app installabile (PWA) per tablet Android.
 
-## Stato: prototipo di prova (v0.2)
+## Stato: v0.3 – interfaccia con audio vero (tappa 1)
 
-Serve a verificare sul tablet (Realme 11") le cose che decidono se la strada web regge:
+- `index.html` è l'interfaccia del bozzetto (Sottofondi, Suoni, Loop, Stacchi, Playlist, scene) collegata al motore audio vero (`engine.js`).
+- Il motore segue lo stato dell'interfaccia a ogni tick: avvia e ferma i suoni, applica fader, guadagno, fade in/out, pausa, fade others, loop, e riporta all'interfaccia la posizione reale dell'audio.
+- I suoni sotto i 2 minuti vengono decodificati in memoria (partenza immediata, loop senza stacchi), quelli lunghi vanno in streaming (anche ore).
+- Il dialogo «Aggiungi» mostra la libreria del tablet per categoria e permette di importare file, una cartella o uno zip (letto a pezzi, ZIP64, nomi di Windows; reimportando salta i file uguali).
+- Alla prima apertura, se i canali sono vuoti, i file della libreria vengono messi nei canali secondo la loro cartella.
+- Meter reali su canali e mini fader.
+- `prova.html` è il banco di prova (latenza con microfono, memoria, streaming).
 
-- **Import** di file, di un'intera cartella di spettacolo o di uno **zip** della cartella (anche da Synology Drive o USB). I file vengono copiati nella memoria dell'app (IndexedDB) e restano disponibili offline. Lo zip viene letto a pezzi, senza caricarlo tutto in memoria (supporta anche ZIP64 oltre 4 GB e i nomi degli zip di Windows). Reimportando, i file uguali vengono saltati e quelli cambiati aggiornati.
-- **Due modi di riproduzione**: file sotto i 2 minuti decodificati in memoria (partenza immediata, loop perfetto), file lunghi in streaming (anche di ore, poca memoria).
-- **Fade in / fade out**, pausa con fade, ripresa, spostamento con la barra, loop, STOP ALL.
-- **Latenza**: valori dichiarati dal browser e misura reale andata e ritorno con il microfono.
-- **Memoria**: spazio usato e disponibile, richiesta di memoria persistente.
-- **Schermo sempre acceso** (Wake Lock) e funzionamento offline (service worker).
+Ancora simulati: forma d'onda e «Ascolta» nell'editor, analisi −40 dB/automix della Playlist, import/export dei progetti dal pannello scene.
 
 ## Struttura delle cartelle sul NAS
 

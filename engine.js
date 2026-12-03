@@ -1,0 +1,231 @@
+'use strict';
+/* Scamplayer – motore audio e libreria file.
+   L'interfaccia tiene lo "stato" (cosa suona, a che punto, fade…); il motore lo segue a ogni tick:
+   avvia, ferma, regola il volume e riporta all'interfaccia la posizione reale dell'audio. */
+const Engine = (() => {
+  const SHORT_MAX = 120;                       // s: sotto questa durata il file va decodificato in memoria
+  const AC = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  const master = AC.createGain(); master.connect(AC.destination);
+  const unlock = () => { if (AC.state !== 'running') AC.resume(); wake(); };
+  document.addEventListener('pointerdown', unlock, true);
+
+  /* ---------------- libreria (IndexedDB) ---------------- */
+  let db = null, META = new Map();
+  const ready = new Promise((ok, ko) => {
+    const r = indexedDB.open('scamplayer', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('files', { keyPath: 'id' });
+    r.onsuccess = () => { db = r.result; loadMeta().then(ok, ko); };
+    r.onerror = () => ko(r.error);
+  });
+  const tx = (mode, fn) => new Promise((ok, ko) => {
+    const t = db.transaction('files', mode), res = fn(t.objectStore('files'));
+    t.oncomplete = () => ok(res && res.result); t.onerror = () => ko(t.error); t.onabort = () => ko(t.error);
+  });
+  function loadMeta() {
+    return new Promise((ok, ko) => {
+      const m = new Map(), c = db.transaction('files').objectStore('files').openCursor();
+      c.onsuccess = () => { const cur = c.result; if (!cur) { META = m; return ok(m); } const v = cur.value; m.set(v.id, { id: v.id, name: v.name, cat: v.cat, size: v.size, dur: v.dur }); cur.continue(); };
+      c.onerror = () => ko(c.error);
+    });
+  }
+  const getBlob = id => tx('readonly', s => s.get(id)).then(v => { if (!v) throw new Error('file non trovato: ' + id); return v.blob; });
+
+  const AUD = /\.(wav|mp3|m4a|aac|flac|ogg|oga|opus|aif|aiff)$/i;
+  const CATS = ['Sottofondi', 'Suoni', 'Loop', 'Stacchi', 'Playlist'];
+  function catOf(parts) {
+    for (let i = parts.length - 2; i >= 0; i--) { const c = CATS.find(k => k.toLowerCase() === parts[i].toLowerCase()); if (c) return c; }
+    return parts.length >= 2 ? parts[parts.length - 2] : 'File';
+  }
+  function durationOf(blob) {
+    return new Promise(ok => {
+      const a = new Audio(), u = URL.createObjectURL(blob); let done = false;
+      const end = d => { if (done) return; done = true; URL.revokeObjectURL(u); ok(d); };
+      a.preload = 'metadata'; a.onloadedmetadata = () => end(isFinite(a.duration) ? a.duration : 0);
+      a.onerror = () => end(0); setTimeout(() => end(0), 8000); a.src = u;
+    });
+  }
+  // entries: [{path, size, blob: () => Promise<Blob>}]; onProgress(testo, frazione)
+  async function importEntries(entries, onProgress = () => {}) {
+    await ready;
+    entries = entries.filter(e => AUD.test(e.path) && !/(^|\/)(__MACOSX|#recycle|@eaDir)\//.test(e.path) && !/(^|\/)\._/.test(e.path));
+    const tot = entries.reduce((a, e) => a + e.size, 0) || 1, added = [];
+    let n = 0, done = 0, skip = 0;
+    for (const e of entries) {
+      n++;
+      const parts = e.path.split('/').filter(Boolean), cat = catOf(parts), file = parts[parts.length - 1], id = cat + '/' + file;
+      const old = META.get(id);
+      if (old && old.size === e.size) { skip++; done += e.size; onProgress(`${n}/${entries.length}: ${file} (già presente)`, done / tot); continue; }
+      onProgress(`${n}/${entries.length}: ${file}`, done / tot);
+      const blob = await e.blob(), dur = await durationOf(blob), name = file.replace(/\.[^.]+$/, '');
+      await tx('readwrite', s => s.put({ id, name, cat, size: e.size, dur, blob }));
+      META.set(id, { id, name, cat, size: e.size, dur }); bufs.delete(id); urls.delete(id);
+      added.push(id); done += e.size; onProgress(`${n}/${entries.length}: ${file}`, done / tot);
+    }
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    return { added, skipped: skip, total: entries.length };
+  }
+  const fromFiles = list => [...list].map(f => ({ path: f.webkitRelativePath || f.name, size: f.size, blob: async () => f }));
+
+  /* zip letto a pezzi dalla directory centrale: mai caricato tutto in memoria (store/deflate, ZIP64) */
+  const CP850 = "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´­±‗¾¶§÷¸°¨·¹³²■ ";
+  function zipName(b, isUtf) {
+    if (isUtf) return new TextDecoder('utf-8').decode(b);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { return [...b].map(c => c < 128 ? String.fromCharCode(c) : CP850[c - 128]).join(''); }
+  }
+  async function zipEntries(file) {
+    const rd = async (pos, len) => new DataView(await file.slice(pos, pos + len).arrayBuffer());
+    const tailLen = Math.min(file.size, 65557), tail = await rd(file.size - tailLen, tailLen);
+    let eo = -1; for (let i = tailLen - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { eo = i; break; }
+    if (eo < 0) throw new Error('non è un file zip valido');
+    let count = tail.getUint16(eo + 10, true), cdSize = tail.getUint32(eo + 12, true), cdOff = tail.getUint32(eo + 16, true);
+    if (count === 0xffff || cdOff === 0xffffffff) {
+      const lo = eo - 20; if (lo < 0 || tail.getUint32(lo, true) !== 0x07064b50) throw new Error('zip64 non leggibile');
+      const z = await rd(Number(tail.getBigUint64(lo + 8, true)), 56);
+      count = Number(z.getBigUint64(32, true)); cdSize = Number(z.getBigUint64(40, true)); cdOff = Number(z.getBigUint64(48, true));
+    }
+    const cd = await rd(cdOff, cdSize), out = [];
+    let p = 0;
+    for (let k = 0; k < count && p + 46 <= cdSize; k++) {
+      if (cd.getUint32(p, true) !== 0x02014b50) break;
+      const flags = cd.getUint16(p + 8, true), method = cd.getUint16(p + 10, true);
+      let comp = cd.getUint32(p + 20, true), size = cd.getUint32(p + 24, true), off = cd.getUint32(p + 42, true);
+      const nl = cd.getUint16(p + 28, true), el = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true);
+      const name = zipName(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nl), flags & 0x800).replace(/\\/g, '/');
+      let e = p + 46 + nl; const eEnd = e + el;
+      while (e + 4 <= eEnd) {
+        const id = cd.getUint16(e, true), len = cd.getUint16(e + 2, true); let q = e + 4;
+        if (id === 1) {
+          if (size === 0xffffffff) { size = Number(cd.getBigUint64(q, true)); q += 8; }
+          if (comp === 0xffffffff) { comp = Number(cd.getBigUint64(q, true)); q += 8; }
+          if (off === 0xffffffff) off = Number(cd.getBigUint64(q, true));
+        }
+        e += 4 + len;
+      }
+      p = eEnd + cl;
+      if (name.endsWith('/') || (method !== 0 && method !== 8)) continue;
+      out.push({ path: name, size, blob: async () => {
+        const lh = await rd(off, 30); if (lh.getUint32(0, true) !== 0x04034b50) throw new Error('zip danneggiato: ' + name);
+        const start = off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true), data = file.slice(start, start + comp);
+        if (method === 0) return new Blob([data]);
+        return await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+      } });
+    }
+    return out;
+  }
+
+  /* ---------------- voci ---------------- */
+  const bufs = new Map(), urls = new Map();
+  const buffer = id => { if (!bufs.has(id)) bufs.set(id, getBlob(id).then(b => b.arrayBuffer()).then(a => AC.decodeAudioData(a)).catch(e => { bufs.delete(id); throw e; })); return bufs.get(id); };
+  const urlOf = async id => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(await getBlob(id))); return urls.get(id); };
+  const metaDur = q => (META.get(q.fid) || {}).dur || q.d || 0;
+
+  class Voice {
+    constructor(q) {
+      this.q = q; this.fid = q.fid; this.tok = 0; this.running = false; this.loop = false;
+      this.mode = metaDur(q) <= SHORT_MAX ? 'buf' : 'str';
+      this.g = AC.createGain(); this.g.gain.value = 0;
+      this.an = AC.createAnalyser(); this.an.fftSize = 512; this.tbuf = new Float32Array(512);
+      this.g.connect(this.an); this.g.connect(master);
+    }
+    async start(offset, loop, lin, lout) {
+      const t = ++this.tok; this.loop = loop; this.lin = lin; this.lout = lout; this.fresh = offset <= lin + 0.01;
+      try {
+        if (this.mode === 'buf') {
+          const b = await buffer(this.fid); if (t !== this.tok) return;
+          const s = AC.createBufferSource(); s.buffer = b; s.loop = loop; s.loopStart = lin; s.loopEnd = Math.min(lout, b.duration);
+          s.connect(this.g); s.start(0, Math.min(offset, b.duration - 0.01)); this.src = s;
+          this.startAt = AC.currentTime; this.startOff = offset;
+        } else {
+          const u = await urlOf(this.fid); if (t !== this.tok) return;
+          const el = new Audio(u); el.preload = 'auto';
+          this.mes = AC.createMediaElementSource(el); this.mes.connect(this.g);
+          el.currentTime = offset; await el.play(); if (t !== this.tok) { el.pause(); return; }
+          this.el = el;
+        }
+        this.t0 = AC.currentTime; this.running = true;
+      } catch (e) { console.warn('audio', this.fid, e); this.failed = e; }
+    }
+    pos() {
+      if (this.el) return this.el.currentTime;
+      let t = this.startOff + AC.currentTime - this.startAt;
+      if (this.loop && t >= this.lout) t = this.lin + (t - this.lin) % (this.lout - this.lin);
+      return t;
+    }
+    setLoop(loop) {
+      if (loop === this.loop) return;
+      if (this.src) { this.startOff = this.pos(); this.startAt = AC.currentTime; this.src.loop = loop; }
+      this.loop = loop;
+    }
+    seekIfLooped() { if (this.el && this.loop && this.el.currentTime >= this.lout - 0.03) this.el.currentTime = this.lin; }
+    gain(v) { this.g.gain.setTargetAtTime(v, AC.currentTime, 0.03); }
+    level() { if (!this.running) return 0; this.an.getFloatTimeDomainData(this.tbuf); let pk = 0; for (const x of this.tbuf) { const a = x < 0 ? -x : x; if (a > pk) pk = a; } return pk; }
+    stop(fade = 0.05) {
+      this.tok++; const g = this.g.gain, now = AC.currentTime;
+      g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + fade);
+      const src = this.src, el = this.el, mes = this.mes; this.running = false; this.src = this.el = null;
+      setTimeout(() => {
+        try { src && src.stop(); } catch (e) {}
+        if (el) { el.pause(); el.removeAttribute('src'); el.load(); }
+        try { mes && mes.disconnect(); this.g.disconnect(); this.an.disconnect(); } catch (e) {}
+      }, fade * 1000 + 60);
+    }
+  }
+
+  /* ---------------- sincronizzazione con l'interfaccia ---------------- */
+  const SOUND = new Set(['play', 'loop', 'fading', 'pausing', 'resuming', 'ending']);
+  const voices = new Map();                       // oggetto cue/pad -> Voice
+  const dbOf = v => v <= 0 ? -Infinity : v >= .83 ? (v - .83) / .17 * 6 : v >= .55 ? (v - .83) / .28 * 10 : v >= .3 ? -10 - (.55 - v) / .25 * 10 : -20 - (.3 - v) / .3 * 40;
+  const lin = db => db === -Infinity ? 0 : Math.pow(10, db / 20);
+  const elapsedMode = o => o.state === 'loop' || o.state === 'ending' || (['fading', 'pausing', 'resuming'].includes(o.state) && o.loop);
+
+  function sync(ch, effL) {
+    const want = new Map();
+    ch.forEach(c => {
+      if (c.kind === 'list') { const q = c.cues[c.i]; if (q && q.fid && SOUND.has(c.state)) want.set(q, { c, o: c, list: true }); }
+      else (c.pads || []).forEach(p => { if (p.fid && SOUND.has(p.state)) want.set(p, { c, o: p }); });
+    });
+    for (const [q, v] of voices) if (!want.has(q)) {
+      const c = v.c, swap = v.list && SOUND.has(c.state) && c.cues[c.i] !== q;   // «Prossimo» mentre suona: sfuma il vecchio
+      v.stop(swap ? 1.0 : 0.05); voices.delete(q);
+    }
+    for (const [q, w] of want) {
+      const o = w.o, D = q.out - q.in, el = elapsedMode(o);
+      const loop = w.list ? (effL(w.c) && o.state !== 'ending') : (o.state === 'loop' || (o.loop && ['fading', 'pausing', 'resuming'].includes(o.state)));
+      let v = voices.get(q);
+      if (!v) {
+        v = new Voice(q); v.c = w.c; v.list = !!w.list; voices.set(q, v);
+        const off = q.in + (el ? o.left : Math.max(0, D - o.left));
+        v.start(Math.max(q.in, Math.min(q.out - 0.02, off)), loop, q.in, q.out);
+      } else {
+        v.setLoop(loop);
+        if (v.running) {
+          v.seekIfLooped();
+          const p = v.pos();
+          o.left = el ? Math.max(0, p - q.in) % (D || 1) : Math.max(0, q.out - p);
+        }
+      }
+      // volume: fader canale × fader del pad × guadagno del suono × inviluppo
+      let env = 1;
+      if (o.state === 'fading') env = o.fade ? Math.max(0, o.fadeLeft / o.fade) : 0;
+      else if (o.state === 'pausing') env = Math.max(0, o.pz / (o.pzT || q.pf || 1));
+      else if (o.state === 'resuming') env = Math.min(1, 1 - o.pz / (q.rf || 1));
+      if (q.fi > 0 && v.fresh && v.running) env *= Math.min(1, (AC.currentTime - v.t0) / q.fi);
+      if (q.fo > 0 && !el && !loop) env *= Math.min(1, o.left / q.fo);
+      const g = lin(dbOf(w.c.vol)) * (w.list ? 1 : lin(dbOf(o.lv ?? .83))) * lin(q.gain || 0) * env;
+      v.gain(Math.max(0, g));
+    }
+  }
+  const voiceLevel = q => { const v = voices.get(q); return v ? v.level() : 0; };
+  const chLevel = c => { let m = 0; for (const v of voices.values()) if (v.c === c) m = Math.max(m, v.level()); return m; };
+  const failed = q => { const v = voices.get(q); return v && v.failed; };
+
+  /* ---------------- schermo acceso ---------------- */
+  let lock = null;
+  async function wake() {
+    if (lock || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+
+  return { ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
+})();

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16161a">
+<title>Scamplayer · prova audio</title>
+
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="ttl"><b>Scamplayer</b><small>prova audio · v<span id="ver"></span></small></div>
+  <label class="fld">Fade in <input id="fi" type="number" min="0" max="20" step="0.5" value="1"> s</label>
+  <label class="fld">Fade out <input id="fo" type="number" min="0" max="20" step="0.5" value="3"> s</label>
+  <div class="meter"><i id="mt"></i><span id="mdb">−∞</span></div>
+  <button id="stopall" class="danger">STOP ALL</button>
+</header>
+
+<main>
+  <section class="col">
+    <h2>File sul tablet</h2>
+    <div class="row">
+      <label class="btn">+ File<input id="pickf" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg" multiple hidden></label>
+      <label class="btn">+ Cartella<input id="pickd" type="file" webkitdirectory multiple hidden></label>
+      <label class="btn">+ Zip<input id="pickz" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></label>
+      <button id="clear" class="btn ghost">Svuota</button>
+    </div>
+    <p class="hint">Scegli i file, la cartella di uno spettacolo o uno zip della cartella (anche da Synology Drive o USB). Le sottocartelle Sottofondi, Suoni, Loop, Stacchi, Playlist diventano le categorie; reimportando, i file uguali vengono saltati e quelli cambiati aggiornati. Vengono copiati nella memoria dell'app e restano disponibili offline. I file sotto i 2 minuti vanno in memoria (partenza immediata, loop perfetto), quelli lunghi in streaming.</p>
+    <div id="imp" class="imp" hidden><span id="impt"></span><div class="pb"><i id="impb"></i></div></div>
+    <div id="list"></div>
+  </section>
+
+  <section class="col side">
+    <h2>Latenza</h2>
+    <dl id="info"></dl>
+    <button id="lat" class="btn">Misura con il microfono</button>
+    <p class="hint">Metti il tablet in silenzio intorno, volume medio. L'app emette 5 click e li riascolta dal microfono: il risultato è il ritardo andata e ritorno (uscita + ingresso), quindi il ritardo reale del solo suono è un po' meno.</p>
+    <div id="latr" class="res"></div>
+    <button id="tap" class="btn big">TOCCA: click immediato</button>
+    <p class="hint">Prova a orecchio: tocca e senti quanto è pronto il click.</p>
+
+    <h2>Memoria</h2>
+    <dl id="mem"></dl>
+    <button id="persist" class="btn ghost">Chiedi memoria persistente</button>
+
+    <h2>Schermo</h2>
+    <dl><dt>Resta acceso</dt><dd id="wl">—</dd></dl>
+    <p class="hint">Per installarla: menu di Chrome ⋮ → «Aggiungi a schermata Home» / «Installa app».</p>
+  </section>
+</main>
+
+<div id="toast"></div>
+<script src="prova.js"></script>
+</body>
+</html>

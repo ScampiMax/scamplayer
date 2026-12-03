@@ -12,7 +12,9 @@ Player audio per teatro, come web app installabile (PWA) per tablet Android.
 - Meter reali su canali e mini fader.
 - `prova.html` è il banco di prova (latenza con microfono, memoria, streaming).
 
-Ancora simulati: forma d'onda e «Ascolta» nell'editor, analisi −40 dB/automix della Playlist, import/export dei progetti dal pannello scene.
+Playlist: ogni brano viene analizzato (testa e coda, anche file lunghi) per partire al primo suono sopra −40 dB e far partire il successivo quando scende sotto −40 dB, al massimo 30 s prima della fine.
+
+Ancora simulati: forma d'onda e «Ascolta» nell'editor, import/export dei progetti dal pannello scene.
 
 ## Struttura delle cartelle sul NAS
 

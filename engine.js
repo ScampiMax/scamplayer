@@ -219,6 +219,58 @@ const Engine = (() => {
   const chLevel = c => { let m = 0; for (const v of voices.values()) if (v.c === c) m = Math.max(m, v.level()); return m; };
   const failed = q => { const v = voices.get(q); return v && v.failed; };
 
+  /* ---------------- analisi per l'automix: inizio e fine a −40 dB ---------------- */
+  const AN_KEY = 'scamplayer-analisi'; let ANC = {};
+  try { ANC = JSON.parse(localStorage.getItem(AN_KEY) || '{}'); } catch (e) {}
+  const THR = Math.pow(10, -40 / 20);
+  const firstAbove = (x, sr) => { for (let i = 0; i < x.length; i++) if (x[i] > THR) return i / sr; return null; };
+  const lastAbove = (x, sr) => { for (let i = x.length - 1; i >= 0; i--) if (x[i] > THR) return i / sr; return null; };
+  const peaks = ab => { const n = ab.length, out = new Float32Array(n); for (let c = 0; c < ab.numberOfChannels; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) { const v = d[i] < 0 ? -d[i] : d[i]; if (v > out[i]) out[i] = v; } } return out; };
+  async function wavInfo(blob) {
+    const dv = new DataView(await blob.slice(0, Math.min(blob.size, 1 << 20)).arrayBuffer());
+    if (dv.getUint32(0, false) !== 0x52494646 || dv.getUint32(8, false) !== 0x57415645) return null;
+    let p = 12, fmt = null, data = null;
+    while (p + 8 <= dv.byteLength) {
+      const id = dv.getUint32(p, false), sz = dv.getUint32(p + 4, true);
+      if (id === 0x666d7420) { let f = dv.getUint16(p + 8, true); if (f === 0xfffe) f = dv.getUint16(p + 32, true); fmt = { f, ch: dv.getUint16(p + 10, true), sr: dv.getUint32(p + 12, true), bits: dv.getUint16(p + 22, true) }; }
+      if (id === 0x64617461) { data = { off: p + 8, size: Math.min(sz, blob.size - p - 8) }; break; }
+      p += 8 + sz + (sz & 1);
+    }
+    return fmt && data && (fmt.f === 1 || fmt.f === 3) ? Object.assign(fmt, data) : null;
+  }
+  async function wavPeaks(blob, w, t0, sec) {
+    const fb = w.ch * w.bits / 8, f0 = Math.max(0, Math.floor(t0 * w.sr)), nf = Math.min(Math.floor(sec * w.sr), Math.floor(w.size / fb) - f0);
+    const dv = new DataView(await blob.slice(w.off + f0 * fb, w.off + (f0 + nf) * fb).arrayBuffer()), out = new Float32Array(nf), bs = w.bits / 8;
+    for (let i = 0; i < nf; i++) { let m = 0; for (let c = 0; c < w.ch; c++) { const o = i * fb + c * bs; let v;
+      if (w.f === 3) v = bs === 8 ? dv.getFloat64(o, true) : dv.getFloat32(o, true);
+      else if (bs === 2) v = dv.getInt16(o, true) / 32768; else if (bs === 3) v = ((dv.getUint8(o) | dv.getUint8(o + 1) << 8 | dv.getInt8(o + 2) << 16)) / 8388608;
+      else if (bs === 4) v = dv.getInt32(o, true) / 2147483648; else v = (dv.getUint8(o) - 128) / 128;
+      if (v < 0) v = -v; if (v > m) m = v; } out[i] = m; }
+    return out;
+  }
+  async function analyze(id) {
+    await ready; const m = META.get(id); if (!m) return null;
+    const key = id + '|' + m.size; if (ANC[key]) return ANC[key];
+    const blob = await getBlob(id), dur = m.dur; let a = null, b = null;      // a: inizio, b: fine
+    try {
+      if (blob.size < 60e6) { const ab = await AC.decodeAudioData(await blob.arrayBuffer()), x = peaks(ab); a = { x, sr: ab.sampleRate, t0: 0 }; b = a; }
+      else {
+        const w = await wavInfo(blob);
+        if (w) { const tl = Math.max(0, dur - 40); a = { x: await wavPeaks(blob, w, 0, 90), sr: w.sr, t0: 0 }; b = { x: await wavPeaks(blob, w, tl, 41), sr: w.sr, t0: tl }; }
+        else {                                                               // mp3 e simili: si decodificano solo testa e coda
+          const bps = blob.size / (dur || 1);
+          const ha = await AC.decodeAudioData(await blob.slice(0, Math.ceil(bps * 90)).arrayBuffer());
+          const ta = await AC.decodeAudioData(await blob.slice(Math.max(0, blob.size - Math.ceil(bps * 40))).arrayBuffer());
+          a = { x: peaks(ha), sr: ha.sampleRate, t0: 0 }; b = { x: peaks(ta), sr: ta.sampleRate, t0: Math.max(0, dur - ta.duration) };
+        }
+      }
+    } catch (e) { console.warn('analisi non riuscita', id, e); return null; }
+    const fi = firstAbove(a.x, a.sr), la = lastAbove(b.x, b.sr);
+    const res = { in: fi == null ? 0 : a.t0 + fi, end: la == null ? dur : b.t0 + la, dur };
+    ANC[key] = res; try { localStorage.setItem(AN_KEY, JSON.stringify(ANC)); } catch (e) {}
+    return res;
+  }
+
   /* ---------------- schermo acceso ---------------- */
   let lock = null;
   async function wake() {
@@ -227,5 +279,5 @@ const Engine = (() => {
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
 
-  return { ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
+  return { analyze, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
 })();

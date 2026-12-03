@@ -357,6 +357,26 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:820px){.show span,.clock,.tbtn{display:none}.stopall{padding:0 16px}.fadeall .go{padding:0 12px}}
 @media(max-height:700px){.act{min-height:96px}.qi{min-height:42px}.q.sc{height:calc(3 * 42px + 10px);grid-auto-rows:42px}.kb{min-height:48px}}
 @media(prefers-reduced-motion:reduce){.play,.loop,.fading{animation:none;background:color-mix(in srgb,var(--c) 28%,#1d1d23)}}
+
+/* --- v0.3.1: caratteri più compatti per il tablet --- */
+*{-webkit-touch-callout:none}
+.qi{grid-template-columns:16px minmax(0,1fr) auto;gap:6px;min-height:38px;padding:0 10px}
+.qi .n{font-size:11px}
+.qi .t{font-size:16px}
+.qi .d{font-size:11px}
+.qi.addq{font-size:16px}
+.pad .t{font-size:15px;line-height:1.08;-webkit-line-clamp:3}
+.pad .s{font-size:14px}
+.pad .s svg{width:16px;height:16px}
+.mf .t{font-size:10px}
+.lb{font-size:10px}
+.pz{width:44px;height:40px;top:6px;right:6px;border-radius:10px}
+.pz b{font-size:14px}
+.pz small{font-size:9px}
+.actw .nm,.top2 .nm{font-size:17px;line-height:1.12;padding-right:44px;white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.top2 .act .lb{padding-right:44px}
+.tm,.lst .act .tm{font-size:clamp(24px,2.4vw,34px)}
+.el{font-size:10px}
 </style>
 </head>
 <body>
@@ -854,6 +874,17 @@ Engine.ready.then(()=>{
  sorted.forEach(m=>{const c=m.cat==='Playlist'?ch.find(x=>x.playlist):by(m.cat)||by(m.dur>120?'Sottofondi':'Suoni');const it=cueOf(m.id,c);if(c.kind==='list')c.cues.push(it);else{slots(c);let sl=0;while(c.pads.some(p=>p.slot===sl))sl++;if(sl<32){it.slot=sl;c.pads.push(it)}}});
  const S=projects[curP].scenes[curS];S.d=snap();S.t=stamp();persist();render();head();toast(lib.length+' file della libreria caricati nei canali');
 }).catch(e=>toast('Libreria non disponibile: '+e.message));
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
+// automix della Playlist: inizio al primo suono sopra −40 dB, il brano dopo parte quando questo scende sotto −40 dB (al massimo 30 s prima della fine)
+let anBusy=false;
+async function analyzePl(){if(anBusy)return;anBusy=true;let n=0;
+ try{for(const c of ch.filter(c=>c.playlist))for(const q of c.cues){if(q.an||!q.fid)continue;
+  const r=await Engine.analyze(q.fid);q.an=1;if(!r)continue;
+  q.in=Math.max(0,Math.floor(r.in*10)/10);const mix=Math.min(30,Math.max(0,q.out-r.end));q.mix=mix>=.3?Math.round(mix*10)/10:0;q.end='next';n++;
+  if(!dragging)render();}
+ }finally{anBusy=false}
+ if(n)toast('Playlist: analizzati '+n+(n>1?' brani':' brano')+' (inizio a −40 dB e punto di automix)')}
+setInterval(analyzePl,3000);
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js');
 }
 </script>

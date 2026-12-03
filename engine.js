@@ -339,10 +339,11 @@ const Engine = (() => {
       if (q.fi > 0 && v.fresh && v.running) env *= Math.min(1, (AC.currentTime - v.t0) / q.fi);
       if (q.fo > 0 && !el && !loop) env *= Math.min(1, o.left / q.fo);
       // pad: il livello del suono parte già sul suo faderino (lv), quindi non si moltiplica due volte
-      const g = lin(dbOf(w.c.vol)) * (w.list ? lin((q.gain || 0) + (q.ag || 0)) : lin(dbOf(o.lv ?? .83))) * env;
+      const g = lin(dbOf(w.c.vol)) * (w.list ? lin((q.gain || 0) + (q.ag || 0)) : lin(dbOf(o.lv ?? .83))) * env * (q.dk ? 1 : DUCK);
       v.gain(Math.max(0, g));
     }
   }
+  let DUCK = 1; const setDuck = g => { DUCK = g; };
   const tail = q => { const v = voices.get(q); if (v && v.running) v.tail = true; };
   const killTails = (fade = 0.05, c = null) => { for (const [q, v] of voices) if (v.tail && (!c || v.c === c)) { v.stop(fade); voices.delete(q); } };
   const voiceLevel = q => { const v = voices.get(q); return v ? v.level() : 0; };
@@ -499,5 +500,5 @@ const Engine = (() => {
   const previewGain = g => pv && pv.gain(g);
   const previewOn = () => !!pv;
 
-  return { LOOP_MAX: REG_MAX - 30, SHORT_MAX, remove, setPrj, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, loudness, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
+  return { LOOP_MAX: REG_MAX - 30, SHORT_MAX, remove, setPrj, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, loudness, setDuck, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
 })();

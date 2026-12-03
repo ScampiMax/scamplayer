@@ -479,6 +479,8 @@ body.focused.fbhide #vwb{display:block}
 .act.play::after,.act.loop::after,.act.fading::after,.act.pausing::after,.act.resuming::after,.pad.play::after,.pad.loop::after,.pad.fading::after,.pad.ending::after{content:'';position:absolute;inset:0;background:color-mix(in srgb,var(--c) 34%,#1d1d23);z-index:-1;pointer-events:none;will-change:opacity;animation:blinkO var(--bp,1s) steps(1) infinite}
 .act.loop,.pad.loop{--bp:1.6s}.act.fading,.pad.fading{--bp:.35s}.act.pausing,.act.resuming{--bp:.5s}.pad.ending{--bp:.7s}
 @keyframes blinkO{0%{opacity:1}50%{opacity:0}}
+.pad.dk{background:#3d3d48;border-color:#6a6a78}
+.pad.dk .t::before{content:'⤓ ';color:var(--c)}
 .pads.big.half{grid-template-columns:22px repeat(4,minmax(0,1fr))}
 .pads.big.half .bl{grid-row:span 2}
 .pads.big.half .pad .t{font-size:13px;line-height:1.08}
@@ -523,7 +525,7 @@ body.focused.fbhide #vwb{display:block}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.7.2</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.8.0</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -623,9 +625,9 @@ function paint(k){
   {const meta=a.querySelector('.meta'),mh=c.state==='idle'?'<span class="tag">tap to start</span>':eff(c)==='mix'&&cur.mix&&c.state==='play'&&!effL(c)?'<span class="tag">automix in '+fmt(c.left-cur.mix)+'</span>':'';if(meta.innerHTML!==mh)meta.innerHTML=mh}
  }else{
   s.querySelectorAll('.bk').forEach(bk=>{const b=+bk.dataset.b;bk.classList.toggle('live',c.pads.some(p=>p.state!=='idle'&&p.slot>=b*8&&p.slot<b*8+8))});
-  s.querySelectorAll('.pad[data-j]').forEach(b=>{const p=c.pads[+b.dataset.j];b.className='pad '+p.state;const st=b.querySelector('.s'),bar=b.querySelector('.bar');
+  s.querySelectorAll('.pad[data-j]').forEach(b=>{const p=c.pads[+b.dataset.j];b.className='pad '+p.state+(p.dk?' dk':'');const st=b.querySelector('.s'),bar=b.querySelector('.bar');
    if(p.state==='ending')st.innerHTML='<span>end −'+fmt(dur(p)-p.left)+'</span>'+LOOP;
-   else if(p.state==='loop'||(p.loop&&p.state==='fading'))st.innerHTML='<span>'+(p.state==='fading'?'sfuma':'loop')+'</span>'+LOOP;
+   else if(p.state==='loop'||(p.loop&&p.state==='fading'))st.innerHTML='<span>'+(p.state==='fading'?'fading':'loop')+'</span>'+LOOP;
    else if(p.state==='idle')st.innerHTML='<span>'+fmt(dur(p))+'</span>'+(p.loop?LOOP:'');
    else st.innerHTML='<span>−'+fmt(p.left)+'</span>';
    bar.style.width=p.state==='idle'?'0':p.loop?(p.left/dur(p)*100)+'%':((dur(p)-p.left)/dur(p)*100)+'%'});
@@ -966,6 +968,11 @@ function step(o,dt){const D=o.len??dur(o);
  else if(o.state==='fading'){o.fadeLeft-=dt;if(o.loop)o.left=(o.left+dt)%D;else o.left-=dt;if(o.fadeLeft<=0||(!o.loop&&o.left<=0)){o.state='idle';return true}}
  return false;
 }
+const DK={db:0,depth:12,rel:2};
+function duckStep(dt){let act=null;ch.forEach(c=>c.kind==='pads'&&c.pads.forEach(p=>{if(p.dk&&p.state!=='idle'&&(!act||(p.dkd??-12)<(act.dkd??-12)))act=p}));
+ if(act){DK.depth=-(act.dkd??-12);DK.rel=act.dkr??2;DK.db=Math.max(-DK.depth,DK.db-DK.depth/.4*dt);if(DK.db<-DK.depth)DK.db=-DK.depth}
+ else DK.db=Math.min(0,DK.db+DK.depth/Math.max(.1,DK.rel)*dt);
+ Engine.setDuck(10**(DK.db/20))}
 let tPrev=performance.now();
 setInterval(()=>{
  const now=performance.now(),dt=(now-tPrev)/1000;tPrev=now;
@@ -977,6 +984,7 @@ setInterval(()=>{
   paint(k);
   const s=desk.children[k],lv=c.kind==='list'?(c.state==='idle'||c.state==='paused'?0:c.state==='fading'?c.fadeLeft/c.fade:c.state==='pausing'?c.pz/(c.pzT||c.cues[c.i].pf):c.state==='resuming'?1-c.pz/c.cues[c.i].rf:1):Math.min(1,c.pads.filter(p=>p.state!=='idle').length*.7);
  });
+ duckStep(dt);
  Engine.sync(ch,effL);
  if(!dragging&&dirty){dirty=false;render()}
  $('clock').textContent=new Date().toLocaleTimeString('en-GB');
@@ -990,6 +998,8 @@ const ro=new ResizeObserver(()=>{sizePads();ch.forEach((c,k)=>paint(k))});ro.obs
 let eq=null,ec=null,eh=null;
 const F=[
  {k:'gain',l:'Level',u:' dB',st:.5,min:-40,max:6},
+ {k:'dkd',l:'Autoduck: others down by',u:' dB',st:1,dk:1},
+ {k:'dkr',l:'Autoduck: back up in',u:' s',st:.5,dk:1},
  {k:'in',l:'In point',u:' s',st:.1},
  {k:'out',l:'Out point',u:' s',st:.1},
  {k:'fi',l:'Fade in',u:' s',st:.1},
@@ -1007,7 +1017,7 @@ function clampQ(q){
  q.lin=r1(Math.max(q.in,Math.min(q.lin,q.out-.5)));q.lout=r1(Math.max(q.lin+.5,Math.min(q.lout,q.out)));
  q.xf=r1(Math.max(0,Math.min(q.xf,(q.lout-q.lin)/2)));q.gain=Math.max(-40,Math.min(6,q.gain));q.pf=r1(Math.max(0,Math.min(10,q.pf)));if(q.mix!=null)q.mix=r1(Math.max(0,Math.min(30,q.mix)));q.rf=r1(Math.max(0,Math.min(10,q.rf)));
 }
-const fv=(f,v)=>f.k==='thr'?(v<0?'−':'')+Math.abs(v).toFixed(0)+' dB':f.k==='gain'?(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+' dB':(f.k==='in'||f.k==='out'||f.k==='lin'||f.k==='lout'?fmt(v):v.toFixed(1)+' s');
+const fv=(f,v)=>f.k==='dkd'?'−'+Math.abs(v).toFixed(0)+' dB':f.k==='thr'?(v<0?'−':'')+Math.abs(v).toFixed(0)+' dB':f.k==='gain'?(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+' dB':(f.k==='in'||f.k==='out'||f.k==='lin'||f.k==='lout'?fmt(v):v.toFixed(1)+' s');
 let wr0=0,wr1=1,ev0=0,ev1=1,efoc=0,wdat=null,wtok=0,pvFrom=0,pvStop=0,pvRaf=0,pvKind='';
 const qd=q=>Engine.metaOf(q.fid)?.dur||q.d;
 function openEd(q,c){if(editOnce)setEdit(false);eq=q;ec=c;$('edel').hidden=!c.pads;$('sheet').style.setProperty('--c',c.c);$('en').value=nm(q);
@@ -1023,16 +1033,17 @@ function loopBox(q){if(!q.loop)return '<div></div>';const st=loopSt(q);
  return `<div class="f lpd ${st.cls}"><span>Loop length</span><output>${fmt(st.L)}</output><small>${!st.long?'short file: all in memory, no limit':st.cls==='red'?'over '+fmt(st.M)+': no crossfade, the loop jumps with a hard cut':st.cls==='warn'?'close to the '+fmt(st.M)+' limit':fmt(st.M)+' limit for the crossfade'}</small></div>`}
 function drawEd(){
  const q=eq,isList=ec.kind==='list';
- const fld=f=>{const dis=(f.lp&&!q.loop);
+ const fld=f=>{const dis=(f.lp&&!q.loop)||(f.dk&&!q.dk);
   if(f.k==='gain')return `<label class="f"><span>${f.l}</span><input type="range" id="e-gain" min="-40" max="6" step=".5" value="${q.gain}"><div class="stp"><button data-k="gain" data-s="-.5">−</button><output>${fv(f,q.gain)}</output><button data-k="gain" data-s=".5">+</button></div></label>`;
   return `<div class="f ${dis?'dis':''}"><span>${f.l}</span><div class="stp"><button data-k="${f.k}" data-s="-${f.st}">−</button><output>${fv(f,q[f.k]||0)}</output><button data-k="${f.k}" data-s="${f.st}">+</button></div></div>`};
  const by=k=>fld(F.find(f=>f.k===k));
  $('efl').innerHTML=['gain','in','out','fi','fo'].map(by).join('')+
   `<div class="f"><span>Loop</span><div class="seg"><button data-loop="0" aria-pressed="${!q.loop}">No</button><button data-loop="1" aria-pressed="${!!q.loop}">Yes</button></div></div>`+
   ['lin','lout','xf'].map(by).join('')+loopBox(q)+
-  (isList?`<div class="f"><span>At end of sound</span><div class="seg"><button data-end="def" aria-pressed="${!isForce(q)}">Default</button><button data-end="force" aria-pressed="${isForce(q)}">Force end</button></div></div>`+by('mix')+by('pf')+by('rf')+alBox(q):'');
+  (isList?`<div class="f"><span>At end of sound</span><div class="seg"><button data-end="def" aria-pressed="${!isForce(q)}">Default</button><button data-end="force" aria-pressed="${isForce(q)}">Force end</button></div></div>`+by('mix')+by('pf')+by('rf')+alBox(q):'')+(ec.kind==='pads'?`<div class="f"><span>Autoduck: lowers everything else while it plays</span><div class="seg"><button data-dk="0" aria-pressed="${!q.dk}">Off</button><button data-dk="1" aria-pressed="${!!q.dk}">On</button></div></div>`+by('dkd')+by('dkr'):'');
  drawBar();drawWave();
 }
+function dkPlace(c,p){slots(c);const dks=c.pads.filter(x=>x.dk&&x!==p).map(x=>x.slot);let s=0;while(dks.includes(s))s++;if(p.slot<=s)return;const t=c.pads.find(x=>x.slot===s);if(t)t.slot=p.slot;p.slot=s;toast('"'+nm(p)+'" moved to '+'ABCD'[Math.floor(s/8)]+(s%8+1)+' with the other autoduck pads')}
 function alBox(q){const r=LU[q.fid],sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1);
  const o=!OPT.al?'off':r?sg(q.ag||0)+' dB':LU[q.fid]===null?'—':'…';
  const t=!OPT.al?'Auto level is off in Options':r?`${r.lu} LUFS · peak ${r.pk} dB · target ${OPT.lt}${q.agl?' · limited by peak':''}`:LU[q.fid]===null?'could not measure this file':'measuring…';
@@ -1074,6 +1085,8 @@ $('wbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
 $('efl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!eq)return;
  if(b.dataset.k){eq[b.dataset.k]=+(eq[b.dataset.k]||0)+ +b.dataset.s;efoc=b.dataset.k==='out'||b.dataset.k==='fo'?eq.out:b.dataset.k==='lin'?eq.lin:b.dataset.k==='lout'?eq.lout:eq.in}
  if(b.dataset.loop){eq.loop=b.dataset.loop==='1';if(eq.loop&&!eq.xf)eq.xf=2}
+ if(b.dataset.dk){eq.dk=b.dataset.dk==='1';if(eq.dk){eq.dkd??=-12;eq.dkr??=2;dkPlace(ec,eq)}render()}
+ if(b.dataset.k==='dkd')eq.dkd=Math.max(-40,Math.min(-1,eq.dkd));if(b.dataset.k==='dkr')eq.dkr=Math.round(Math.max(.5,Math.min(10,eq.dkr))*10)/10;
  if(b.dataset.end){if(b.dataset.end==='force')eq.end='force';else delete eq.end;render()}
  clampQ(eq);if(b.dataset.k==='in'||b.dataset.k==='out')mixOf(eq);drawEd()});
 $('efl').addEventListener('input',e=>{if(e.target.id==='e-gain'){eq.gain=+e.target.value;e.target.nextElementSibling.querySelector('output').textContent=fv(F[0],eq.gain)}});
@@ -1224,7 +1237,7 @@ async function analyzePl(){if(anBusy)return;anBusy=true;let n=0;
  }finally{anBusy=false}
  if(n)toast('Analysed '+n+(n>1?' sounds':' sound')+' for automix and level')}
 setInterval(analyzePl,3000);
-window._ch=()=>ch;
+window._ch=()=>ch;window._dk=()=>DK;
 if('serviceWorker' in navigator&&location.protocol!=='file:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!ch.some(playing))location.reload()})}
 }
 </script>

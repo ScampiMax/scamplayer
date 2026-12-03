@@ -516,7 +516,7 @@ body.focused.fbhide #vwb{display:block}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.7.0</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.7.1</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -1023,9 +1023,13 @@ function drawEd(){
  $('efl').innerHTML=['gain','in','out','fi','fo'].map(by).join('')+
   `<div class="f"><span>Loop</span><div class="seg"><button data-loop="0" aria-pressed="${!q.loop}">No</button><button data-loop="1" aria-pressed="${!!q.loop}">Yes</button></div></div>`+
   ['lin','lout','xf'].map(by).join('')+loopBox(q)+
-  (isList?`<div class="f"><span>At end of sound</span><div class="seg"><button data-end="def" aria-pressed="${!isForce(q)}">Default</button><button data-end="force" aria-pressed="${isForce(q)}">Force end</button></div></div>`+by('mix')+by('pf')+by('rf'):'');
+  (isList?`<div class="f"><span>At end of sound</span><div class="seg"><button data-end="def" aria-pressed="${!isForce(q)}">Default</button><button data-end="force" aria-pressed="${isForce(q)}">Force end</button></div></div>`+by('mix')+by('pf')+by('rf')+alBox(q):'');
  drawBar();drawWave();
 }
+function alBox(q){const r=LU[q.fid],sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1);
+ const o=!OPT.al?'off':r?sg(q.ag||0)+' dB':LU[q.fid]===null?'—':'…';
+ const t=!OPT.al?'Auto level is off in Options':r?`${r.lu} LUFS · peak ${r.pk} dB · target ${OPT.lt}${q.agl?' · limited by peak':''}`:LU[q.fid]===null?'could not measure this file':'measuring…';
+ return `<div class="f lpd ${q.agl?'warn':''}"><span>Auto level (LUFS)</span><output>${o}</output><small>${t}</small></div>`}
 function drawBar(){const q=eq,on=Engine.previewOn(),b=(k,l)=>`<button class="kb pb${on&&pvKind===k?' pv':''}" data-pv="${k}">${on&&pvKind===k?'■ Stop':l}</button>`;
  $('wbar').innerHTML=b('io','▶ IN → OUT')+(q.loop?b('loop','▶ PLAY LOOP'):'')+b('end','▶ Last 5 s')+'<span class="wsp"></span><small id="wview"></small><small class="whint">drag to move</small><button class="kb" data-z="4">Zoom −</button><button class="kb" data-z=".25">Zoom +</button><button class="kb" data-z="0">All</button>'}
 function drawWave(){

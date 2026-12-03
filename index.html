@@ -164,6 +164,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bk.live i{background:var(--grn);box-shadow:0 0 0 2px #111;animation:blink 1s steps(1) infinite}
 .bk[aria-pressed=true].live i{background:#111;box-shadow:none}
 .pad.lift{z-index:3;box-shadow:0 10px 24px rgba(0,0,0,.7);border-color:#fff;transition:none}
+.pad.ghost{box-shadow:0 10px 24px rgba(0,0,0,.7);border-color:#fff;background:#2c2c36;opacity:.95;transition:none}
+.pad.ghost.copy::after{content:'+ COPY';position:absolute;top:5px;right:5px;background:#fff;color:#111;font:700 11px/1 'Barlow Condensed',sans-serif;padding:3px 6px;border-radius:4px}
+.pad.lift{opacity:.4}
 .pad.drop{outline:3px solid #fff;outline-offset:-3px}
 .pad{position:relative;border-radius:12px;background:var(--panel2);border:2px solid var(--line);padding:6px 10px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;min-height:64px}
 .pad .t{font:600 14px/1.05 'Barlow Condensed',sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -491,7 +494,7 @@ body.focused .fbar{display:flex}
   <header class="top">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.5.2</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.5.3</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <div class="fadeall">
       <button class="go" id="fadeall">FADE ALL</button>
@@ -729,21 +732,28 @@ document.addEventListener('pointerdown',e=>{
  if(!editMode)return;const pd=e.target.closest('.pad[data-j]');if(!pd)return;
  const k=+pd.closest('.strip').dataset.k,j=+pd.dataset.slot,grid=pd.parentNode,x0=e.clientX,y0=e.clientY,st0=grid.scrollTop;
  const g={pd,k,j,armed:false,to:j};
- g.h=setTimeout(()=>{g.armed=true;dragging=g;padDrag=g;pd.classList.add('lift');navigator.vibrate?.(15)},350);
+ g.h=setTimeout(()=>{g.armed=true;dragging=g;padDrag=g;pd.classList.add('lift');const r=pd.getBoundingClientRect(),gh=pd.cloneNode(true);gh.className='pad ghost';Object.assign(gh.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:0,pointerEvents:'none',zIndex:50,'--c':getComputedStyle(pd).getPropertyValue('--c')});document.body.appendChild(gh);g.gh=gh;g.r=r;navigator.vibrate?.(15)},350);
  const mv=ev=>{
   const dx=ev.clientX-x0,dy=ev.clientY-y0;
   if(!g.armed){if(Math.hypot(dx,dy)>10)end(true);return}
   const r=grid.getBoundingClientRect();if(ev.clientY<r.top+40)grid.scrollTop-=10;else if(ev.clientY>r.bottom-40)grid.scrollTop+=10;
-  pd.style.transform=`translate(${dx}px,${dy+grid.scrollTop-st0}px)`;
-  pd.style.pointerEvents='none';const t=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.pad[data-slot]');pd.style.pointerEvents='';
-  grid.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));
-  if(t&&t.parentNode===grid&&t!==pd){t.classList.add('drop');g.to=+t.dataset.slot}else g.to=j;
+  g.gh.style.transform=`translate(${dx}px,${dy}px)`;
+  const t=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.pad[data-slot]');
+  desk.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));
+  const tk=t?+t.closest('.strip').dataset.k:-1;
+  if(t&&t.parentNode===grid&&t!==pd){t.classList.add('drop');g.to=+t.dataset.slot;g.tk=k}
+  else if(t&&tk!==k&&ch[tk]?.kind==='pads'){t.classList.add('drop');g.to=+t.dataset.slot;g.tk=tk}
+  else{g.to=j;g.tk=k}
+  g.gh.classList.toggle('copy',g.tk!==k);
  };
  const end=cancel=>{
   clearTimeout(g.h);document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
-  if(!g.armed||cancel)return;
+  if(g.gh)g.gh.remove();desk.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));
+  if(!g.armed||cancel){pd.classList.remove('lift');return}
   dragging=null;const c=ch[k];
-  if(g.to!==j){const p=c.pads[+pd.dataset.j],t=c.pads.find(x=>x.slot===g.to);if(t)t.slot=p.slot;p.slot=g.to;toast('"'+nm(p)+'" moved to '+'ABCD'[Math.floor(g.to/8)]+(g.to%8+1)+(t?', swapped with "'+nm(t)+'"':''))}
+  if(g.tk!=null&&g.tk!==k){const tc=ch[g.tk],p=c.pads[+pd.dataset.j];slots(tc);let sl=g.to,n=0;while(tc.pads.some(x=>x.slot===sl)&&n<32){sl=(sl+1)%32;n++}
+   if(n>=32)toast('Banks full in '+dn(tc.name));else{const d=JSON.parse(JSON.stringify(p));d.state='idle';d.left=0;delete d.played;delete d.off;delete d.hold;delete d.zt;d.slot=sl;tc.pads.push(d);toast('"'+nm(p)+'" copied to '+dn(tc.name)+' '+'ABCD'[Math.floor(sl/8)]+(sl%8+1)+(sl!==g.to?' (first free pad)':''))}}
+  else if(g.to!==j){const p=c.pads[+pd.dataset.j],t=c.pads.find(x=>x.slot===g.to);if(t)t.slot=p.slot;p.slot=g.to;toast('"'+nm(p)+'" moved to '+'ABCD'[Math.floor(g.to/8)]+(g.to%8+1)+(t?', swapped with "'+nm(t)+'"':''))}
   const keep=grid.scrollTop;render();const ng=desk.children[k].querySelector('.pads');if(ng)ng.scrollTop=keep;
   if(editOnce)setEdit(false);
   setTimeout(()=>padDrag=null,50);

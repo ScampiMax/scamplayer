@@ -464,10 +464,11 @@ body.focused .fbar{display:flex}
 .lst .body>.pgw.paused .pg{height:16px;outline:2px dashed color-mix(in srgb,var(--c) 60%,transparent);outline-offset:2px;cursor:pointer}
 .lst .body>.pgw.paused .pg i{position:relative}
 .top2 .act .nm{font-size:15.5px;line-height:1.12;font-weight:700;-webkit-line-clamp:3;padding-right:0;order:0;word-break:normal;overflow-wrap:break-word;hyphens:auto}
-.top2 .act.pzv .nm{padding-right:46px}
+.top2 .actw .pz{top:auto;right:auto;bottom:52px;width:64px;left:50%;transform:translateX(-50%)}
+.top2 .act.pzv{padding-bottom:50px}
 .top2 .act{padding:8px 10px}
 .top2 .act .lb{font-size:9.4px;padding-right:0;order:1;white-space:normal;line-height:1.5}
-.top2 .act.pzv .lb{padding-right:46px}
+
 .top2 .act .lb b{color:#fff;font:700 15px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
 .top2 .act .lb .mx{color:var(--c)}
 .top2 .act .meta{order:2}
@@ -482,7 +483,7 @@ body.focused .fbar{display:flex}
   <header class="top">
     <button class="show" id="showb"><b id="pjn">Il giardino dei ciliegi</b><span><span id="scn">Atto II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Salva</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.10</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.11</small>
     <button class="tbtn opt" id="optb" aria-label="Opzioni">⚙</button><button class="tbtn" id="edit1">Modifica un suono</button><button class="tbtn" id="edit">Modifica suoni</button>
     <div class="fadeall">
       <button class="go" id="fadeall">FADE ALL</button>
@@ -527,7 +528,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function toast(t,u){$('tt').textContent=t;undoFn=u||null;const e=$('toast');e.classList.toggle('undo',!!u);e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),u?4000:1600)}
 $('undo').onclick=()=>{if(undoFn){undoFn();undoFn=null;render()}$('toast').classList.remove('on')};
 const nextOn=c=>{for(let j=c.i+1;j<c.cues.length;j++)if(!c.cues[j].off)return j;return -1};
-const mixT=(c,q)=>q.fid&&(c.playlist||c.cues.some(x=>x.mix))?(!q.an?'analisi…':q.mix?'mix '+fmt(q.mix):'mix a fine'):'';
+const mixT=(c,q)=>q.fid&&(c.playlist||c.cues.some(x=>x.mix))?(!q.an?'analisi…':q.mix?'mix −'+fmt(q.mix):'mix a fine'):'';
 const qi=(c,k,j,cls)=>{const q=c.cues[j],mx=mixT(c,q);return `<div class="qi q2 ${q.off?'off':''} ${q.played?'played':''} ${cls||''}" data-k="${k}" data-j="${j}"><span class="t">${esc(q.n)}</span><span class="d"><span class="n">${j+1}</span> · ${mx?`<span class="mx">${mx}</span> · `:''}${fmt(dur(q))}</span></div>`};
 function stripHTML(c,k){
  const head=`<div class="hd"><h2>${esc(c.name)}</h2>${c.kind==='pads'?`<button class="nce" data-a="nce" aria-pressed="${!!c.nce}">Next clip fade others<small>${fs(ftT(c))} s</small></button>`:c.pofMode?`<button class="excl pof" data-a="pof" aria-pressed="${!!c.pof}"><i></i><span>Pause on<br>fade others</span></button>`:`<button class="excl" data-a="excl" aria-pressed="${c.excl}"><i></i>Fade others<small>${fs(ftT(c))} s</small></button>`}</div>`;
@@ -562,9 +563,9 @@ function paint(k){
   {const D=dur(cur),el=c.state==='idle'?0:effL(c)?c.left:Math.max(0,D-c.left);s.querySelector('.pg i').style.width=Math.min(100,el/D*100)+'%';s.querySelector('.e1').textContent=fmt(el);s.querySelector('.e2').textContent=fmt(D)}
   const lpb=s.querySelector('.kb.lp');if(!c.playlist)lpb.setAttribute('aria-pressed',effL(c));if(!c.playlist)lpb.classList.toggle('tmp',c.lov!=null&&c.lov!==!!cur.loop);
   const pzb=s.querySelector('.pz'),pst=c.state==='paused'||c.state==='pausing';pzb.hidden=c.state==='idle'||c.state==='fading';a.classList.toggle('pzv',!pzb.hidden);pzb.classList.toggle('on',pst);const ph=pst?'<b>▶</b><small>'+cur.rf.toFixed(1)+' s</small>':'<b>❚❚</b><small>'+cur.pf.toFixed(1)+' s</small>';if(pzb.innerHTML!==ph)pzb.innerHTML=ph;
-  {const stt=c.state==='idle'?'Pronto':c.state==='fading'?'In dissolvenza':c.state==='paused'?'In pausa':c.state==='pausing'?'Va in pausa…':c.state==='resuming'?'Riprende…':c.state==='loop'?'In loop':'In corso',
+  {const stt=c.state==='idle'||c.state==='play'?'':c.state==='fading'?'In dissolvenza':c.state==='paused'?'In pausa':c.state==='pausing'?'Va in pausa…':c.state==='resuming'?'Riprende…':c.state==='loop'?'In loop':'In corso',
    tt=effL(c)&&c.state!=='idle'?'loop '+fmt(c.left)+' / '+fmt(dur(cur)):c.state==='idle'?fmt(dur(cur)):'−'+fmt(c.left),mx=mixT(c,cur),
-   lh=`${stt} · <b>${tt}</b>${mx?' · <span class="mx">'+mx+'</span>':''}`;const lbe=a.querySelector('.lb');if(lbe.innerHTML!==lh)lbe.innerHTML=lh}
+   lh=`${stt?stt+' · ':''}<b>${tt}</b>${mx?' · <span class="mx">'+mx+'</span>':''}`;const lbe=a.querySelector('.lb');if(lbe.innerHTML!==lh)lbe.innerHTML=lh}
   a.querySelector('.nm').textContent=cur.n;
   const et=s.querySelector('.endt'),nx=goes(c),tmp=!c.playlist&&c.ov!=null&&c.ov!==(cur.end||'stop');et.className='endt '+({mix:'next',next:'next seq',stop:'stop'})[eff(c)];const eh=({mix:'<b>⤨</b>AUTOMIX',next:'<b>▸▸</b>SEQUENZA',stop:'<b>■</b>STOP A FINE'})[eff(c)]+(tmp?'<small>solo ora</small>':'');if(et.innerHTML!==eh)et.innerHTML=eh;
   {const meta=a.querySelector('.meta'),mh=c.state==='idle'?'<span class="tag">tocca per partire</span>':eff(c)==='mix'&&cur.mix&&c.state==='play'&&!effL(c)?'<span class="tag">automix tra '+fmt(c.left-cur.mix)+'</span>':'';if(meta.innerHTML!==mh)meta.innerHTML=mh}

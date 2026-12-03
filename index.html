@@ -385,15 +385,36 @@ header.top{position:relative}
 .hold::before{content:'';position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.45);pointer-events:none}
 .hold.holding::before{width:100%;transition:width var(--hold) linear}
 .sbar2{display:flex;justify-content:flex-end;margin-top:8px}
+/* --- v0.3.5: barra superiore compatta, opzioni, tasto fine brano a tre stati --- */
+.top{gap:8px;padding:4px max(10px,env(safe-area-inset-left,0px))}
+.show{min-height:44px}
+.show b{font-size:13px}
+.show span{font-size:9.5px}
+.tbtn{min-width:0;min-height:40px;padding:0 12px;font-size:11px}
+.tbtn.opt{font-size:18px;padding:0 12px}
+.clock{font-size:13px}
+.fadeall .go,.stopall{min-height:46px}
+.fadeall .t button{width:38px}
+.ver{bottom:1px}
+.endt.seq{background:#111;color:var(--c);box-shadow:inset 0 0 0 2px var(--c),0 2px 8px rgba(0,0,0,.5)}
+.pick.ow .box{width:min(720px,100%);padding:16px 18px;max-height:94%;overflow:auto;display:grid;gap:10px}
+.orow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.orow b{display:block;font-weight:600;font-size:12px}
+.orow small{color:var(--dim);font-size:9.4px}
+.ostep{display:flex;align-items:center;gap:4px}
+.ostep button{width:44px;height:40px;border-radius:8px;background:#26262e;font-size:16px}
+.ostep output{min-width:64px;text-align:center;font:600 15px/1 'Barlow Condensed',sans-serif}
+.ow .kp b{font-size:12px}
+.obar{display:flex;justify-content:space-between;gap:10px}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
     <button class="show" id="showb"><b id="pjn">Il giardino dei ciliegi</b><span><span id="scn">Atto II</span> <span id="dirty"></span> ▾</span></button>
-    <button class="tbtn sv" id="save">Salva</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.3.4</small>
-    <button class="tbtn" id="edit1">Modifica un suono</button><button class="tbtn" id="edit">Modifica suoni</button>
+    <button class="tbtn sv" id="save" hidden>Salva</button>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.3.5</small>
+    <button class="tbtn opt" id="optb" aria-label="Opzioni">⚙</button><button class="tbtn" id="edit1">Modifica un suono</button><button class="tbtn" id="edit">Modifica suoni</button>
     <div class="fadeall">
       <button class="go" id="fadeall">FADE ALL</button>
       <div class="t"><button id="fm" aria-label="Meno tempo">−</button><output id="ft">4.0 s</output><button id="fp" aria-label="Più tempo">+</button></div>
@@ -413,6 +434,7 @@ header.top{position:relative}
 <div class="pick tw" id="tw"><div class="box"><h3>Aggiungi un canale</h3><p>Scegli il tipo. Il canale nuovo compare a destra e si salva con la scena.</p><div class="types" id="types"></div><button class="kb close" id="twclose">Annulla</button></div></div>
 <div class="pick iw" id="iw"><div class="box" id="iwb"></div></div>
 <div class="ftp" id="ftp"><b id="ftn"></b><small id="ftd"></small><div class="ftr"><button data-d="-.5">−</button><span id="ftv"></span><button data-d=".5">+</button></div><div class="ftq"><button data-v="0.5">0.5</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="4">4</button><button data-v="8">8</button></div><button class="ftok" id="ftok">Fatto</button></div>
+<div class="pick ow" id="ow"><div class="box"><div class="sh"><div><h3>Opzioni</h3><small>Valgono per tutto lo spettacolo su questo tablet. Le modifiche si applicano subito a tutti i suoni già analizzati.</small></div><button class="kb" id="owclose" style="padding:0 22px">Chiudi</button></div><div id="orows" style="display:grid;gap:8px"></div><div class="obar"><button class="kb" id="oreset" style="padding:0 18px">Ripristina i valori iniziali</button></div></div></div>
 <div class="toast" id="toast"><span id="tt"></span><button id="undo">Annulla</button></div>
 <script src="engine.js"></script>
 <script>
@@ -441,7 +463,7 @@ function stripHTML(c,k){
  const fader=`<div class="fd"><div class="fm"><div class="scale"><span>+6</span><span>0</span><span>−10</span><span>−20</span><span>−40</span><span>−∞</span></div><div class="track" data-a="fader"><div class="rail"></div><div class="lvl"></div><div class="cap"></div></div><div class="db"></div></div><div class="minis"></div></div>`;
  let body;
  const fsm=`<div class="fd"><div class="fm"><div class="track" data-a="fader"><div class="rail"></div><div class="lvl"></div><div class="cap"></div></div><div class="db"></div></div><div class="minis"></div></div>`;
- if(c.kind==='list'&&!c.cues.length){body=`<div class="top2"><button class="emptyc" data-a="addq"><b>+</b>Aggiungi ${c.playlist?'brani':'suoni'}<small>${c.playlist?'Suonano uno dopo l\'altro, con inizio a −40 dB e automix':'Saranno in coda uno dopo l\'altro'}</small></button>${fsm}</div>`}
+ if(c.kind==='list'&&!c.cues.length){body=`<div class="top2"><button class="emptyc" data-a="addq"><b>+</b>Aggiungi ${c.playlist?'brani':'suoni'}<small>${c.playlist?'Suonano uno dopo l\'altro, con automix (regolabile in Opzioni)':'Saranno in coda uno dopo l\'altro'}</small></button>${fsm}</div>`}
  else if(c.kind==='list'){
   const after=c.cues.length-c.i-1,q=[];
   for(let j=0;j<c.i;j++)q.push(qi(c,k,j,'past'));
@@ -471,7 +493,7 @@ function paint(k){
   const pzb=s.querySelector('.pz'),pst=c.state==='paused'||c.state==='pausing';pzb.hidden=c.state==='idle'||c.state==='fading';pzb.classList.toggle('on',pst);const ph=pst?'<b>▶</b><small>'+cur.rf.toFixed(1)+' s</small>':'<b>❚❚</b><small>'+cur.pf.toFixed(1)+' s</small>';if(pzb.innerHTML!==ph)pzb.innerHTML=ph;
   a.querySelector('.lb').textContent=(c.state==='idle'?'Pronto':c.state==='fading'?'In dissolvenza':c.state==='paused'?'In pausa':c.state==='pausing'?'Va in pausa…':c.state==='resuming'?'Riprende…':c.state==='loop'?'In loop':'In corso')+' · '+(c.i+1);
   a.querySelector('.nm').textContent=cur.n;
-  const et=s.querySelector('.endt'),nx=goes(c),tmp=!c.playlist&&c.ov!=null&&c.ov!==(cur.end||'stop');et.className='endt '+(nx?'next':'stop');const eh=({mix:'<b>⤨</b>AUTOMIX',next:c.playlist?'<b>▸▸</b>A FINE BRANO':'<b>▸▸</b>POI PROSEGUE',stop:'<b>■</b>POI SI FERMA'})[eff(c)]+(tmp?'<small>solo ora</small>':'');if(et.innerHTML!==eh)et.innerHTML=eh;
+  const et=s.querySelector('.endt'),nx=goes(c),tmp=!c.playlist&&c.ov!=null&&c.ov!==(cur.end||'stop');et.className='endt '+({mix:'next',next:'next seq',stop:'stop'})[eff(c)];const eh=({mix:'<b>⤨</b>AUTOMIX',next:'<b>▸▸</b>SEQUENZA',stop:'<b>■</b>STOP A FINE'})[eff(c)]+(tmp?'<small>solo ora</small>':'');if(et.innerHTML!==eh)et.innerHTML=eh;
   const tm=a.querySelector('.tm'),meta=a.querySelector('.meta'),bar=a.querySelector('.bar')||{style:{}};
   if(effL(c)&&c.state!=='idle'){tm.innerHTML='<span class="loopi">'+LOOP+'LOOP</span>';meta.innerHTML='<span class="tag">giro '+fmt(c.left)+' / '+fmt(dur(cur))+'</span>';bar.style.width=(c.left/dur(cur)*100)+'%'}
   else if(c.state==='idle'){tm.textContent=fmt(dur(cur));meta.innerHTML='<span class="tag">tocca per partire</span>';bar.style.width='0'}
@@ -493,13 +515,13 @@ function paint(k){
 }
 function slots(c){if(!c.pads)return;c.pads.forEach(p=>{if(p.slot==null){let sl=0;while(c.pads.some(q=>q.slot===sl))sl++;p.slot=sl}})}
 const playing=c=>c.kind==='list'?c.state!=='idle':c.pads.some(p=>p.state!=='idle');
-function fadeCh(c,t){const f=o=>{if(o.state!=='idle'){o.state='fading';o.fadeLeft=t;o.fade=t}};if(c.kind==='list')f(c);else c.pads.forEach(f)}
+function fadeCh(c,t){Engine.killTails(t,c);const f=o=>{if(o.state!=='idle'){o.state='fading';o.fadeLeft=t;o.fade=t}};if(c.kind==='list')f(c);else c.pads.forEach(f)}
 function advance(k){const c=ch[k],n=nextOn(c);if(n<0){toast(c.name+': fine playlist');return}const was=c.cues[c.i];leave(c);c.i=n;render();toast('"'+was.n+'" fermato: pronto "'+c.cues[n].n+'"')}
-function stopCh(c){c.adv=false;c.ov=null;c.lov=null;if(c.kind==='list'){c.state='idle';}else c.pads.forEach(p=>p.state='idle')}
+function stopCh(c){Engine.killTails(.05,c);c.adv=false;c.ov=null;c.lov=null;if(c.kind==='list'){c.state='idle';}else c.pads.forEach(p=>p.state='idle')}
 const ftT=c=>c.ft!=null?c.ft:(c.kind==='pads'?1:4),fs=v=>v.toFixed(v%1?1:0);
 function outFade(o,t){if(o.kind==='list'&&o.pof&&['play','loop','resuming'].includes(o.state)){o.state='pausing';o.pz=o.pzT=t;return true}fadeCh(o,t)}
 function exclusive(k){const c=ch[k];if(!c.excl)return;ch.forEach((o,j)=>{if(j!==k&&playing(o))outFade(o,ftT(c))});toast(c.name+' · Fade others: sfumo gli altri canali in '+fs(ftT(c))+' s')}
-function start(k,auto){const c=ch[k],cur=c.cues[c.i];exclusive(k);c.state='play';c.left=dur(cur);if(auto)c.ov='next'}
+function start(k,auto,mx){const c=ch[k],cur=c.cues[c.i];exclusive(k);c.state='play';c.left=dur(cur);if(mx&&cur.ain>cur.in&&cur.ain<cur.out-1)c.left=cur.out-cur.ain;if(auto)c.ov='next'}
 const am=c=>c.am||'mix';
 const eff=c=>c.playlist?am(c):(c.ov??c.cues[c.i]?.end??'stop');
 const goes=c=>{const e=eff(c);return e==='next'||e==='mix'};
@@ -507,12 +529,15 @@ const effL=c=>c.lov??!!c.cues[c.i]?.loop;
 const leave=c=>{c.ov=null;c.lov=null;const q=c.cues[c.i];q.played=true;q.off=true};
 function wrap(k){const c=ch[k];leave(c);c.cues.forEach(q=>{if(q.played){q.played=false;q.off=false}});const f=c.cues.findIndex(q=>!q.off);if(f<0)return;c.i=f;start(k);render();toast('↻ La playlist ricomincia da «'+c.cues[f].n+'»')}
 function next(k){const c=ch[k],n=nextOn(c);if(n<0&&c.playlist&&c.seqLoop){wrap(k);return}if(n<0){toast(c.name+': fine playlist');return}const was=c.state!=='idle';leave(c);c.i=n;if(was)start(k);render();if(was)toast(c.name+': sfuma il corrente, parte "'+c.cues[n].n+'"')}
+function setEnd(k,m){const c=ch[k],q=c.cues[c.i];if(!q)return;if(c.playlist)c.am=m;else c.ov=m;render();navigator.vibrate?.(m==='next'?40:0);
+ const who=c.playlist?'Playlist':'"'+q.n+'"';toast(who+': '+{mix:'automix, il prossimo entra quando questo scende sotto '+OPT.out+' dB e parte dal suo primo suono sopra '+OPT.in+' dB',next:'sequenza, il prossimo parte esattamente alla fine, senza toccare i file',stop:'alla fine si ferma'}[m]+(m!=='next'?' (tieni premuto per Sequenza)':''))}
 let press=null,last={k:-1,t:0},tapH=null;
 desk.addEventListener('pointerdown',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const k=+b.closest('.strip').dataset.k,a=b.dataset.a;
  if(a==='fader'){drag(e,k,b);return}
  if(editMode&&a==='pad')return;
  if(a==='act'&&ch[k].state==='paused'){const pg=b.querySelector('.pg'),r0=pg.getBoundingClientRect();if(e.clientY>r0.top-22&&e.clientY<r0.bottom+26){e.preventDefault();scrub(e,k,pg);return}}
+ if(a==='endt'){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;setEnd(k,'next')},600)};return}
  if(a==='excl'||a==='nce'){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;openFt(k,b)},550)};return}
  if(a==='act'||a==='pad'){const j=+b.dataset.j;press={long:false,h:setTimeout(()=>{press.long=true;const c=ch[k];let on;if(a==='act'){on=c.state!=='idle';if(on){fadeCh(c,fadeT);c.adv=goes(c)}}else{const p=c.pads[j];on=p.state!=='idle';if(on){p.state='fading';p.fadeLeft=p.fade=fadeT}}paint(k);toast(on?'Stop con fade '+fadeT.toFixed(1)+' s':a==='pad'?'Per spostare o rimuovere i pad attiva Modifica suoni in alto':'Per modificare attiva Modifica suoni in alto')},600)}}
 });
@@ -537,8 +562,7 @@ desk.addEventListener('click',e=>{
  if(a==='next'){next(k);return}
  if(a==='pause'){const q=c.cues[c.i];c.pzT=0;if(c.state==='paused'||c.state==='pausing'){c.state='resuming';c.pz=q.rf||.01;toast('Riprende con fade '+q.rf.toFixed(1)+' s')}else if(['play','loop','resuming'].includes(c.state)){c.state='pausing';c.pz=q.pf||.01;toast('In pausa con fade '+q.pf.toFixed(1)+' s')}paint(k);return}
  if(a==='rst'){const cur=c.cues[c.i],pl=c.cues.filter(q=>q.played);pl.forEach(q=>{q.played=false;q.off=false});c.cues=c.cues.filter(q=>!pl.includes(q));c.i=c.cues.indexOf(cur);c.cues.splice(c.i+1,0,...pl);render();toast(pl.length+(pl.length>1?' suoni ripristinati, di nuovo in coda':' suono ripristinato, di nuovo in coda'));return}
- if(a==='endt'&&c.playlist){c.am=({mix:'next',next:'stop',stop:'mix'})[am(c)];render();toast({mix:'Automix: il brano dopo parte quando questo scende sotto −40 dB',next:'Il brano dopo parte alla fine di questo, senza sovrapporsi',stop:'Alla fine del brano la playlist si ferma'}[c.am]);return}
- if(a==='endt'){const q=c.cues[c.i];c.ov=({stop:'next',next:'mix',mix:'stop'})[eff(c)];render();toast({next:'"'+q.n+'": alla fine prosegue con il prossimo',mix:'"'+q.n+'": automix, il prossimo parte quando scende sotto −40 dB',stop:'"'+q.n+'": alla fine si ferma'}[c.ov]);return}
+ if(a==='endt'){setEnd(k,eff(c)==='mix'?'stop':'mix');return}
  if(a==='loop'&&c.playlist){c.seqLoop=!c.seqLoop;render();toast(c.seqLoop?'Playlist in loop: dopo l\'ultimo brano ricomincia dal primo':'Playlist senza loop: si ferma dopo l\'ultimo brano');return}
  if(a==='loop'){const q=c.cues[c.i];c.lov=!effL(c);syncLoop(c);b.setAttribute('aria-pressed',c.lov);paint(k);toast(c.lov?'"'+q.n+'" in loop solo ora: resta qui finché premi Prossimo':'"'+q.n+'" esce dal loop e va fino alla fine');return}
  if(a==='list'){openPick(k);return}
@@ -662,7 +686,7 @@ const TYPES=[
  {n:'Suoni',d:'Pad in 4 banchi da 8, anche più insieme; un loop si ferma a fine giro',mk:()=>({kind:'pads',loopEnd:true,c:'#e8b04a'})},
  {n:'Loop',d:'Pad in 4 banchi; ogni loop attivo ha il suo fader',mk:()=>({kind:'pads',multi:true,c:'#3fbf8f'})},
  {n:'Stacchi',d:'Coda di stacchi musicali, uno alla volta',mk:()=>({kind:'list',c:'#e0607e'})},
- {n:'Playlist',d:'Per gli intervalli: brani in sequenza, inizio a −40 dB, automix negli ultimi 30 s',mk:()=>({kind:'list',playlist:true,c:'#c084fc'})}];
+ {n:'Playlist',d:'Per gli intervalli: brani uno dopo l\'altro con automix',mk:()=>({kind:'list',playlist:true,c:'#c084fc'})}];
 function openTypes(){$('types').innerHTML=TYPES.map((t,i)=>`<button data-t="${i}" style="--c:${t.c||t.mk().c}"><i></i><b>${t.n}</b><small>${t.d}</small></button>`).join('');$('tw').classList.add('on')}
 $('twclose').onclick=()=>$('tw').classList.remove('on');
 $('tw').addEventListener('click',e=>{if(e.target.id==='tw'){$('tw').classList.remove('on');return}const b=e.target.closest('[data-t]');if(!b)return;const T=TYPES[+b.dataset.t];
@@ -735,7 +759,7 @@ setInterval(()=>{
  const now=performance.now(),dt=(now-tPrev)/1000;tPrev=now;
  ch.forEach((c,k)=>{
   if(c.kind==='list'&&!c.cues.length){}
-  else if(c.kind==='list'){if(c.state==='play'&&eff(c)==='mix'){const q=c.cues[c.i];if(c.left<=(q.mix||0)&&c.left>0){const n=nextOn(c);if(n>=0){leave(c);c.i=n;start(k);render();toast('Automix: parte «'+c.cues[n].n+'»')}else if(c.seqLoop)wrap(k)}}syncLoop(c);const cur=c.cues[c.i],wasPlay=c.state==='play',wasFade=c.state==='fading';c.loop=effL(c);c.len=dur(cur);if(step(c,dt)){if(wasPlay&&goes(c)){const n=nextOn(c);if(n>=0){leave(c);c.i=n;start(k)}else if(c.playlist&&c.seqLoop){wrap(k);return}render()}else if(wasFade&&c.adv){c.adv=false;advance(k)}}}
+  else if(c.kind==='list'){if(c.state==='play'&&eff(c)==='mix'){const q=c.cues[c.i];if(c.left<=(q.mix||0)&&c.left>0){const n=nextOn(c);if(n>=0){if(OPT.tail)Engine.tail(q);leave(c);c.i=n;start(k,false,true);render();toast('Automix: parte «'+c.cues[n].n+'»')}else if(c.seqLoop)wrap(k)}}syncLoop(c);const cur=c.cues[c.i],wasPlay=c.state==='play',wasFade=c.state==='fading';c.loop=effL(c);c.len=dur(cur);if(step(c,dt)){if(wasPlay&&goes(c)){const n=nextOn(c),m=eff(c);if(n>=0){leave(c);c.i=n;start(k,false,m==='mix')}else if(c.playlist&&c.seqLoop){wrap(k);return}render()}else if(wasFade&&c.adv){c.adv=false;advance(k)}}}
   else c.pads.forEach(p=>{step(p,dt);if(p.state!=='idle')p.hold=2;else if(p.hold>0)p.hold-=dt;if(p.state!=='idle'&&p.lv<=.005){p.zt=(p.zt||0)+dt;if(p.zt>=4){p.state='idle';p.zt=0;p.lv=.8;toast('"'+p.n+'" fermato: 4 s a −∞')}}else p.zt=0});
   paint(k);
   const s=desk.children[k],lv=c.kind==='list'?(c.state==='idle'||c.state==='paused'?0:c.state==='fading'?c.fadeLeft/c.fade:c.state==='pausing'?c.pz/(c.pzT||c.cues[c.i].pf):c.state==='resuming'?1-c.pz/c.cues[c.i].rf:1):Math.min(1,c.pads.filter(p=>p.state!=='idle').length*.7);
@@ -890,15 +914,31 @@ Engine.ready.then(()=>{
  const S=projects[curP].scenes[curS];S.d=snap();S.t=stamp();persist();render();head();toast(lib.length+' file della libreria caricati nei canali');
 }).catch(e=>toast('Libreria non disponibile: '+e.message));
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
-// automix della Playlist: inizio al primo suono sopra −40 dB, il brano dopo parte quando questo scende sotto −40 dB (al massimo 30 s prima della fine)
-let anBusy=false;
+const OPT_KEY='scamplayer-opzioni',OPT0={out:-30,in:-30,win:30,tail:true};let OPT={...OPT0};try{Object.assign(OPT,JSON.parse(localStorage.getItem(OPT_KEY)||'{}'))}catch(e){}
+const OROWS=[{k:'out',l:'Automix · soglia di uscita',d:'Il brano dopo entra quando quello in corso scende per l\'ultima volta sotto questo livello.',u:' dB',st:1,min:-70,max:-6},
+ {k:'win',l:'Automix · finestra sulla fine',d:'Il silenzio si cerca solo negli ultimi secondi del brano. Se è tutto sotto soglia, il brano dopo entra a questa distanza dalla fine.',u:' s',st:5,min:5,max:60},
+ {k:'in',l:'Automix · soglia di ingresso',d:'Il brano dopo parte dal primo punto in cui supera questo livello: salta il silenzio iniziale.',u:' dB',st:1,min:-70,max:-6},
+ {k:'tail',l:'Lascia finire la coda del brano che esce',d:'Acceso: il brano che esce continua fino alla sua fine, sotto quello nuovo. Spento: sfuma in 1 s.',b:1}];
+function drawOpt(){$('orows').innerHTML=OROWS.map(o=>o.b?`<button class="kp" data-o="${o.k}" aria-pressed="${!!OPT[o.k]}"><i></i><span><b>${o.l}</b><small>${o.d}</small></span></button>`:`<div class="orow"><span><b>${o.l}</b><small>${o.d}</small></span><span class="ostep"><button data-o="${o.k}" data-d="-1">−</button><output>${OPT[o.k]}${o.u}</output><button data-o="${o.k}" data-d="1">+</button></span></div>`).join('')}
+function optChanged(){try{localStorage.setItem(OPT_KEY,JSON.stringify(OPT))}catch(e){}ch.forEach(c=>c.kind==='list'&&c.cues.forEach(mixOf));drawOpt();render()}
+$('optb').onclick=()=>{drawOpt();$('ow').classList.add('on')};
+$('owclose').onclick=()=>$('ow').classList.remove('on');
+$('ow').addEventListener('click',e=>{if(e.target.id==='ow'){$('ow').classList.remove('on');return}if(e.target.id==='oreset'){OPT={...OPT0};optChanged();toast('Opzioni ripristinate');return}
+ const b=e.target.closest('[data-o]');if(!b)return;const o=OROWS.find(x=>x.k===b.dataset.o);if(o.b)OPT[o.k]=!OPT[o.k];else OPT[o.k]=Math.min(o.max,Math.max(o.min,OPT[o.k]+o.st*(+b.dataset.d)));optChanged()});
+// automix: il prossimo entra quando questo scende per l'ultima volta sotto la soglia di uscita (negli ultimi N s);
+// il prossimo parte dal primo punto sopra la soglia di ingresso. Parametri in Opzioni.
+const AR={};let anBusy=false;
+function mixOf(q){const r=AR[q.fid];if(!r)return;const b=r.blk,t=r.t,lo=Math.max(q.in,q.out-OPT.win);let last=-1;
+ for(let i=0;i<t.length;i++){const x=r.t0+i*b;if(x+b>q.out)break;if(x>=lo&&t[i]>=OPT.out)last=i}
+ const m=last<0?q.out-Math.max(lo,r.t0):q.out-(r.t0+(last+1)*b);q.mix=m>=.3?Math.round(m*10)/10:0;
+ const a=r.h.findIndex(v=>v>=OPT.in);q.ain=a>0?Math.round(a*b*100)/100:0}
 async function analyzePl(){if(anBusy)return;anBusy=true;let n=0;
- try{for(const c of ch.filter(c=>c.kind==='list'))for(const q of c.cues){if(q.an||!q.fid)continue;
-  const r=await Engine.analyze(q.fid);q.an=1;if(!r)continue;
-  if(c.playlist){q.in=Math.max(0,Math.floor(r.in*10)/10);q.end='next'}const mix=Math.min(30,Math.max(0,q.out-r.end));q.mix=mix>=.3?Math.round(mix*10)/10:0;n++;
+ try{for(const c of ch.filter(c=>c.kind==='list'))for(const q of c.cues){if(!q.fid||(q.an===2&&AR[q.fid]))continue;
+  if(c.playlist&&q.an===1)q.in=0;const neu=q.an!==2;
+  const r=AR[q.fid]||await Engine.analyze(q.fid);q.an=2;if(!r)continue;AR[q.fid]=r;if(c.playlist)q.end='next';mixOf(q);if(neu)n++;
   if(!dragging)render();}
  }finally{anBusy=false}
- if(n)toast('Analizzati '+n+(n>1?' suoni':' suono')+' per l\'automix (−40 dB)')}
+ if(n)toast('Analizzati '+n+(n>1?' suoni':' suono')+' per l\'automix')}
 setInterval(analyzePl,3000);
 if('serviceWorker' in navigator&&location.protocol!=='file:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!ch.some(playing))location.reload()})}
 }

@@ -185,6 +185,7 @@ const Engine = (() => {
       else (c.pads || []).forEach(p => { if (p.fid && SOUND.has(p.state)) want.set(p, { c, o: p }); });
     });
     for (const [q, v] of voices) if (!want.has(q)) {
+      if (v.tail) { if (!v.running || v.pos() >= q.out - 0.03) { v.stop(0.05); voices.delete(q); } continue; }   // coda dell'automix
       const c = v.c, swap = v.list && SOUND.has(c.state) && c.cues[c.i] !== q;   // «Prossimo» mentre suona: sfuma il vecchio
       v.stop(swap ? 1.0 : 0.05); voices.delete(q);
     }
@@ -192,6 +193,7 @@ const Engine = (() => {
       const o = w.o, D = q.out - q.in, el = elapsedMode(o);
       const loop = w.list ? (effL(w.c) && o.state !== 'ending') : (o.state === 'loop' || (o.loop && ['fading', 'pausing', 'resuming'].includes(o.state)));
       let v = voices.get(q);
+      if (v && v.tail) { v.stop(0.3); voices.delete(q); v = null; }
       if (!v) {
         v = new Voice(q); v.c = w.c; v.list = !!w.list; voices.set(q, v);
         const off = q.in + (el ? o.left : Math.max(0, D - o.left));
@@ -215,6 +217,8 @@ const Engine = (() => {
       v.gain(Math.max(0, g));
     }
   }
+  const tail = q => { const v = voices.get(q); if (v && v.running) v.tail = true; };
+  const killTails = (fade = 0.05, c = null) => { for (const [q, v] of voices) if (v.tail && (!c || v.c === c)) { v.stop(fade); voices.delete(q); } };
   const voiceLevel = q => { const v = voices.get(q); return v ? v.level() : 0; };
   const chLevel = c => { let m = 0; for (const v of voices.values()) if (v.c === c) m = Math.max(m, v.level()); return m; };
   const failed = q => { const v = voices.get(q); return v && v.failed; };
@@ -248,27 +252,31 @@ const Engine = (() => {
       if (v < 0) v = -v; if (v > m) m = v; } out[i] = m; }
     return out;
   }
+  // inviluppo in blocchi da 50 ms (dB interi): primi 90 s e ultimi 61 s, salvato in forma compatta
+  const BLK = 0.05;
+  const env = (x, sr) => { const n = Math.floor(sr * BLK), out = []; for (let i = 0; i < x.length; i += n) { let m = 0; const e = Math.min(x.length, i + n); for (let j = i; j < e; j++) if (x[j] > m) m = x[j]; out.push(m > 0 ? Math.max(-127, Math.round(20 * Math.log10(m))) : -127); } return out; };
+  const pack = a => a.map(v => String.fromCharCode(48 - v)).join(''), unpack = s => [...s].map(c => 48 - c.charCodeAt(0));
   async function analyze(id) {
     await ready; const m = META.get(id); if (!m) return null;
-    const key = id + '|' + m.size; if (ANC[key]) return ANC[key];
-    const blob = await getBlob(id), dur = m.dur; let a = null, b = null;      // a: inizio, b: fine
+    const key = 'v2|' + id + '|' + m.size;
+    if (ANC[key]) { const r = ANC[key]; return r.fail ? null : { dur: r.dur, h: unpack(r.h), t: unpack(r.t), t0: r.t0, blk: BLK }; }
+    const blob = await getBlob(id), dur = m.dur; let h, t, t0;
     try {
-      if (blob.size < 60e6) { const ab = await AC.decodeAudioData(await blob.arrayBuffer()), x = peaks(ab); a = { x, sr: ab.sampleRate, t0: 0 }; b = a; }
+      if (blob.size < 60e6) { const ab = await AC.decodeAudioData(await blob.arrayBuffer()), x = peaks(ab), sr = ab.sampleRate; t0 = Math.max(0, dur - 61);
+        h = env(x.subarray(0, Math.floor(90 * sr)), sr); t = env(x.subarray(Math.floor(t0 * sr)), sr); }
       else {
-        const w = await wavInfo(blob);
-        if (w) { const tl = Math.max(0, dur - 40); a = { x: await wavPeaks(blob, w, 0, 90), sr: w.sr, t0: 0 }; b = { x: await wavPeaks(blob, w, tl, 41), sr: w.sr, t0: tl }; }
-        else {                                                               // mp3 e simili: si decodificano solo testa e coda
+        const w = await wavInfo(blob); t0 = Math.max(0, dur - 61);
+        if (w) { h = env(await wavPeaks(blob, w, 0, 90), w.sr); t = env(await wavPeaks(blob, w, t0, 62), w.sr); }
+        else {
           const bps = blob.size / (dur || 1);
           const ha = await AC.decodeAudioData(await blob.slice(0, Math.ceil(bps * 90)).arrayBuffer());
-          const ta = await AC.decodeAudioData(await blob.slice(Math.max(0, blob.size - Math.ceil(bps * 40))).arrayBuffer());
-          a = { x: peaks(ha), sr: ha.sampleRate, t0: 0 }; b = { x: peaks(ta), sr: ta.sampleRate, t0: Math.max(0, dur - ta.duration) };
+          const ta = await AC.decodeAudioData(await blob.slice(Math.max(0, blob.size - Math.ceil(bps * 62))).arrayBuffer());
+          h = env(peaks(ha), ha.sampleRate); t = env(peaks(ta), ta.sampleRate); t0 = Math.max(0, dur - ta.duration);
         }
       }
-    } catch (e) { console.warn('analisi non riuscita', id, e); return null; }
-    const fi = firstAbove(a.x, a.sr), la = lastAbove(b.x, b.sr);
-    const res = { in: fi == null ? 0 : a.t0 + fi, end: la == null ? dur : b.t0 + la, dur };
-    ANC[key] = res; try { localStorage.setItem(AN_KEY, JSON.stringify(ANC)); } catch (e) {}
-    return res;
+    } catch (e) { console.warn('analisi non riuscita', id, e); ANC[key] = { fail: 1 }; try { localStorage.setItem(AN_KEY, JSON.stringify(ANC)); } catch (x) {} return null; }
+    ANC[key] = { dur, h: pack(h), t: pack(t), t0 }; try { localStorage.setItem(AN_KEY, JSON.stringify(ANC)); } catch (e) {}
+    return { dur, h, t, t0, blk: BLK };
   }
 
   /* ---------------- schermo acceso ---------------- */
@@ -279,5 +287,5 @@ const Engine = (() => {
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
 
-  return { analyze, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
+  return { analyze, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
 })();

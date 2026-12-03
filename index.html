@@ -498,7 +498,7 @@ body.focused .fbar{display:flex}
   <header class="top">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.5.7</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.5.8</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <div class="fadeall">
       <button class="go" id="fadeall">FADE ALL</button>
@@ -1043,7 +1043,7 @@ $('wave').addEventListener('pointerdown',e=>{
  mv(e);$('wave').onpointermove=mv;$('wave').onpointerup=()=>{$('wave').onpointermove=null;if(typeof mixOf==='function')mixOf(q);drawEd();render()};
 });
 $('en').addEventListener('input',()=>{if(eq){eq.n=$('en').value;eq.nc=true}});
-$('en').addEventListener('change',()=>{if(eq){{const v=$('en').value.trim();if(v){eq.n=v;eq.nc=true}else{eq.n=Engine.metaOf(eq.fid)?.name||'Untitled';delete eq.nc}}$('en').value=nm(eq);$('en').value=eq.n;render()}});
+$('en').addEventListener('change',()=>{if(eq){{const v=$('en').value.trim();if(v){eq.n=v;eq.nc=true}else{eq.n=Engine.metaOf(eq.fid)?.name||'Untitled';delete eq.nc}}$('en').value=nm(eq);render()}});
 $('en').addEventListener('keydown',e=>{if(e.key==='Enter')$('en').blur()});
 const nextNm=(n,list)=>{const m=n.match(/^(.*?)\s*(\d+)$/);let base=m?m[1]:n,i=m?+m[2]+1:2,c;do{c=base+' '+i++}while(list.some(x=>x.n===c));return c};
 $('edup').onclick=()=>{const c=ec,q=eq;if(!q)return;pvEnd();const d=JSON.parse(JSON.stringify(q));d.state='idle';d.left=0;delete d.played;delete d.off;delete d.hold;delete d.zt;

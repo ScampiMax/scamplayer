@@ -468,6 +468,9 @@ body.focused .fbar{display:flex}
 .top2 .act .lb b{color:#fff;font:700 15px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
 .top2 .act .lb .mx{color:var(--c)}
 .top2 .act .meta{order:2}
+.enw{display:grid;gap:2px;min-width:0;flex:1}
+.enm{font:700 21.8px/1.1 'Barlow Condensed',sans-serif;color:#fff;background:#1d1d23;border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:min(480px,100%)}
+.enm:focus{outline:2px solid var(--c);border-color:transparent}
 .obar{display:flex;justify-content:space-between;gap:10px}
 </style>
 </head>
@@ -476,7 +479,7 @@ body.focused .fbar{display:flex}
   <header class="top">
     <button class="show" id="showb"><b id="pjn">Il giardino dei ciliegi</b><span><span id="scn">Atto II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Salva</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.8</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.4.9</small>
     <button class="tbtn opt" id="optb" aria-label="Opzioni">⚙</button><button class="tbtn" id="edit1">Modifica un suono</button><button class="tbtn" id="edit">Modifica suoni</button>
     <div class="fadeall">
       <button class="go" id="fadeall">FADE ALL</button>
@@ -489,7 +492,7 @@ body.focused .fbar{display:flex}
 <div class="pick" id="pick"><div class="box" id="pbox"></div></div>
 <div class="pick aw" id="addw"><div class="box" id="abox"><h3 id="at"></h3><p>Scegli i file dalla libreria del tablet. Puoi selezionarne più di uno: vanno in fondo alla coda o alla griglia, nell'ordine in cui li tocchi. Con «Importa» porti nella libreria nuovi file, una cartella o uno zip (da Download, chiavetta USB, Synology Drive…).</p><div class="improw"><label class="kb">Importa file<input id="aif" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg" multiple hidden></label><label class="kb">Importa cartella<input id="aid" type="file" webkitdirectory multiple hidden></label><label class="kb">Importa zip<input id="aiz" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></label><button class="kb oth" id="aoth">Dalle altre cartelle del progetto</button></div><div class="src" id="asrc"></div><div class="path" id="apath"></div><div class="files" id="afiles"></div><div class="abar"><button class="kb" id="acancel">Annulla</button><button class="kb go" id="ago" disabled>Aggiungi</button></div></div></div></div>
 <div class="ed" id="ed"><div class="sheet" id="sheet">
- <div class="sh"><div><h3 id="en"></h3><small id="ef"></small></div><button class="kb" id="edel" style="padding:0 18px;color:#ff6b6b;border-color:#ff6b6b55">Rimuovi</button><button class="kb" id="eclose" style="padding:0 24px;background:#fff;color:#111">Fatto</button></div>
+ <div class="sh"><div class="enw"><input id="en" class="enm" maxlength="60" aria-label="Nome visualizzato" placeholder="Nome del suono"><small id="ef"></small></div><button class="kb" id="edup" style="padding:0 18px">⧉ Duplica</button><button class="kb" id="edel" style="padding:0 18px;color:#ff6b6b;border-color:#ff6b6b55">Rimuovi</button><button class="kb" id="eclose" style="padding:0 24px;background:#fff;color:#111">Fatto</button></div>
  <div class="wave" id="wave"><svg id="wsv"></svg></div>
  <div class="wbar" id="wbar"></div>
  <div class="fl" id="efl"></div>
@@ -917,7 +920,7 @@ function clampQ(q){
 const fv=(f,v)=>f.k==='thr'?(v<0?'−':'')+Math.abs(v).toFixed(0)+' dB':f.k==='gain'?(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+' dB':(f.k==='in'||f.k==='out'||f.k==='lin'||f.k==='lout'?fmt(v):v.toFixed(1)+' s');
 let wr0=0,wr1=1,ev0=0,ev1=1,efoc=0,wdat=null,wtok=0,pvFrom=0,pvStop=0,pvRaf=0,pvKind='';
 const qd=q=>Engine.metaOf(q.fid)?.dur||q.d;
-function openEd(q,c){if(editOnce)setEdit(false);eq=q;ec=c;$('edel').hidden=!c.pads;$('sheet').style.setProperty('--c',c.c);$('en').textContent=q.n;
+function openEd(q,c){if(editOnce)setEdit(false);eq=q;ec=c;$('edel').hidden=!c.pads;$('sheet').style.setProperty('--c',c.c);$('en').value=q.n;
  const m=Engine.metaOf(q.fid);$('ef').textContent=(m?m.name:'file non nella libreria')+' · durata file '+fmt(qd(q))+' · canale '+c.name;
  ev0=0;ev1=qd(q);efoc=q.in;wdat=null;$('ed').classList.add('on');drawEd();loadWave()}
 function setView(a,b,keep){const D=qd(eq),sp=Math.min(D,Math.max(2,b-a));a=Math.max(0,Math.min(D-sp,a));ev0=a;ev1=a+sp;if(!keep)wdat=null;drawWave();if(!keep)loadWave()}
@@ -991,6 +994,15 @@ $('wave').addEventListener('pointerdown',e=>{
   if(best==='fi')q.fi=t-q.in;else if(best==='fo')q.fo=q.out-t;else q[best]=t;clampQ(q);efoc=best==='fi'?q.in+q.fi:best==='fo'?q.out-q.fo:q[best];drawEd()};
  mv(e);$('wave').onpointermove=mv;$('wave').onpointerup=()=>{$('wave').onpointermove=null;if(typeof mixOf==='function')mixOf(q);drawEd();render()};
 });
+$('en').addEventListener('input',()=>{if(eq){eq.n=$('en').value}});
+$('en').addEventListener('change',()=>{if(eq){eq.n=$('en').value.trim()||Engine.metaOf(eq.fid)?.name||'Senza nome';$('en').value=eq.n;render()}});
+$('en').addEventListener('keydown',e=>{if(e.key==='Enter')$('en').blur()});
+const nextNm=(n,list)=>{const m=n.match(/^(.*?)\s*(\d+)$/);let base=m?m[1]:n,i=m?+m[2]+1:2,c;do{c=base+' '+i++}while(list.some(x=>x.n===c));return c};
+$('edup').onclick=()=>{const c=ec,q=eq;if(!q)return;pvEnd();const d=JSON.parse(JSON.stringify(q));d.state='idle';d.left=0;delete d.played;delete d.off;delete d.hold;delete d.zt;
+ const list=c.cues||c.pads;d.n=nextNm(q.n,list);
+ if(c.cues){c.cues.splice(c.cues.indexOf(q)+1,0,d)}
+ else{slots(c);const b=Math.floor(q.slot/8)*8;let sl=-1;for(let i=0;i<32;i++){const t=(b+i)%32;if(!c.pads.some(p=>p.slot===t)){sl=t;break}}if(sl<0){toast('Banchi pieni: non c\'è un pad libero');return}d.slot=sl;c.pads.push(d)}
+ render();openEd(d,c);toast('Copia creata: «'+d.n+'»'+(c.pads?' sul pad '+'ABCD'[Math.floor(d.slot/8)]+(d.slot%8+1):'')+'. Cambia nome, in e out')};
 $('edel').onclick=()=>{const c=ec,p=eq,j=c.pads.indexOf(p);if(j<0)return;c.pads.splice(j,1);$('ed').classList.remove('on');render();
  toast('"'+p.n+'" rimosso da '+'ABCD'[Math.floor(p.slot/8)]+(p.slot%8+1),()=>{p.state='idle';c.pads.splice(j,0,p);render()})};
 $('eclose').onclick=()=>{pvEnd();if(eq)mixOf(eq);eq=null;$('ed').classList.remove('on');render();if($('pick').classList.contains('on'))openPick(+$('pick').dataset.k)};

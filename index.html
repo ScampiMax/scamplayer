@@ -25,9 +25,10 @@
     <div class="row">
       <label class="btn">+ File<input id="pickf" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg" multiple hidden></label>
       <label class="btn">+ Cartella<input id="pickd" type="file" webkitdirectory multiple hidden></label>
+      <label class="btn">+ Zip<input id="pickz" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></label>
       <button id="clear" class="btn ghost">Svuota</button>
     </div>
-    <p class="hint">Scegli i file o la cartella di uno spettacolo (anche da Synology Drive o USB). Vengono copiati nella memoria dell'app e restano disponibili offline. I file sotto i 2 minuti vanno in memoria (partenza immediata, loop perfetto), quelli lunghi in streaming.</p>
+    <p class="hint">Scegli i file, la cartella di uno spettacolo o uno zip della cartella (anche da Synology Drive o USB). Le sottocartelle Sottofondi, Suoni, Loop, Stacchi, Playlist diventano le categorie; reimportando, i file uguali vengono saltati e quelli cambiati aggiornati. Vengono copiati nella memoria dell'app e restano disponibili offline. I file sotto i 2 minuti vanno in memoria (partenza immediata, loop perfetto), quelli lunghi in streaming.</p>
     <div id="imp" class="imp" hidden><span id="impt"></span><div class="pb"><i id="impb"></i></div></div>
     <div id="list"></div>
   </section>

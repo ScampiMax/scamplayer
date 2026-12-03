@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const SHORT_MAX = 120;          // secondi: sotto questa durata il file va in memoria
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -42,24 +42,96 @@ function durationOf(file) {
     a.onerror = () => end(0); setTimeout(() => end(0), 8000); a.src = u;
   });
 }
-async function importFiles(list) {
-  const files = [...list].filter(f => AUD.test(f.name) || (f.type || '').startsWith('audio/'));
-  if (!files.length) { toast('Nessun file audio trovato'); return; }
+const CATS = ['Sottofondi', 'Suoni', 'Loop', 'Stacchi', 'Playlist'];
+// categoria: la cartella standard più vicina nel percorso, altrimenti la cartella che contiene il file
+function catOf(parts) {
+  for (let i = parts.length - 2; i >= 0; i--) { const c = CATS.find(k => k.toLowerCase() === parts[i].toLowerCase()); if (c) return c; }
+  return parts.length >= 2 ? parts[parts.length - 2] : 'File';
+}
+// entries: [{path, size, blob: () => Promise<Blob>}]
+async function importEntries(entries, label) {
+  entries = entries.filter(e => AUD.test(e.path) && !/(^|\/)(__MACOSX|#recycle|@eaDir)\//.test(e.path) && !/(^|\/)\._/.test(e.path));
+  if (!entries.length) { toast('Nessun file audio trovato'); return; }
+  const have = new Map((await allMeta()).map(m => [m.id, m.size]));
   $('imp').hidden = false;
-  let n = 0, bytes = 0; const tot = files.reduce((a, f) => a + f.size, 0);
-  for (const f of files) {
-    $('impt').textContent = `Copio ${++n}/${files.length}: ${f.name} (${mb(f.size)})`;
-    const parts = (f.webkitRelativePath || '').split('/');
-    const cat = parts.length >= 3 ? parts[parts.length - 2] : 'File';
-    const dur = await durationOf(f);
-    const id = cat + '/' + f.name;
-    await tx('readwrite', s => s.put({ id, name: f.name.replace(/\.[^.]+$/, ''), cat, size: f.size, dur, blob: f }));
-    bytes += f.size; $('impb').style.width = (bytes / tot * 100) + '%';
-  }
-  $('imp').hidden = true; toast(`${files.length} file copiati`);
+  let n = 0, done = 0, skip = 0; const tot = entries.reduce((a, e) => a + e.size, 0) || 1;
+  try {
+    for (const e of entries) {
+      n++;
+      const parts = e.path.split('/').filter(Boolean), cat = catOf(parts), file = parts[parts.length - 1], id = cat + '/' + file;
+      if (have.get(id) === e.size) { skip++; done += e.size; $('impb').style.width = (done / tot * 100) + '%'; continue; }
+      $('impt').textContent = `${label} ${n}/${entries.length}: ${file} (${mb(e.size)})`;
+      const blob = await e.blob();
+      const dur = await durationOf(blob);
+      await tx('readwrite', s => s.put({ id, name: file.replace(/\.[^.]+$/, ''), cat, size: e.size, dur, blob }));
+      if (P[id]) { stopNow(P[id]); if (P[id].url) URL.revokeObjectURL(P[id].url); delete P[id]; }
+      done += e.size; $('impb').style.width = (done / tot * 100) + '%';
+    }
+  } catch (err) { toast('Errore durante l\'import: ' + err.message); }
+  $('imp').hidden = true;
+  toast(`${n - skip} file importati` + (skip ? `, ${skip} già presenti e uguali` : ''));
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(showMem);
   await refresh();
 }
+const importFiles = list => importEntries([...list].map(f => ({ path: f.webkitRelativePath || f.name, size: f.size, blob: async () => f })), 'Copio');
+
+/* ---------- lettura zip a pezzi: non carica mai lo zip intero in memoria ---------- */
+// nomi negli zip di Windows: UTF-8 se dichiarato o valido, altrimenti codepage OEM 850
+const CP850 = "\u00c7\u00fc\u00e9\u00e2\u00e4\u00e0\u00e5\u00e7\u00ea\u00eb\u00e8\u00ef\u00ee\u00ec\u00c4\u00c5\u00c9\u00e6\u00c6\u00f4\u00f6\u00f2\u00fb\u00f9\u00ff\u00d6\u00dc\u00f8\u00a3\u00d8\u00d7\u0192\u00e1\u00ed\u00f3\u00fa\u00f1\u00d1\u00aa\u00ba\u00bf\u00ae\u00ac\u00bd\u00bc\u00a1\u00ab\u00bb\u2591\u2592\u2593\u2502\u2524\u00c1\u00c2\u00c0\u00a9\u2563\u2551\u2557\u255d\u00a2\u00a5\u2510\u2514\u2534\u252c\u251c\u2500\u253c\u00e3\u00c3\u255a\u2554\u2569\u2566\u2560\u2550\u256c\u00a4\u00f0\u00d0\u00ca\u00cb\u00c8\u0131\u00cd\u00ce\u00cf\u2518\u250c\u2588\u2584\u00a6\u00cc\u2580\u00d3\u00df\u00d4\u00d2\u00f5\u00d5\u00b5\u00fe\u00de\u00da\u00db\u00d9\u00fd\u00dd\u00af\u00b4\u00ad\u00b1\u2017\u00be\u00b6\u00a7\u00f7\u00b8\u00b0\u00a8\u00b7\u00b9\u00b3\u00b2\u25a0\u00a0";
+function zipName(b, isUtf) {
+  if (isUtf) return new TextDecoder('utf-8').decode(b);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { return [...b].map(c => c < 128 ? String.fromCharCode(c) : CP850[c - 128]).join(''); }
+}
+async function zipEntries(file) {
+  const rd = async (pos, len) => new DataView(await file.slice(pos, pos + len).arrayBuffer());
+  const tailLen = Math.min(file.size, 65557), tail = await rd(file.size - tailLen, tailLen);
+  let eo = -1; for (let i = tailLen - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { eo = i; break; }
+  if (eo < 0) throw new Error('non è un file zip valido');
+  let count = tail.getUint16(eo + 10, true), cdSize = tail.getUint32(eo + 12, true), cdOff = tail.getUint32(eo + 16, true);
+  if (count === 0xffff || cdOff === 0xffffffff) {                       // ZIP64
+    const lo = eo - 20; if (lo < 0 || tail.getUint32(lo, true) !== 0x07064b50) throw new Error('zip64 non leggibile');
+    const z = await rd(Number(tail.getBigUint64(lo + 8, true)), 56);
+    count = Number(z.getBigUint64(32, true)); cdSize = Number(z.getBigUint64(40, true)); cdOff = Number(z.getBigUint64(48, true));
+  }
+  const cd = await rd(cdOff, cdSize), out = [], utf = new TextDecoder('utf-8');
+  let p = 0;
+  for (let k = 0; k < count && p + 46 <= cdSize; k++) {
+    if (cd.getUint32(p, true) !== 0x02014b50) break;
+    const flags = cd.getUint16(p + 8, true), method = cd.getUint16(p + 10, true);
+    let comp = cd.getUint32(p + 20, true), size = cd.getUint32(p + 24, true), off = cd.getUint32(p + 42, true);
+    const nl = cd.getUint16(p + 28, true), el = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true);
+    const nameBytes = new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nl);
+    const name = zipName(nameBytes, flags & 0x800).replace(/\\/g, '/');
+    let e = p + 46 + nl; const eEnd = e + el;
+    while (e + 4 <= eEnd) {                                              // campo extra ZIP64
+      const id = cd.getUint16(e, true), len = cd.getUint16(e + 2, true); let q = e + 4;
+      if (id === 1) {
+        if (size === 0xffffffff) { size = Number(cd.getBigUint64(q, true)); q += 8; }
+        if (comp === 0xffffffff) { comp = Number(cd.getBigUint64(q, true)); q += 8; }
+        if (off === 0xffffffff) { off = Number(cd.getBigUint64(q, true)); }
+      }
+      e += 4 + len;
+    }
+    p = eEnd + cl;
+    if (name.endsWith('/')) continue;
+    if (method !== 0 && method !== 8) { console.warn('metodo zip non supportato', method, name); continue; }
+    out.push({
+      path: name, size,
+      blob: async () => {
+        const lh = await rd(off, 30); if (lh.getUint32(0, true) !== 0x04034b50) throw new Error('zip danneggiato: ' + name);
+        const start = off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true), data = file.slice(start, start + comp);
+        if (method === 0) return new Blob([data]);
+        return await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+      }
+    });
+  }
+  return out;
+}
+async function importZip(file) {
+  try { const es = await zipEntries(file); await importEntries(es, 'Estraggo'); }
+  catch (e) { $('imp').hidden = true; toast('Zip: ' + e.message); }
+}
+$('pickz').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importZip(f); };
 $('pickf').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
 $('pickd').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
 $('clear').onclick = async () => {

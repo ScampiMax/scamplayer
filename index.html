@@ -459,14 +459,19 @@ body.focused.fbhide #vwb{display:block}
 .fbar button{min-height:36px;padding:0 12px;border-radius:8px;background:#1d1d23;border:1px dashed var(--c);color:var(--c);font:600 12px/1 'Barlow Condensed',sans-serif;white-space:nowrap}
 .fbar .fall{border:1px solid #fff;color:#111;background:#fff;font-size:13px}
 .pads.big{grid-template-columns:22px repeat(8,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
-.strip.split .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:16px;row-gap:8px}
+.strip.split .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:16px;row-gap:8px}
 .strip.split .pgw{grid-column:1;grid-row:1}
-.strip.split .top2{grid-column:1;grid-row:2;height:auto;min-height:0}
+.strip.split .top2{grid-column:1;grid-row:2;height:clamp(170px,30vh,230px)}
 .strip.split .row{grid-column:1;grid-row:3}
+.strip.split .q.ql{grid-column:1;grid-row:4;min-height:0;overflow-y:auto;grid-auto-rows:52px;align-content:start}
 .strip.split .qh{grid-column:2;grid-row:1;align-self:end}
-.strip.split .q.sc{grid-column:2;grid-row:2 / span 2;height:auto;min-height:0;grid-auto-rows:56px}
-.strip.split .q.sc .qi .t{font-size:16px}
-.strip.split .q.sc .qi .d{font-size:11px}
+.strip.split .q.sc{grid-column:2;grid-row:2 / span 3;height:auto;min-height:0;grid-auto-rows:52px}
+.strip.split .q .qi .t{font-size:16px}
+.strip.split .q .qi .d{font-size:11px}
+.qsep{font-size:10px;color:var(--dim);padding:10px 4px 0;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.qi.dropq{outline:2px solid var(--c);outline-offset:-2px}
+.qghost{background:#2c2c36!important;position:fixed;z-index:60;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.7);border-color:#fff!important;opacity:.95}
+.qi.ghosted{opacity:.35}
 .pads.big.half{grid-template-columns:22px repeat(4,minmax(0,1fr))}
 .pads.big.half .bl{grid-row:span 2}
 .pads.big.half .pad .t{font-size:13px;line-height:1.08}
@@ -511,7 +516,7 @@ body.focused.fbhide #vwb{display:block}
     <img class="logo" src="icons/icon-192-v3.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.6.3</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.6.4</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -579,8 +584,11 @@ function stripHTML(c,k){
   for(let j=c.i+1;j<c.cues.length;j++)q.push(qi(c,k,j,j===nj?(goes(c)?'chain':'wait'):''));
   if(c.playlist&&c.seqLoop)q.push('<div class="qi wrap">↻ then starts again from the first</div>');
   q.push('<button class="qi addq" data-a="addq">+ Add to queue</button>');
+  const split=c.playlist&&focus&&focus.length===1&&focus[0]===k;let qL='';
+  if(split){const nx=[],past=[];for(let j=c.i+1;j<c.cues.length;j++)nx.push(qi(c,k,j,j===nj?(goes(c)?'chain':'wait'):''));for(let j=0;j<c.i;j++)past.push(qi(c,k,j,'past'));
+   qL=nx.slice(0,4).join('');q.length=0;q.push(...nx.slice(4));if(c.seqLoop)q.push('<div class="qi wrap">↻ then starts again from the first</div>');q.push('<button class="qi addq" data-a="addq">+ Add to queue</button>');if(past.length)q.push('<div class="qsep">Already played</div>',...past)}
   body=`<div class="pgw" data-a="scrub"><span class="pg"><i></i></span><span class="el"><span class="e1"></span><span class="e2"></span></span></div><div class="top2"><div class="actw"><button class="cue act" data-a="act"><span class="nm"></span><span class="lb"></span><span class="meta"></span></button><button class="endt" data-a="endt"></button><button class="pz" data-a="pause" aria-label="Pause"></button><button class="pz rw" data-a="rewind" aria-label="Stop and rewind"><b>■</b><small>rewind</small></button></div>${fsm}</div>
-  <div class="qh"><span>${c.playlist&&c.seqLoop?'<b class="rep">↻ Repeat all</b>':'Queue'}${(()=>{const n=c.cues.filter(q=>q.played).length;return n?` <button class="rst" data-a="rst">↺ Restore ${n}</button>`:''})()}</span><span>${after} next${after>3?' ↓':''}</span></div><div class="q sc">${q.join('')}</div>
+  <div class="qh"><span>${c.playlist&&c.seqLoop?'<b class="rep">↻ Repeat all</b>':'Queue'}${(()=>{const n=c.cues.filter(q=>q.played).length;return n?` <button class="rst" data-a="rst">↺ Restore ${n}</button>`:''})()}</span><span>${after} next${after>3?' ↓':''}</span></div><div class="q sc">${q.join('')}</div>${split?`<div class="q ql">${qL||'<div class="qsep">No more tracks</div>'}</div>`:''}
   <div class="row"><button class="kb nxt" data-a="next">Next ▸</button>${c.playlist?`<button class="kb lp seq" data-a="loop" aria-label="Repeat the sequence" aria-pressed="${!!c.seqLoop}">${LOOP}<small>all</small></button>`:`<button class="kb lp" data-a="loop" aria-label="Loop" aria-pressed="${effL(c)}">${LOOP}</button>`}<button class="kb" data-a="list" aria-label="All">☰</button></div>`;
  }else{
   slots(c);const big=focus&&focus.includes(k)&&focus.length<=2,half=big&&focus.length===2,b0=half?(c.bp||0)*16:big?0:(c.bank||0)*8,cells=[];
@@ -724,12 +732,21 @@ document.addEventListener('pointerdown',e=>{
  const it=e.target.closest('.qi[data-j]');if(!it||it.classList.contains('cur'))return;
  const k=+it.dataset.k,j=+it.dataset.j,x0=e.clientX,y0=e.clientY;
  const g={it,k,j,x0,y0,armed:false,mode:null,to:j};
+ const spl=it.closest('.strip.split'),r0=it.getBoundingClientRect();
  g.h=setTimeout(()=>{g.armed=true;dragging=g;it.classList.add('lift');it.setPointerCapture(e.pointerId);navigator.vibrate?.(15)},380);
  const sibs=[...it.parentNode.querySelectorAll('.qi[data-j]:not(.cur)')],h=it.offsetHeight+5,pos=sibs.indexOf(it);
  const mv=ev=>{
   const dx=ev.clientX-x0,dy=ev.clientY-y0;
   if(!g.armed){if(Math.hypot(dx,dy)>10)end(ev,true);return}
   const c=ch[k];it.classList.remove('m-del','m-off');delete it.dataset.hint;g.mode=null;
+  if(spl){spl.querySelectorAll('.dropq').forEach(x=>x.classList.remove('dropq'));
+   const tq=document.elementsFromPoint(ev.clientX,ev.clientY).map(x=>x.closest&&x.closest('.qi[data-j]')).find(x=>x&&x!==it&&!x.classList.contains('qghost')&&spl.contains(x));
+   if(tq&&!(Math.abs(dx)<r0.width/2&&Math.abs(dy)<r0.height/2)){g.mode='move';g.to=+tq.dataset.j;tq.classList.add('dropq');it.style.transform='';
+    if(!g.gh){g.gh=it.cloneNode(true);g.gh.classList.add('qghost');g.gh.classList.remove('lift');Object.assign(g.gh.style,{left:r0.left+'px',top:r0.top+'px',width:r0.width+'px',height:r0.height+'px',margin:0,'--c':getComputedStyle(it).getPropertyValue('--c')});document.body.appendChild(g.gh);it.classList.add('ghosted')}
+    g.gh.style.transform=`translate(${dx}px,${dy}px)`;return}
+   if(g.gh){g.gh.style.transform=`translate(${dx}px,${dy}px)`;if(ev.clientX<r0.left-20||ev.clientX>r0.right+20||Math.abs(dy)>r0.height){return}}
+   if(ev.clientX<r0.left-60||ev.clientX>r0.right+60)return;
+   if(Math.abs(dx)<=Math.abs(dy)){if(!g.gh){it.style.transform=`translateY(${dy}px)`}return}}
   if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>40){
    sibs.forEach(s=>{if(s!==it)s.style.transform=''});
    g.mode=dx>0?'del':'off';it.style.transform=`translateX(${dx}px)`;
@@ -742,9 +759,10 @@ document.addEventListener('pointerdown',e=>{
  };
  const end=(ev,cancel)=>{
   clearTimeout(g.h);document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
+  if(g.gh){g.gh.remove();it.classList.remove('ghosted')}
   if(!g.armed||cancel)return;
   dragging=null;const c=ch[k],cur=c.cues[c.i],q=c.cues[j];
-  if(g.mode==='del'){const at=j;c.cues.splice(j,1);c.i=c.cues.indexOf(cur);toast('Deleted "'+q.n+'"',()=>{c.cues.splice(at,0,q);c.i=c.cues.indexOf(cur)})}
+  if(g.mode==='del'){const at=j;c.cues.splice(j,1);c.i=c.cues.indexOf(cur);toast('Deleted "'+nm(q)+'"',()=>{c.cues.splice(at,0,q);c.i=c.cues.indexOf(cur)})}
   else if(g.mode==='off'&&q.played){q.off=false;q.played=false;if(j<c.i){c.cues.splice(j,1);c.i=c.cues.indexOf(cur);c.cues.splice(c.i+1,0,q)}toast('"'+nm(q)+'" re-enabled and queued as next')}
   else if(g.mode==='off'){q.off=!q.off;toast(q.off?'"'+nm(q)+'" disabled, will be skipped':'"'+nm(q)+'" enabled')}
   else if(g.mode==='move'&&g.to!==j){c.cues.splice(j,1);c.cues.splice(g.to,0,q);c.i=c.cues.indexOf(cur);const at=c.cues.indexOf(q);

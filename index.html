@@ -472,6 +472,13 @@ body.focused.fbhide #vwb{display:block}
 .qi.dropq{outline:2px solid var(--c);outline-offset:-2px}
 .qghost{background:#2c2c36!important;position:fixed;z-index:60;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.7);border-color:#fff!important;opacity:.95}
 .qi.ghosted{opacity:.35}
+.cap{background:rgba(232,232,236,.12)!important;border:2px solid #e8e8ec;box-shadow:0 2px 8px rgba(0,0,0,.45)!important}
+.cap::after{background:#e8e8ec!important;left:6px!important;right:6px!important}
+.track .lvl,.meter i{transition:none!important}
+.act.play,.act.loop,.act.fading,.act.pausing,.act.resuming,.pad.play,.pad.loop,.pad.fading,.pad.ending{animation:none;isolation:isolate}
+.act.play::after,.act.loop::after,.act.fading::after,.act.pausing::after,.act.resuming::after,.pad.play::after,.pad.loop::after,.pad.fading::after,.pad.ending::after{content:'';position:absolute;inset:0;background:color-mix(in srgb,var(--c) 34%,#1d1d23);z-index:-1;pointer-events:none;will-change:opacity;animation:blinkO var(--bp,1s) steps(1) infinite}
+.act.loop,.pad.loop{--bp:1.6s}.act.fading,.pad.fading{--bp:.35s}.act.pausing,.act.resuming{--bp:.5s}.pad.ending{--bp:.7s}
+@keyframes blinkO{0%{opacity:1}50%{opacity:0}}
 .pads.big.half{grid-template-columns:22px repeat(4,minmax(0,1fr))}
 .pads.big.half .bl{grid-row:span 2}
 .pads.big.half .pad .t{font-size:13px;line-height:1.08}
@@ -516,7 +523,7 @@ body.focused.fbhide #vwb{display:block}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.7.1</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.7.2</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -969,14 +976,14 @@ setInterval(()=>{
   else c.pads.forEach(p=>{step(p,dt);if(p.state!=='idle')p.hold=2;else if(p.hold>0)p.hold-=dt;if(p.state!=='idle'&&p.lv<=.005){p.zt=(p.zt||0)+dt;if(p.zt>=4){p.state='idle';p.zt=0;p.lv=vOf(p.gain||0);toast('"'+nm(p)+'" stopped: 4 s at −∞')}}else p.zt=0});
   paint(k);
   const s=desk.children[k],lv=c.kind==='list'?(c.state==='idle'||c.state==='paused'?0:c.state==='fading'?c.fadeLeft/c.fade:c.state==='pausing'?c.pz/(c.pzT||c.cues[c.i].pf):c.state==='resuming'?1-c.pz/c.cues[c.i].rf:1):Math.min(1,c.pads.filter(p=>p.state!=='idle').length*.7);
-  const lvl=(e,pk)=>{if(!e)return;const db=pk>0?20*Math.log10(pk):-99,x=Math.max(0,Math.min(1,(db+60)/66));e.style.setProperty('--h',(100-x*100)+'%')};
-  lvl(s.querySelector('.fm .lvl'),Engine.chLevel(c));
-  s.querySelectorAll('.mf').forEach(m=>{const p=c.pads[+m.dataset.p];lvl(m.querySelector('.lvl'),Engine.voiceLevel(p))});
  });
  Engine.sync(ch,effL);
  if(!dragging&&dirty){dirty=false;render()}
  $('clock').textContent=new Date().toLocaleTimeString('en-GB');
 },100);
+(function meters(){const lvl=(e,pk)=>{if(!e)return;pk=Math.max(pk,(e._p||0)*.9);e._p=pk;const db=pk>0?20*Math.log10(pk):-99,x=Math.max(0,Math.min(1,(db+60)/66)),v=(100-x*100).toFixed(1)+'%';if(e._h!==v){e._h=v;e.style.setProperty('--h',v)}};
+ ch.forEach((c,k)=>{const s=desk.children[k];if(!s||s.classList.contains('hid'))return;lvl(s.querySelector('.fm .lvl'),Engine.chLevel(c));s.querySelectorAll('.mf').forEach(m=>{const p=c.pads[+m.dataset.p];if(p)lvl(m.querySelector('.lvl'),Engine.voiceLevel(p))})});
+ requestAnimationFrame(meters)})();
 const ro=new ResizeObserver(()=>{sizePads();ch.forEach((c,k)=>paint(k))});ro.observe(desk);
 
 /* scheda di modifica del suono */

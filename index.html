@@ -84,7 +84,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .excl[aria-pressed=true]{color:var(--ink);border-color:var(--c)}
 .excl[aria-pressed=true] i{background:var(--c)}
 .excl[aria-pressed=true] i::after{left:12px;background:#fff}
-.excl.cut{padding:0 8px 0 7px;gap:5px;line-height:1.05}
 .cue{position:relative;text-align:left;border-radius:12px;padding:10px 12px;background:var(--panel2);border:2px solid var(--line);display:grid;gap:3px;overflow:hidden}
 .lb{font-size:9.4px;color:var(--dim);font-weight:600}
 .nm{font:600 16.4px/1.1 'Barlow Condensed',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -333,6 +332,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .iwbar{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
 .iwbar .go{background:#fff;color:#111}
 .iwbar .go:disabled{opacity:.4}
+.ochs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.ochs .kb{min-height:44px;padding:0 14px;opacity:.55}.ochs .kb[aria-pressed=true]{opacity:1;border-color:#fff}
 .kp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;text-align:left;min-height:56px;padding:8px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
 .kp i{width:44px;height:26px;border-radius:13px;background:#3a3a44;position:relative}
 .kp i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#bbb;transition:left .15s}
@@ -583,7 +583,7 @@ const nextOn=c=>{for(let j=c.i+1;j<c.cues.length;j++)if(!c.cues[j].off)return j;
 const mixT=(c,q)=>q.fid&&(c.playlist||c.cues.some(x=>x.mix))?(!q.an?'analisi…':q.mix?'mix −'+fmt(q.mix):'mix at end'):'';
 const qi=(c,k,j,cls)=>{const q=c.cues[j],mx=mixT(c,q);return `<div class="qi q2 ${q.off?'off':''} ${q.played?'played':''} ${cls||''}" data-k="${k}" data-j="${j}"><span class="t">${esc(nm(q))}</span><span class="d"><span class="n">${j+1}</span> · ${mx?`<span class="mx">${mx}</span> · `:''}${fmt(dur(q))}</span></div>`};
 function stripHTML(c,k){
- const head=`<div class="hd"><h2>${esc(dn(c.name))}</h2>${c.kind==='list'?`<button class="excl cut" data-a="cut" aria-pressed="${cutOn(c)}"><i></i><span>Cut<br>silence</span></button>`:''}${c.kind==='pads'?`<button class="nce" data-a="nce" aria-pressed="${!!c.nce}">Next clip fade others<small>${fs(ftT(c))} s</small></button>`:c.pofMode?`<button class="excl pof" data-a="pof" aria-pressed="${!!c.pof}"><i></i><span>Pause on<br>fade others</span><small>${fs(pfT(c))} s</small></button>`:`<button class="excl" data-a="excl" aria-pressed="${c.excl}"><i></i>Fade others<small>${fs(ftT(c))} s</small></button>`}</div>`;
+ const head=`<div class="hd"><h2>${esc(dn(c.name))}</h2>${c.kind==='pads'?`<button class="nce" data-a="nce" aria-pressed="${!!c.nce}">Next clip fade others<small>${fs(ftT(c))} s</small></button>`:c.pofMode?`<button class="excl pof" data-a="pof" aria-pressed="${!!c.pof}"><i></i><span>Pause on<br>fade others</span><small>${fs(pfT(c))} s</small></button>`:`<button class="excl" data-a="excl" aria-pressed="${c.excl}"><i></i>Fade others<small>${fs(ftT(c))} s</small></button>`}</div>`;
  const fader=`<div class="fd"><div class="fm"><div class="scale"><span>+6</span><span>0</span><span>−10</span><span>−20</span><span>−40</span><span>−∞</span></div><div class="track" data-a="fader"><div class="rail"></div><div class="lvl"></div><div class="cap"></div></div><div class="db"></div></div><div class="minis"></div></div>`;
  let body;
  const fsm=`<div class="fd"><div class="fm"><div class="track" data-a="fader"><div class="rail"></div><div class="lvl"></div><div class="cap"></div></div><div class="db"></div></div><div class="minis"></div></div>`;
@@ -649,7 +649,7 @@ const pfT=c=>c.pft??0.3,ftT=c=>c.ft!=null?c.ft:(c.kind==='pads'?1:4),fs=v=>v.toF
 function outFade(o,t){if(o.kind==='list'&&o.pof&&['play','loop','resuming'].includes(o.state)){o.state='pausing';o.pz=o.pzT=pfT(o);return true}fadeCh(o,t)}
 function exclusive(k){const c=ch[k];if(!c.excl)return;ch.forEach((o,j)=>{if(j!==k&&playing(o))outFade(o,ftT(c))});toast(dn(c.name)+' · Fade others: fading the other channels in '+fs(ftT(c))+' s')}
 // ogni brano parte dal primo punto sopra la soglia d'inizio, meno l'anticipo (Opzioni); i pad solo se «parlato»
-const cutOn=c=>c.cut??OPT.sk;
+const cutOn=c=>OPT.sk&&!(OPT.nocut||[]).includes(c.name);
 const skip=(q,c)=>(c?cutOn(c):OPT.sk)&&q.ain>q.in&&q.ain<q.out-.2;
 const leftOf=(q,c)=>skip(q,c)?q.out-q.ain:dur(q);
 function start(k,auto){const c=ch[k],cur=c.cues[c.i];exclusive(k);c.state='play';c.left=leftOf(cur,c);if(auto)c.ov='next'}
@@ -709,7 +709,6 @@ desk.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const k=+b.closest('.strip').dataset.k,a=b.dataset.a,c=ch[k];
  if(a==='nce'){const on=!c.nce;ch.forEach(o=>o.nce=false);c.nce=on;render();if(on)toast('Next clip fade others armed: the next pad in '+dn(c.name)+' closes everything else');return}
  if(a==='pof'){c.pof=!c.pof;b.setAttribute('aria-pressed',c.pof);toast(c.pof?dn(c.name)+': pauses on Fade others':dn(c.name)+': stops on Fade others');return}
- if(a==='cut'){c.cut=!cutOn(c);b.setAttribute('aria-pressed',c.cut);toast(dn(c.name)+(c.cut?': starts every track at its first sound (above '+OPT.st+' dB, '+OPT.pre+' ms earlier)':': plays every track from its IN point, silence included'));return}
  if(a==='excl'){c.excl=!c.excl;b.setAttribute('aria-pressed',c.excl);return}
  if(a==='next'){next(k);return}
  if(a==='rewind'){if(c.state!=='idle'&&c.state!=='fading'){c.adv=false;fadeCh(c,.3);paint(k);toast('Stop: «'+nm(c.cues[c.i])+'» rewound, ready')}return}
@@ -1215,7 +1214,7 @@ Engine.ready.then(async()=>{
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
 const OROWS=[{k:'al',l:'Auto level',d:'Music Beds, Breaks and Playlist: every track is brought to the same perceived loudness (LUFS, EBU R128), not to its peak. Your Level in the editor is added on top.',b:1},
  {k:'lt',l:'Auto level · target',d:'The loudness every track is brought to. Tracks that would need more boost than their peaks allow are raised only up to −1 dB peak.',u:' LUFS',st:1,min:-30,max:-8},
- {k:'sk',l:'Skip the silence at the start',d:'Music Beds, Breaks and Playlist (and pads marked Speech) start at their first sound above the threshold below, a little earlier by the pre-roll, whatever the mode. Your IN point still applies: the search starts there. This is the default: each channel can turn it on or off with «Cut silence» next to its name.',b:1},
+ {k:'sk',l:'Skip the silence at the start',d:'Music Beds, Breaks and Playlist (and pads marked Speech) start at their first sound above the threshold below, a little earlier by the pre-roll, whatever the mode. Your IN point still applies: the search starts there. On by default: below you can leave out single channels.',b:1},
  {k:'st',l:'Start · threshold',d:'The first point above this level is where the sound starts. The higher it is, the more gets cut: −40 dB keeps soft attacks.',u:' dB',st:1,min:-70,max:-3},
  {k:'pre',l:'Start · pre-roll',d:'How much earlier than that point the sound starts, so the attack is not cut.',u:' ms',st:10,min:0,max:500},
  {k:'spt',l:'Speech · level target',d:'Pads marked Speech (in the editor) are brought to this loudness. Your Level in the editor is added on top. Peaks are kept below −1 dB.',u:' LUFS',st:1,min:-30,max:-8},
@@ -1227,11 +1226,13 @@ const OROWS=[{k:'al',l:'Auto level',d:'Music Beds, Breaks and Playlist: every tr
  {k:'smg',l:'Sequence · margin at the end',d:'Time left after the last sound before the next track starts, so the ending can breathe.',u:' s',st:.25,min:0,max:5},
  {k:'clean',l:'Clean up file names',d:'Hides numbers at the start and end, underscores, dots and dashes from file names. Names you typed yourself in the editor stay as they are.',b:1},
  {k:'tail',l:'Let the outgoing track\'s tail finish',d:'On: the outgoing track keeps playing to its end, under the new one. Off: it fades out in 1 s.',b:1}];
-function drawOpt(){$('orows').innerHTML=OROWS.map(o=>o.b?`<button class="kp" data-o="${o.k}" aria-pressed="${!!OPT[o.k]}"><i></i><span><b>${o.l}</b><small>${o.d}</small></span></button>`:`<div class="orow"><span><b>${o.l}</b><small>${o.d}</small></span><span class="ostep"><button data-o="${o.k}" data-d="-1">−</button><output>${OPT[o.k]}${o.u}</output><button data-o="${o.k}" data-d="1">+</button></span></div>`).join('')}
+const cutChs=()=>[...new Set(ch.filter(c=>c.kind==='list').map(c=>c.name).concat(OPT.nocut||[]))];
+function drawOpt(){$('orows').innerHTML=OROWS.map(o=>o.b?`<button class="kp" data-o="${o.k}" aria-pressed="${!!OPT[o.k]}"><i></i><span><b>${o.l}</b><small>${o.d}</small></span></button>`+(o.k==='sk'&&OPT.sk?`<div class="orow"><span><b>Cut the silence in</b><small>Tap a channel to leave it out: its tracks then play from the IN point, silence included.</small></span><span class="ochs">${cutChs().map(n=>`<button class="kb" data-cut="${esc(n)}" aria-pressed="${!(OPT.nocut||[]).includes(n)}">${esc(dn(n))}</button>`).join('')}</span></div>`:''):`<div class="orow"><span><b>${o.l}</b><small>${o.d}</small></span><span class="ostep"><button data-o="${o.k}" data-d="-1">−</button><output>${OPT[o.k]}${o.u}</output><button data-o="${o.k}" data-d="1">+</button></span></div>`).join('')}
 function optChanged(){fadeT=OPT.fade;try{localStorage.setItem(OPT_KEY,JSON.stringify(OPT))}catch(e){}ch.forEach(c=>(c.cues||c.pads.filter(p=>p.sp)).forEach(q=>{mixOf(q);agOf(q)}));drawOpt();render()}
 $('optb').onclick=()=>{drawOpt();$('ow').classList.add('on')};
 $('owclose').onclick=()=>$('ow').classList.remove('on');
 $('ow').addEventListener('click',e=>{if(e.target.id==='ow'){$('ow').classList.remove('on');return}if(e.target.id==='oreset'){OPT={...OPT0};optChanged();toast('Options reset');return}
+ const cb=e.target.closest('[data-cut]');if(cb){const n=cb.dataset.cut,l=OPT.nocut=(OPT.nocut||[]).filter(x=>x!==n);if(cb.getAttribute('aria-pressed')==='true')l.push(n);optChanged();return}
  const b=e.target.closest('[data-o]');if(!b)return;const o=OROWS.find(x=>x.k===b.dataset.o);if(o.b)OPT[o.k]=!OPT[o.k];else OPT[o.k]=Math.round(Math.min(o.max,Math.max(o.min,OPT[o.k]+o.st*(+b.dataset.d)))*100)/100;optChanged()});
 // automix: il prossimo entra quando questo scende per l'ultima volta sotto la soglia di uscita (negli ultimi N s);
 // il prossimo parte dal primo punto sopra la soglia di ingresso. Parametri in Opzioni.

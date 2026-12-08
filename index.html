@@ -332,6 +332,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .iwbar{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
 .iwbar .go{background:#fff;color:#111}
 .iwbar .go:disabled{opacity:.4}
+.ochs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.ochs .kb{min-height:44px;padding:0 14px;opacity:.55}.ochs .kb[aria-pressed=true]{opacity:1;border-color:#fff}
 .kp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;text-align:left;min-height:56px;padding:8px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
 .kp i{width:44px;height:26px;border-radius:13px;background:#3a3a44;position:relative}
 .kp i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#bbb;transition:left .15s}
@@ -525,7 +526,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.8.3</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.8.4</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -554,7 +555,7 @@ body.focused.fbhide .fbar{display:none}
 <script src="mp2.js"></script>
 <script src="engine.js"></script>
 <script>
-const OPT_KEY='scamplayer-opzioni',OPT0={out:-30,in:-30,win:30,tail:true,clean:true,trim:true,sth:-60,smg:.5,fade:4,al:true,lt:-16};let OPT={...OPT0};try{Object.assign(OPT,JSON.parse(localStorage.getItem(OPT_KEY)||'{}'))}catch(e){}
+const OPT_KEY='scamplayer-opzioni',OPT0={out:-30,sk:true,st:-40,pre:50,spt:-20,win:30,tail:true,clean:true,trim:true,sth:-60,smg:.5,fade:4,al:true,lt:-16};let OPT={...OPT0};try{Object.assign(OPT,JSON.parse(localStorage.getItem(OPT_KEY)||'{}'))}catch(e){}
 const cleanN=s=>{const o=String(s??'');let t=o.replace(/\.(wav|mp3|m4a|aac|flac|ogg)$/i,'').replace(/[\(\[]\s*\d*\s*[\)\]]/g,' ').replace(/[_.]+/g,' ').replace(/\s*[-–—~#+]+\s*/g,' ').replace(/\s+/g,' ').trim();t=t.replace(/^([a-z]?\d+[a-z]?\s+)+/i,'').replace(/(\s+v?\d+)+$/i,'').trim();if(!t)return o;return t[0].toUpperCase()+t.slice(1)};
 const ownN=q=>{if(q.nc)return true;const m=window.Engine&&Engine.metaOf(q.fid);return !!m&&q.n!==m.name};
 const nm=q=>!q?'':OPT.clean&&!ownN(q)?cleanN(q.n):q.n;
@@ -647,7 +648,11 @@ function stopCh(c){Engine.killTails(.05,c);c.adv=false;c.ov=null;c.lov=null;if(c
 const pfT=c=>c.pft??0.3,ftT=c=>c.ft!=null?c.ft:(c.kind==='pads'?1:4),fs=v=>v.toFixed(v%1?1:0);
 function outFade(o,t){if(o.kind==='list'&&o.pof&&['play','loop','resuming'].includes(o.state)){o.state='pausing';o.pz=o.pzT=pfT(o);return true}fadeCh(o,t)}
 function exclusive(k){const c=ch[k];if(!c.excl)return;ch.forEach((o,j)=>{if(j!==k&&playing(o))outFade(o,ftT(c))});toast(dn(c.name)+' · Fade others: fading the other channels in '+fs(ftT(c))+' s')}
-function start(k,auto,mx){const c=ch[k],cur=c.cues[c.i];exclusive(k);c.state='play';c.left=dur(cur);if(auto)c.ov='next';if(mx&&cur.ain>cur.in&&cur.ain<cur.out-1)c.left=cur.out-cur.ain;else if(!mx&&OPT.trim&&seqM(c)&&cur.sin>cur.in&&cur.sin<cur.out-1)c.left=cur.out-cur.sin}
+// ogni brano parte dal primo punto sopra la soglia d'inizio, meno l'anticipo (Opzioni); i pad solo se «parlato»
+const cutOn=c=>OPT.sk&&!(OPT.nocut||[]).includes(c.name);
+const skip=(q,c)=>(c?cutOn(c):OPT.sk)&&q.ain>q.in&&q.ain<q.out-.2;
+const leftOf=(q,c)=>skip(q,c)?q.out-q.ain:dur(q);
+function start(k,auto){const c=ch[k],cur=c.cues[c.i];exclusive(k);c.state='play';c.left=leftOf(cur,c);if(auto)c.ov='next'}
 const seqM=c=>!isForce(c.cues[c.i])&&(c.playlist?am(c):(c.ov??am(c)))==='next';
 const am=c=>c.am||(c.playlist?'mix':'stop');
 const isForce=q=>q?.end==='force'; const eff=c=>isForce(c.cues[c.i])?'stop':c.playlist?am(c):(c.ov??am(c));
@@ -657,7 +662,7 @@ const leave=c=>{c.ov=null;c.lov=null;const q=c.cues[c.i];q.played=true;q.off=tru
 function wrap(k){const c=ch[k];leave(c);c.cues.forEach(q=>{if(q.played){q.played=false;q.off=false}});const f=c.cues.findIndex(q=>!q.off);if(f<0)return;c.i=f;start(k);render();toast('↻ Playlist starts again from «'+nm(c.cues[f])+'»')}
 function next(k){const c=ch[k],n=nextOn(c);if(n<0&&c.playlist&&c.seqLoop){wrap(k);return}if(n<0){toast(dn(c.name)+': end of playlist');return}const was=c.state!=='idle';leave(c);c.i=n;if(was)start(k);render();if(was)toast(dn(c.name)+': fading the current one, starting "'+nm(c.cues[n])+'"')}
 function setEnd(k,m){const c=ch[k],q=c.cues[c.i];if(!q)return;c.am=m;c.ov=null;render();navigator.vibrate?.(m==='next'?40:0);
- const who=dn(c.name);toast(who+': '+{mix:'automix, the next one comes in when this one drops below '+OPT.out+' dB and starts at its first sound above '+OPT.in+' dB',next:'sequence, the next one starts exactly at the end, files untouched',stop:'stops at the end'}[m]+(m!=='next'?' (hold for Sequence)':'')+(isForce(q)?' · this sound has Force end':''))}
+ const who=dn(c.name);toast(who+': '+{mix:'automix, the next one comes in when this one drops below '+OPT.out+' dB and starts at its first sound above '+OPT.st+' dB',next:'sequence, the next one starts exactly at the end, files untouched',stop:'stops at the end'}[m]+(m!=='next'?' (hold for Sequence)':'')+(isForce(q)?' · this sound has Force end':''))}
 let press=null,last={k:-1,t:0},tapH=null;
 desk.addEventListener('pointerdown',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const k=+b.closest('.strip').dataset.k,a=b.dataset.a;
@@ -720,7 +725,7 @@ desk.addEventListener('click',e=>{
  if(editMode&&(a==='pad'||a==='act')){openEd(a==='pad'?c.pads[+b.dataset.j]:c.cues[c.i],c);return}
  if(press&&press.long){press=null;return}
  if(a==='pad'){const p=c.pads[+b.dataset.j];if(p.state==='idle'&&c.nce){c.nce=false;ch.forEach(o=>{if(o.kind==='list'){if(o.state==='paused'||o.state==='pausing'){}else if(o.state!=='idle'&&!outFade(o,ftT(c))){o.state='fading';o.fadeLeft=o.fade=ftT(c)}}else o.pads.forEach(q=>{if(q!==p&&q.state!=='idle'){q.state='fading';q.fadeLeft=q.fade=ftT(c)}})});toast('Next clip fade others: "'+nm(p)+'" starts, everything else fades in '+fs(ftT(c))+' s');setTimeout(render,0)}}
- if(a==='pad'){const p=c.pads[+b.dataset.j];if(p.state==='idle'){if(p.dk){const o=ch.flatMap(x=>x.pads||[]).find(x=>x!==p&&x.dk&&x.state!=='idle');if(o){toast('"'+nm(o)+'" (autoduck) is still playing: wait for it or stop it first');return}}exclusive(k);p.lv=vOf(p.gain||0);const w=p.dk?(p.dkw??(p.dka??1)/2):0;if(w>0){p.state='wait';p.wt=w}else{p.state=p.loop?'loop':'play';p.left=p.loop?0:dur(p)}}
+ if(a==='pad'){const p=c.pads[+b.dataset.j];if(p.state==='idle'){if(p.dk){const o=ch.flatMap(x=>x.pads||[]).find(x=>x!==p&&x.dk&&x.state!=='idle');if(o){toast('"'+nm(o)+'" (autoduck) is still playing: wait for it or stop it first');return}}exclusive(k);p.lv=vOf(p.gain||0);const w=p.dk?(p.dkw??(p.dka??1)/2):0;if(w>0){p.state='wait';p.wt=w}else{p.state=p.loop?'loop':'play';p.left=p.loop?0:(p.sp?leftOf(p):dur(p))}}
  else if(p.state==='wait'){p.state='idle'}else if(p.state==='loop'&&c.loopEnd){p.state='ending';toast('"'+nm(p)+'" stops at the end of the loop')}else p.state='idle';paint(k);return}
  if(a==='act'){
   const now=Date.now();
@@ -983,9 +988,9 @@ setInterval(()=>{
  const now=performance.now(),dt=(now-tPrev)/1000;tPrev=now;
  ch.forEach((c,k)=>{
   if(c.kind==='list'&&!c.cues.length){}
-  else if(c.kind==='list'){if(c.state==='play'&&eff(c)==='mix'){const q=c.cues[c.i];if(c.left<=(q.mix||0)&&c.left>0){const n=nextOn(c);if(n>=0){if(OPT.tail)Engine.tail(q);leave(c);c.i=n;start(k,false,true);render();toast('Automix: starting «'+nm(c.cues[n])+'»')}else if(c.seqLoop)wrap(k)}}if(c.state==='play'&&OPT.trim&&eff(c)==='next'&&!effL(c)){const q=c.cues[c.i];if(q.sq>0&&c.left<=q.sq&&c.left>0){const n=nextOn(c);if(n>=0){leave(c);c.i=n;start(k);render()}else if(c.playlist&&c.seqLoop){wrap(k);return}else{c.left=0}}}
+  else if(c.kind==='list'){if(c.state==='play'&&eff(c)==='mix'){const q=c.cues[c.i];if(c.left<=(q.mix||0)&&c.left>0){const n=nextOn(c);if(n>=0){if(OPT.tail)Engine.tail(q);leave(c);c.i=n;start(k);render();toast('Automix: starting «'+nm(c.cues[n])+'»')}else if(c.seqLoop)wrap(k)}}if(c.state==='play'&&OPT.trim&&eff(c)==='next'&&!effL(c)){const q=c.cues[c.i];if(q.sq>0&&c.left<=q.sq&&c.left>0){const n=nextOn(c);if(n>=0){leave(c);c.i=n;start(k);render()}else if(c.playlist&&c.seqLoop){wrap(k);return}else{c.left=0}}}
   syncLoop(c);const cur=c.cues[c.i],wasPlay=c.state==='play',wasFade=c.state==='fading';c.loop=effL(c);c.len=dur(cur);if(step(c,dt)){if(wasPlay&&goes(c)){const n=nextOn(c),m=eff(c);if(n>=0){leave(c);c.i=n;start(k,false,m==='mix')}else if(c.playlist&&c.seqLoop){wrap(k);return}render()}else if(wasFade&&c.adv){c.adv=false;advance(k)}}}
-  else c.pads.forEach(p=>{if(p.state==='wait'){p.wt-=dt;if(p.wt<=0){p.state=p.loop?'loop':'play';p.left=p.loop?0:dur(p)}}step(p,dt);if(p.state!=='idle')p.hold=2;else if(p.hold>0)p.hold-=dt;if(p.state!=='idle'&&p.lv<=.005){p.zt=(p.zt||0)+dt;if(p.zt>=4){p.state='idle';p.zt=0;p.lv=vOf(p.gain||0);toast('"'+nm(p)+'" stopped: 4 s at −∞')}}else p.zt=0});
+  else c.pads.forEach(p=>{if(p.state==='wait'){p.wt-=dt;if(p.wt<=0){p.state=p.loop?'loop':'play';p.left=p.loop?0:(p.sp?leftOf(p):dur(p))}}step(p,dt);if(p.state!=='idle')p.hold=2;else if(p.hold>0)p.hold-=dt;if(p.state!=='idle'&&p.lv<=.005){p.zt=(p.zt||0)+dt;if(p.zt>=4){p.state='idle';p.zt=0;p.lv=vOf(p.gain||0);toast('"'+nm(p)+'" stopped: 4 s at −∞')}}else p.zt=0});
   paint(k);
   const s=desk.children[k],lv=c.kind==='list'?(c.state==='idle'||c.state==='paused'?0:c.state==='fading'?c.fadeLeft/c.fade:c.state==='pausing'?c.pz/(c.pzT||c.cues[c.i].pf):c.state==='resuming'?1-c.pz/c.cues[c.i].rf:1):Math.min(1,c.pads.filter(p=>p.state!=='idle').length*.7);
  });
@@ -1047,13 +1052,13 @@ function drawEd(){
  $('efl').innerHTML=['gain','in','out','fi','fo'].map(by).join('')+
   `<div class="f"><span>Loop</span><div class="seg"><button data-loop="0" aria-pressed="${!q.loop}">No</button><button data-loop="1" aria-pressed="${!!q.loop}">Yes</button></div></div>`+
   ['lin','lout','xf'].map(by).join('')+loopBox(q)+
-  (isList?`<div class="f"><span>At end of sound</span><div class="seg"><button data-end="def" aria-pressed="${!isForce(q)}">Default</button><button data-end="force" aria-pressed="${isForce(q)}">Force end</button></div></div>`+by('mix')+by('pf')+by('rf')+alBox(q):'')+(ec.kind==='pads'?`<div class="f"><span>Autoduck: lowers everything else while it plays</span><div class="seg"><button data-dk="0" aria-pressed="${!q.dk}">Off</button><button data-dk="1" aria-pressed="${!!q.dk}">On</button></div></div>`+by('dkd')+by('dka')+by('dkw')+by('dkr'):'');
+  (isList?`<div class="f"><span>At end of sound</span><div class="seg"><button data-end="def" aria-pressed="${!isForce(q)}">Default</button><button data-end="force" aria-pressed="${isForce(q)}">Force end</button></div></div>`+by('mix')+by('pf')+by('rf')+alBox(q):'')+(ec.kind==='pads'?`<div class="f"><span>Speech: skips the silence at the start and levels it to ${OPT.spt} LUFS</span><div class="seg"><button data-sp="0" aria-pressed="${!q.sp}">Off</button><button data-sp="1" aria-pressed="${!!q.sp}">On</button></div></div>`+(q.sp?alBox(q):'')+`<div class="f"><span>Autoduck: lowers everything else while it plays</span><div class="seg"><button data-dk="0" aria-pressed="${!q.dk}">Off</button><button data-dk="1" aria-pressed="${!!q.dk}">On</button></div></div>`+by('dkd')+by('dka')+by('dkw')+by('dkr'):'');
  drawBar();drawWave();
 }
 function dkPlace(c,p){slots(c);const dks=c.pads.filter(x=>x.dk&&x!==p).map(x=>x.slot);let s=0;while(dks.includes(s))s++;if(p.slot<=s)return;const t=c.pads.find(x=>x.slot===s);if(t)t.slot=p.slot;p.slot=s;toast('"'+nm(p)+'" moved to '+'ABCD'[Math.floor(s/8)]+(s%8+1)+' with the other autoduck pads')}
-function alBox(q){const r=LU[q.fid],sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1);
- const o=!OPT.al?'off':r?sg(q.ag||0)+' dB':LU[q.fid]===null?'—':'…';
- const t=!OPT.al?'Auto level is off in Options':r?`${r.lu} LUFS · peak ${r.pk} dB · target ${OPT.lt}${q.agl?' · limited by peak':''}`:LU[q.fid]===null?'could not measure this file':'measuring…';
+function alBox(q){const r=LU[q.fid],sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1),on=q.sp||OPT.al;
+ const o=!on?'off':r?sg(q.ag||0)+' dB':LU[q.fid]===null?'—':'…';
+ const t=!on?'Auto level is off in Options':r?`${r.lu} LUFS · peak ${r.pk} dB · target ${q.sp?OPT.spt:OPT.lt}${q.agl?' · limited by peak':''}`:LU[q.fid]===null?'could not measure this file':'measuring…';
  return `<div class="f lpd ${q.agl?'warn':''}"><span>Auto level (LUFS)</span><output>${o}</output><small>${t}</small></div>`}
 function drawBar(){const q=eq,on=Engine.previewOn(),b=(k,l)=>`<button class="kb pb${on&&pvKind===k?' pv':''}" data-pv="${k}">${on&&pvKind===k?'■ Stop':l}</button>`;
  $('wbar').innerHTML=b('io','▶ IN → OUT')+(q.loop?b('loop','▶ PLAY LOOP'):'')+b('end','▶ Last 5 s')+'<span class="wsp"></span><small id="wview"></small><small class="whint">drag to move</small><button class="kb" data-z="4">Zoom −</button><button class="kb" data-z=".25">Zoom +</button><button class="kb" data-z="0">All</button>'}
@@ -1069,9 +1074,8 @@ function drawWave(){
  g+=`<polyline points="${xi},${bot} ${xfi},${top} ${xfo},${top} ${xo},${bot}" fill="none" stroke="#fff" stroke-width="2"/>`;
  if(q.loop){const l1=cl(x(q.lin)),l2=cl(x(q.lout)),lx=cl(x(q.lout-q.xf)),xw=l2-lx;g+=`<rect x="${l1}" y="2" width="${Math.max(0,l2-l1)}" height="20" rx="4" fill="${ec.c}" opacity=".35"/><rect x="${l2-xw}" y="2" width="${xw}" height="20" fill="#fff" opacity=".35"/><text x="${l1+6}" y="16" style="fill:${loopSt(q).cls==='red'?'#ff5a5a':loopSt(q).cls==='warn'?'#ffd84a':'#fff'}">loop ${fmt(q.lout-q.lin)}</text><rect x="${l1-3}" y="0" width="6" height="${bot}" fill="#fff" opacity=".8"/><rect x="${l2-3}" y="0" width="6" height="${bot}" fill="#fff" opacity=".8"/>`}
  if(ec.kind==='list'&&q.mix>0){const xm=cl(x(q.out-q.mix));g+=`<line x1="${xm}" y1="${top}" x2="${xm}" y2="${bot}" stroke="#fff" stroke-dasharray="4 4"/><text x="${xm-6}" y="${top+14}" text-anchor="end">next comes in</text>`}
- if(ec.kind==='list'&&q.ain>q.in){const xa=cl(x(q.ain));g+=`<line x1="${xa}" y1="${top}" x2="${xa}" y2="${bot}" stroke="${ec.c}" stroke-dasharray="2 3" stroke-width="2"/><text x="${xa+6}" y="${bot-6}">starts here on automix</text>`}
- if(ec.kind==='list'&&OPT.trim&&q.sin>q.in){const xs=cl(x(q.sin));g+=`<line x1="${xs}" y1="${top}" x2="${xs}" y2="${bot}" stroke="#9a9aa8" stroke-dasharray="6 4"/><text x="${xs+6}" y="${top+30}" style="fill:#9a9aa8">sequence starts</text>`}
- if(ec.kind==='list'&&OPT.trim&&q.sq>0){const xe=cl(x(q.out-q.sq));g+=`<line x1="${xe}" y1="${top}" x2="${xe}" y2="${bot}" stroke="#9a9aa8" stroke-dasharray="6 4"/><text x="${xe-6}" y="${top+30}" text-anchor="end" style="fill:#9a9aa8">sequence ends</text>`}
+ if((ec.kind==='list'?cutOn(ec):q.sp&&OPT.sk)&&q.ain>q.in){const xa=cl(x(q.ain));g+=`<line x1="${xa}" y1="${top}" x2="${xa}" y2="${bot}" stroke="${ec.c}" stroke-dasharray="2 3" stroke-width="2"/><text x="${xa+6}" y="${bot-6}">starts here</text>`}
+  if(ec.kind==='list'&&OPT.trim&&q.sq>0){const xe=cl(x(q.out-q.sq));g+=`<line x1="${xe}" y1="${top}" x2="${xe}" y2="${bot}" stroke="#9a9aa8" stroke-dasharray="6 4"/><text x="${xe-6}" y="${top+30}" text-anchor="end" style="fill:#9a9aa8">sequence ends</text>`}
  const tab=(xx,t,al)=>xx<-5||xx>W+5?'':`<line x1="${xx}" y1="${top}" x2="${xx}" y2="${bot}" stroke="#fff" stroke-width="2"/><rect x="${al?xx-40:xx}" y="${bot}" width="40" height="24" rx="5" fill="#fff"/><text x="${al?xx-20:xx+20}" y="${bot+16}" text-anchor="middle" style="fill:#111">${t}</text>`;
  g+=tab(xi,'IN',0)+tab(xo,'OUT',1)+`<circle cx="${xfi}" cy="${top}" r="9" fill="#fff"/><circle cx="${xfo}" cy="${top}" r="9" fill="#fff"/>`;
  g+=`<line id="wph" x1="-10" y1="0" x2="-10" y2="${H}" stroke="#ffd84a" stroke-width="2"/>`;
@@ -1092,7 +1096,8 @@ $('wbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
 $('efl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!eq)return;
  if(b.dataset.k){eq[b.dataset.k]=+(eq[b.dataset.k]||0)+ +b.dataset.s;efoc=b.dataset.k==='out'||b.dataset.k==='fo'?eq.out:b.dataset.k==='lin'?eq.lin:b.dataset.k==='lout'?eq.lout:eq.in}
  if(b.dataset.loop){eq.loop=b.dataset.loop==='1';if(eq.loop&&!eq.xf)eq.xf=2}
- if(b.dataset.dk){eq.dk=b.dataset.dk==='1';if(eq.dk){eq.dkd??=-12;eq.dkr??=2;eq.dka??=1;eq.dkw??=.5;dkPlace(ec,eq)}render()}
+ if(b.dataset.sp){eq.sp=b.dataset.sp==='1';if(!eq.sp){eq.ag=0;eq.agl=false;delete eq.ain}else{eq.an=0;analyzePl().then(()=>{if(eq)drawEd()})}render();drawEd();return}
+ if(b.dataset.dk){eq.dk=b.dataset.dk==='1';if(eq.dk){if(eq.sp==null){eq.sp=true;eq.an=0;analyzePl()}eq.dkd??=-12;eq.dkr??=2;eq.dka??=1;eq.dkw??=.5;dkPlace(ec,eq)}render()}
  if(b.dataset.k==='dkd')eq.dkd=Math.max(-40,Math.min(-1,eq.dkd));if(b.dataset.k==='dka'){eq.dka=Math.round(Math.max(.1,Math.min(5,eq.dka))*10)/10;eq.dkw=Math.round(eq.dka/2*10)/10}if(b.dataset.k==='dkw')eq.dkw=Math.round(Math.max(0,Math.min(5,eq.dkw))*10)/10;if(b.dataset.k==='dkr')eq.dkr=Math.round(Math.max(.5,Math.min(10,eq.dkr))*10)/10;
  if(b.dataset.end){if(b.dataset.end==='force')eq.end='force';else delete eq.end;render()}
  clampQ(eq);if(b.dataset.k==='in'||b.dataset.k==='out')mixOf(eq);drawEd()});
@@ -1142,7 +1147,7 @@ try{const bz=JSON.parse(localStorage.getItem(BZ)||'null');if(bz&&bz.p===projects
 let bzLast='';
 function persist(){try{localStorage.setItem('scamplayer-progetti',JSON.stringify({projects,curP,curS,keepPl}))}catch(e){}}
 const noPl=d=>keepPl?d.filter(c=>!c.playlist):d;
-const AN_F=new Set(['mix','ain','an','bank','bp','sin','sq','ag','agl']),jsD=d=>JSON.stringify(d,(k,v)=>AN_F.has(k)?undefined:v);
+const AN_F=new Set(['mix','ain','an','bank','bp','sq','ag','agl']),jsD=d=>JSON.stringify(d,(k,v)=>AN_F.has(k)?undefined:v);
 const isDirty=()=>jsD(noPl(snap()))!==jsD(noPl(projects[curP].scenes[curS].d));
 let stArm=-1,stArmT=0;
 function drawTabs(){const P=projects[curP],h=P.scenes.map((S,i)=>`<button data-s="${i}" aria-pressed="${i===curS}" class="${i===stArm?'arm':''}">${i+1}<small>${esc(S.n)}</small></button>`).join('');if($('stabs').innerHTML!==h)$('stabs').innerHTML=h}
@@ -1209,35 +1214,40 @@ Engine.ready.then(async()=>{
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
 const OROWS=[{k:'al',l:'Auto level',d:'Music Beds, Breaks and Playlist: every track is brought to the same perceived loudness (LUFS, EBU R128), not to its peak. Your Level in the editor is added on top.',b:1},
  {k:'lt',l:'Auto level · target',d:'The loudness every track is brought to. Tracks that would need more boost than their peaks allow are raised only up to −1 dB peak.',u:' LUFS',st:1,min:-30,max:-8},
+ {k:'sk',l:'Skip the silence at the start',d:'Music Beds, Breaks and Playlist (and pads marked Speech) start at their first sound above the threshold below, a little earlier by the pre-roll, whatever the mode. Your IN point still applies: the search starts there. On by default: below you can leave out single channels.',b:1},
+ {k:'st',l:'Start · threshold',d:'The first point above this level is where the sound starts. The higher it is, the more gets cut: −40 dB keeps soft attacks.',u:' dB',st:1,min:-70,max:-3},
+ {k:'pre',l:'Start · pre-roll',d:'How much earlier than that point the sound starts, so the attack is not cut.',u:' ms',st:10,min:0,max:500},
+ {k:'spt',l:'Speech · level target',d:'Pads marked Speech (in the editor) are brought to this loudness. Your Level in the editor is added on top. Peaks are kept below −1 dB.',u:' LUFS',st:1,min:-30,max:-8},
  {k:'fade',l:'FADE ALL · time',d:'How long FADE ALL takes to fade everything out. Loading a scene fades the playing sounds over the same time.',u:' s',st:.5,min:.5,max:20},
  {k:'out',l:'Automix · out threshold',d:'The next track comes in when the current one drops below this level for the last time.',u:' dB',st:1,min:-70,max:-6},
  {k:'win',l:'Automix · end window',d:'Silence is searched for only in the last seconds of the track. If it is all below the threshold, the next track comes in at this distance from the end.',u:' s',st:5,min:5,max:60},
- {k:'in',l:'Automix · in threshold',d:'The next track starts at the first point above this level: it skips the leading silence.',u:' dB',st:1,min:-70,max:-6},
- {k:'trim',l:'Sequence · trim silence',d:'In Sequence, skips the silence at the start and at the end of each track. Your IN and OUT points still apply: the trim only works inside them.',b:1},
- {k:'sth',l:'Sequence · silence threshold',d:'Only what stays below this level counts as silence. Keep it low so reverb tails and soft fades are not cut.',u:' dB',st:5,min:-90,max:-30},
+ {k:'trim',l:'Sequence · trim silence at the end',d:'In Sequence, the next track starts right after the last sound of this one, skipping the silence at the end. Your OUT point still applies.',b:1},
+ {k:'sth',l:'Sequence · silence threshold',d:'Only what stays below this level counts as silence at the end. Keep it low so reverb tails and soft fades are not cut.',u:' dB',st:5,min:-90,max:-30},
  {k:'smg',l:'Sequence · margin at the end',d:'Time left after the last sound before the next track starts, so the ending can breathe.',u:' s',st:.25,min:0,max:5},
  {k:'clean',l:'Clean up file names',d:'Hides numbers at the start and end, underscores, dots and dashes from file names. Names you typed yourself in the editor stay as they are.',b:1},
  {k:'tail',l:'Let the outgoing track\'s tail finish',d:'On: the outgoing track keeps playing to its end, under the new one. Off: it fades out in 1 s.',b:1}];
-function drawOpt(){$('orows').innerHTML=OROWS.map(o=>o.b?`<button class="kp" data-o="${o.k}" aria-pressed="${!!OPT[o.k]}"><i></i><span><b>${o.l}</b><small>${o.d}</small></span></button>`:`<div class="orow"><span><b>${o.l}</b><small>${o.d}</small></span><span class="ostep"><button data-o="${o.k}" data-d="-1">−</button><output>${OPT[o.k]}${o.u}</output><button data-o="${o.k}" data-d="1">+</button></span></div>`).join('')}
-function optChanged(){fadeT=OPT.fade;try{localStorage.setItem(OPT_KEY,JSON.stringify(OPT))}catch(e){}ch.forEach(c=>c.kind==='list'&&c.cues.forEach(q=>{mixOf(q);agOf(q)}));drawOpt();render()}
+const cutChs=()=>[...new Set(ch.filter(c=>c.kind==='list').map(c=>c.name).concat(OPT.nocut||[]))];
+function drawOpt(){$('orows').innerHTML=OROWS.map(o=>o.b?`<button class="kp" data-o="${o.k}" aria-pressed="${!!OPT[o.k]}"><i></i><span><b>${o.l}</b><small>${o.d}</small></span></button>`+(o.k==='sk'&&OPT.sk?`<div class="orow"><span><b>Cut the silence in</b><small>Tap a channel to leave it out: its tracks then play from the IN point, silence included.</small></span><span class="ochs">${cutChs().map(n=>`<button class="kb" data-cut="${esc(n)}" aria-pressed="${!(OPT.nocut||[]).includes(n)}">${esc(dn(n))}</button>`).join('')}</span></div>`:''):`<div class="orow"><span><b>${o.l}</b><small>${o.d}</small></span><span class="ostep"><button data-o="${o.k}" data-d="-1">−</button><output>${OPT[o.k]}${o.u}</output><button data-o="${o.k}" data-d="1">+</button></span></div>`).join('')}
+function optChanged(){fadeT=OPT.fade;try{localStorage.setItem(OPT_KEY,JSON.stringify(OPT))}catch(e){}ch.forEach(c=>(c.cues||c.pads.filter(p=>p.sp)).forEach(q=>{mixOf(q);agOf(q)}));drawOpt();render()}
 $('optb').onclick=()=>{drawOpt();$('ow').classList.add('on')};
 $('owclose').onclick=()=>$('ow').classList.remove('on');
 $('ow').addEventListener('click',e=>{if(e.target.id==='ow'){$('ow').classList.remove('on');return}if(e.target.id==='oreset'){OPT={...OPT0};optChanged();toast('Options reset');return}
+ const cb=e.target.closest('[data-cut]');if(cb){const n=cb.dataset.cut,l=OPT.nocut=(OPT.nocut||[]).filter(x=>x!==n);if(cb.getAttribute('aria-pressed')==='true')l.push(n);optChanged();return}
  const b=e.target.closest('[data-o]');if(!b)return;const o=OROWS.find(x=>x.k===b.dataset.o);if(o.b)OPT[o.k]=!OPT[o.k];else OPT[o.k]=Math.round(Math.min(o.max,Math.max(o.min,OPT[o.k]+o.st*(+b.dataset.d)))*100)/100;optChanged()});
 // automix: il prossimo entra quando questo scende per l'ultima volta sotto la soglia di uscita (negli ultimi N s);
 // il prossimo parte dal primo punto sopra la soglia di ingresso. Parametri in Opzioni.
 const AR={},LU={};let anBusy=false;
-function agOf(q){const r=LU[q.fid];if(!OPT.al||!r){q.ag=0;q.agl=false;return}let g=OPT.lt-r.lu;const hr=-1-r.pk;q.agl=g>hr&&g>0;if(q.agl)g=Math.max(0,hr);g=Math.max(-24,Math.min(18,g));q.ag=Math.round(g*10)/10}
+function agOf(q){const r=LU[q.fid];if((!q.sp&&!OPT.al)||!r){q.ag=0;q.agl=false;return}let g=(q.sp?OPT.spt:OPT.lt)-r.lu;const hr=-1-r.pk;q.agl=g>hr&&g>0;if(q.agl)g=Math.max(0,hr);g=Math.max(-24,Math.min(18,g));q.ag=Math.round(g*10)/10}
 function mixOf(q){const r=AR[q.fid];if(!r)return;const b=r.blk,t=r.t,lo=Math.max(q.in,q.out-OPT.win);let last=-1;
  for(let i=0;i<t.length;i++){const x=r.t0+i*b;if(x+b>q.out)break;if(x>=lo&&t[i]>=OPT.out)last=i}
  const m=last<0?q.out-Math.max(lo,r.t0):q.out-(r.t0+(last+1)*b);q.mix=m>=.3?Math.round(m*10)/10:0;
- const a=r.h.findIndex(v=>v>=OPT.in);q.ain=a>0?Math.round(a*b*100)/100:0;
- const s0=r.h.findIndex(v=>v>=OPT.sth);let si=s0>0?Math.max(q.in,Math.round((s0*b-.05)*100)/100):q.in;
+ const i0=Math.max(0,Math.floor(q.in/b)),a=r.h.findIndex((v,i)=>i>=i0&&v>=OPT.st);
+ const si=a<0?q.in:Math.max(q.in,Math.round((a*b-OPT.pre/1000)*100)/100);q.ain=si>q.in+.02?si:0;
  let sl=-1;for(let i=0;i<t.length;i++){const x=r.t0+i*b;if(x>=q.out)break;if(x+b>q.in&&t[i]>=OPT.sth)sl=i}
  let sq=sl<0?0:Math.max(0,Math.round((q.out-(r.t0+(sl+1)*b+OPT.smg))*100)/100);
- if(q.out-sq-si<1){si=q.in;sq=0}q.sin=si>q.in+.02?si:0;q.sq=sq>=.1?sq:0}
+ if(q.out-sq-si<1)sq=0;q.sq=sq>=.1?sq:0}
 async function analyzePl(){if(anBusy)return;anBusy=true;let n=0;
- try{for(const c of ch.filter(c=>c.kind==='list'))for(const q of c.cues){if(!q.fid)continue;if(q.an===2&&AR[q.fid]){if(LU[q.fid]===undefined){LU[q.fid]=await Engine.loudness(q.fid);agOf(q);if(!dragging)render()}else if(q.ag==null)agOf(q);continue}
+ try{for(const c of ch)for(const q of (c.cues||c.pads.filter(p=>p.sp))){if(!q.fid)continue;if(q.an===2&&AR[q.fid]){if(LU[q.fid]===undefined){LU[q.fid]=await Engine.loudness(q.fid);agOf(q);if(!dragging)render()}else if(q.ag==null)agOf(q);continue}
   if(c.playlist&&q.an===1)q.in=0;const neu=q.an!==2;
   const r=AR[q.fid]||await Engine.analyze(q.fid);q.an=2;if(!r)continue;AR[q.fid]=r;mixOf(q);if(LU[q.fid]===undefined)LU[q.fid]=await Engine.loudness(q.fid);agOf(q);if(neu)n++;
   if(!dragging)render();}

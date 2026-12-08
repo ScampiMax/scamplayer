@@ -28,9 +28,10 @@ const Engine = (() => {
       c.onerror = () => ko(c.error);
     });
   }
-  const getBlob = id => tx('readonly', s => s.get(id)).then(v => { if (!v) throw new Error('file not found: ' + id); return v.blob; });
+  // orig: per i file convertiti (.mus, .mpg…) restituisce il file originale, se c'è ancora (serve per rimandarlo al Synology)
+  const getBlob = (id, orig) => tx('readonly', s => s.get(id)).then(v => { if (!v) throw new Error('file not found: ' + id); return orig && v.src || v.blob; });
 
-  const AUD = /\.(wav|mp3|m4a|aac|flac|ogg|oga|opus|aif|aiff)$/i;
+  const AUD = /\.(wav|mp3|m4a|aac|flac|ogg|oga|opus|aif|aiff|mus|mpg|mpeg|mp2|mpa|m2a)$/i;
   const CATS = ['Sottofondi', 'Suoni', 'Loop', 'Stacchi', 'Playlist'];
   function catOf(parts) {
     for (let i = parts.length - 2; i >= 0; i--) { const c = CATS.find(k => k.toLowerCase() === parts[i].toLowerCase()); if (c) return c; }
@@ -52,7 +53,7 @@ const Engine = (() => {
     const ok = e => !/(^|\/)(__MACOSX|#recycle|@eaDir)\//.test(e.path) && !/(^|\/)\._/.test(e.path);
     const json = entries.filter(e => ok(e) && /scamplayer\.json$/i.test(e.path));
     entries = entries.filter(e => ok(e) && AUD.test(e.path));
-    const tot = entries.reduce((a, e) => a + e.size, 0) || 1, added = [], updated = [], seen = [], prjs = new Set();
+    const tot = entries.reduce((a, e) => a + e.size, 0) || 1, added = [], updated = [], seen = [], prjs = new Set(), failed = [];
     let n = 0, done = 0, skip = 0;
     for (const e of entries) {
       n++;
@@ -61,15 +62,21 @@ const Engine = (() => {
       const prj = prjOf(parts, ci); if (prj === false) continue;
       let id = (prj ? prj + '/' : '') + cat + '/' + file; const lg = META.get(cat + '/' + file); if (prj && !META.has(id) && lg && lg.prj === prj) id = lg.id; seen.push(id); if (prj) prjs.add(prj);
       const old = META.get(id);
-      if (old && old.size === e.size) { skip++; done += e.size; if (old.tab && !tab) { const v = await tx('readonly', s => s.get(id)); v.tab = false; await tx('readwrite', s => s.put(v)); old.tab = false; } onProgress(`${n}/${entries.length}: ${file} (già presente)`, done / tot); continue; }
+      if (old && old.size === e.size) { skip++; done += e.size; if (old.tab && !tab) { const v = await tx('readonly', s => s.get(id)); v.tab = false; delete v.src; await tx('readwrite', s => s.put(v)); old.tab = false; } onProgress(`${n}/${entries.length}: ${file} (già presente)`, done / tot); continue; }
       onProgress(`${n}/${entries.length}: ${file}`, done / tot);
-      const blob = await e.blob(), dur = await durationOf(blob), name = file.replace(/\.[^.]+$/, '');
-      await tx('readwrite', s => s.put({ id, name, cat, size: e.size, dur, blob, prj, tab }));
+      let blob = await e.blob(), src = null;
+      if (MP2.EXT.test(file)) {      // audio MPEG (MP2) che il browser non legge: convertito qui in WAV, senza rete
+        try { src = blob; blob = await MP2.toWav(src, f => onProgress(`${n}/${entries.length}: ${file} (conversione ${Math.round(f * 100)}%)`, (done + f * e.size) / tot)); }
+        catch (err) { failed.push(file + ': ' + err.message); done += e.size; continue; }
+        if (!tab) src = null;        // l'originale serve solo per i file aggiunti dal tablet, da rimandare al Synology
+      }
+      const dur = await durationOf(blob), name = file.replace(/\.[^.]+$/, '');
+      await tx('readwrite', s => s.put(Object.assign({ id, name, cat, size: e.size, dur, blob, prj, tab }, src ? { src } : {})));
       META.set(id, { id, name, cat, size: e.size, dur, prj, tab }); bufs.delete(id); urls.delete(id); WAVES.forEach((v, k) => { if (k.startsWith(id + '|')) WAVES.delete(k); });
       (old ? updated : added).push(id); done += e.size; onProgress(`${n}/${entries.length}: ${file}`, done / tot);
     }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-    return { added, updated, skipped: skip, total: entries.length, seen, prjs: [...prjs], json };
+    return { added, updated, skipped: skip, total: entries.length, seen, prjs: [...prjs], json, failed };
   }
   async function remove(ids) { await ready; for (const id of ids) { await tx('readwrite', s => s.delete(id)); META.delete(id); bufs.delete(id); urls.delete(id); } }
   async function setPrj(ids, prj) { await ready; for (const id of ids) { const v = await tx('readonly', s => s.get(id)); if (!v) continue; v.prj = prj; await tx('readwrite', s => s.put(v)); META.get(id).prj = prj; } }

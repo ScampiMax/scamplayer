@@ -525,7 +525,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.8.2</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.8.3</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -537,7 +537,7 @@ body.focused.fbhide .fbar{display:none}
   <div class="fbar" id="fbar"></div><main class="desk" id="desk"></main>
 </div>
 <div class="pick" id="pick"><div class="box" id="pbox"></div></div>
-<div class="pick aw" id="addw"><div class="box" id="abox"><h3 id="at"></h3><p>Pick files from the tablet library. You can select more than one: they go to the end of the queue or grid, in the order you tap them. «Import» brings new files, a folder or a zip into the library (from Downloads, a USB stick, Synology Drive…).</p><div class="improw"><label class="kb">Import files<input id="aif" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg" multiple hidden></label><label class="kb">Import folder<input id="aid" type="file" webkitdirectory multiple hidden></label><label class="kb">Import zip<input id="aiz" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></label><button class="kb oth" id="aoth">From other project folders</button></div><div class="src" id="asrc"></div><div class="path" id="apath"></div><div class="files" id="afiles"></div><div class="abar"><button class="kb" id="acancel">Cancel</button><button class="kb go" id="ago" disabled>Add</button></div></div></div></div>
+<div class="pick aw" id="addw"><div class="box" id="abox"><h3 id="at"></h3><p>Pick files from the tablet library. You can select more than one: they go to the end of the queue or grid, in the order you tap them. «Import» brings new files, a folder or a zip into the library (from Downloads, a USB stick, Synology Drive…).</p><div class="improw"><label class="kb">Import files<input id="aif" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.mus,.mpg,.mpeg,.mp2" multiple hidden></label><label class="kb">Import folder<input id="aid" type="file" webkitdirectory multiple hidden></label><label class="kb">Import zip<input id="aiz" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></label><button class="kb oth" id="aoth">From other project folders</button></div><div class="src" id="asrc"></div><div class="path" id="apath"></div><div class="files" id="afiles"></div><div class="abar"><button class="kb" id="acancel">Cancel</button><button class="kb go" id="ago" disabled>Add</button></div></div></div></div>
 <div class="ed" id="ed"><div class="sheet" id="sheet">
  <div class="sh"><div class="enw"><input id="en" class="enm" maxlength="60" aria-label="Display name" placeholder="Sound name"><small id="ef"></small></div><button class="kb" id="edup" style="padding:0 18px">⧉ Duplicate</button><button class="kb" id="edel" style="padding:0 18px;color:#ff6b6b;border-color:#ff6b6b55">Remove</button><button class="kb" id="eclose" style="padding:0 24px;background:#fff;color:#111">Done</button></div>
  <div class="wave" id="wave"><svg id="wsv"></svg></div>
@@ -551,6 +551,7 @@ body.focused.fbhide .fbar{display:none}
 <div class="pick ow" id="ow"><div class="box"><div class="sh"><div><h3>Options</h3><small>They apply to the whole show on this tablet. Changes take effect at once on every sound already analysed.</small></div><button class="kb" id="owclose" style="padding:0 22px">Close</button></div><div id="orows" style="display:grid;gap:8px"></div><div class="obar"><button class="kb" id="oreset" style="padding:0 18px">Reset to defaults</button></div></div></div>
 <div class="ftp rsp" id="rsp"></div>
 <div class="toast" id="toast"><span id="tt"></span><button id="undo">Undo</button></div>
+<script src="mp2.js"></script>
 <script src="engine.js"></script>
 <script>
 const OPT_KEY='scamplayer-opzioni',OPT0={out:-30,in:-30,win:30,tail:true,clean:true,trim:true,sth:-60,smg:.5,fade:4,al:true,lt:-16};let OPT={...OPT0};try{Object.assign(OPT,JSON.parse(localStorage.getItem(OPT_KEY)||'{}'))}catch(e){}
@@ -840,6 +841,7 @@ $('afiles').addEventListener('click',e=>{const b=e.target.closest('.fi');if(!b)r
 async function runImport(getEntries,tab){const ap=$('apath');ap.dataset.busy=1;const pid=projects[curP].id;
  try{const es=await getEntries();const r=await Engine.importEntries(es,(t,f)=>{ap.textContent='Importing '+t+' · '+Math.round(f*100)+'%'},()=>pid,!!tab);
   delete ap.dataset.busy;ap.dataset.msg=r.total?`${r.added.length} files imported`+(r.updated.length?`, ${r.updated.length} updated`:'')+(r.skipped?`, ${r.skipped} already there`:'')+(tab?' · marked «tablet only»: remember to send them to the Synology from the Projects panel':''):'No audio files found';
+  if(r.failed.length)ap.dataset.msg+=' · not imported: '+r.failed.join(', ');
   if(r.added.length){const m0=Engine.metaOf(r.added[0]);const c=ch[addK],inCh=r.added.filter(id=>Engine.metaOf(id).cat===c.name);addCat=inCh.length?c.name:m0.cat;r.added.filter(id=>Engine.metaOf(id).cat===addCat).forEach(id=>{if(!picked.includes(id))picked.push(id)})}
  }catch(err){delete ap.dataset.busy;ap.dataset.msg='Error: '+err.message}
  drawAdd()}
@@ -890,6 +892,7 @@ async function zipUpdate(file){
  const pn=r.prjs.map(id=>projects.find(P=>P.id===id)?.n).filter(Boolean);
  iwShow(`<h3>Aggiornato ${pn.map(n=>'«'+esc(n)+'»').join(', ')||'—'}</h3>
   <div class="sumg"><span><b>${r.added.length}</b>new</span><span><b>${r.updated.length}</b>changed</span><span><b>${r.skipped}</b>already there</span><span><b>${miss.length}</b>no longer in the zip</span></div>
+  ${r.failed.length?`<p><b>Not imported:</b> ${r.failed.map(esc).join(', ')}</p>`:''}
   ${made.length?`<p>Created project ${made.map(P=>'«'+esc(P.n)+'»').join(', ')}.</p>`:''}
   ${miss.length?`<p><b>These sounds are on the tablet but not in the zip.</b> If you remove them, they disappear from the scenes too.</p><div class="missl">${miss.map(m=>`<span>${esc(dn(m.cat))} › ${esc(m.name)}</span>`).join('')}</div><div class="iwbar"><button class="kb" id="zkeep">Keep them</button><button class="kb go" id="zdel">Remove these ${miss.length}</button></div>`:''}
   ${r.json.length?`<p>The zip contains a scene backup (${esc(r.json[0].path.split('/').pop())}).</p><div class="iwbar"><button class="kb go" id="zjson">Load the scenes from the backup in the zip</button></div>`:''}
@@ -927,7 +930,7 @@ async function makeZip(files){const parts=[],cen=[];let off=0;const enc=new Text
 const tabOnly=P=>Engine.meta().filter(m=>m.prj===P.id&&m.tab);
 async function sendTab(P){const l=tabOnly(P);if(!l.length){toast('No sounds added on the tablet in «'+P.n+'»');return}
  iwShow(`<h3>Preparing the zip…</h3><p>${l.length} sounds added on the tablet</p>`);
- const z=await makeZip(await Promise.all(l.map(async m=>({path:P.n+'/'+m.cat+'/'+m.id.split('/').pop(),blob:await Engine.getBlob(m.id)}))));
+ const z=await makeZip(await Promise.all(l.map(async m=>({path:P.n+'/'+m.cat+'/'+m.id.split('/').pop(),blob:await Engine.getBlob(m.id,true)}))));
  const f=new File([z],fname(P.n)+' - from tablet.zip',{type:'application/zip'});
  iwShow(`<h3>Sounds added on the tablet</h3><p>The zip holds ${l.length} sounds, already in the right folders (${[...new Set(l.map(m=>dn(m.cat)))].join(', ')}). Send it with Synology Drive and unzip it in the parent folder: the sounds land in the folders of «${esc(P.n)}». After the next zip from the Synology they will no longer be marked «tablet only».</p><div class="iwbar"><button class="kb" id="iocancel">Close</button><button class="kb go" id="tshare">Share the zip</button></div>`);
  $('tshare').onclick=async()=>{const r=await shareFile(f,f.name);if(r==='download')toast('Zip saved to Downloads')}}

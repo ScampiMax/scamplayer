@@ -24,18 +24,43 @@ const Engine = (() => {
   function loadMeta() {
     return new Promise((ok, ko) => {
       const m = new Map(), c = db.transaction('files').objectStore('files').openCursor();
-      c.onsuccess = () => { const cur = c.result; if (!cur) { META = m; return ok(m); } const v = cur.value; m.set(v.id, { id: v.id, name: v.name, cat: v.cat, size: v.size, dur: v.dur, prj: v.prj || null, tab: !!v.tab }); cur.continue(); };
+      c.onsuccess = () => { const cur = c.result; if (!cur) { META = m; return ok(m); } const v = cur.value; m.set(v.id, { id: v.id, name: v.name, cat: v.cat, size: v.size, dur: v.dur, prj: v.prj || null, tab: !!v.tab, ref: v.ref || null }); cur.continue(); };
       c.onerror = () => ko(c.error);
     });
   }
   // orig: per i file convertiti (.mus, .mpg…) restituisce il file originale, se c'è ancora (serve per rimandarlo al Synology)
-  const getBlob = (id, orig) => tx('readonly', s => s.get(id)).then(v => { if (!v) throw new Error('file not found: ' + id); return orig && v.src || v.blob; });
+  // un suono copiato da un altro progetto non duplica il file: ref punta al record che lo contiene
+  const getBlob = (id, orig) => tx('readonly', s => s.get(id)).then(v => { if (!v) throw new Error('file not found: ' + id); if (v.ref && !v.blob) return getBlob(v.ref, orig); return orig && v.src || v.blob; });
+  const rootOf = id => { const m = META.get(id); return m && m.ref || id; };
 
   const AUD = /\.(wav|mp3|m4a|aac|flac|ogg|oga|opus|aif|aiff|mus|mpg|mpeg|mp2|mpa|m2a)$/i;
+  // cartelle: nome interno -> nome della cartella sul NAS e negli zip (1.M-Beds, 2.Sounds… o solo il numero)
   const CATS = ['Sottofondi', 'Suoni', 'Loop', 'Stacchi', 'Playlist'];
+  const FOLDERS = { Sottofondi: 'M-Beds', Suoni: 'Sounds', Loop: 'Loops', Stacchi: 'Breaks', Playlist: 'P-List' };
+  const ALIAS = { Sottofondi: ['m-beds', 'mbeds', 'm beds', 'music beds', 'sottofondi'], Suoni: ['sounds', 'suoni'], Loop: ['loops', 'loop'], Stacchi: ['breaks', 'stacchi'], Playlist: ['p-list', 'plist', 'p list', 'playlist'] };
+  function folderCat(f) {
+    const t = String(f).toLowerCase().trim();
+    const num = t.match(/^[\s._-]*(\d{1,2})[\s._-]*$/); if (num) return CATS[+num[1] - 1] || null;
+    const b = t.replace(/^[\s._-]*\d{1,2}[\s._-]*/, '').trim();
+    return CATS.find(c => ALIAS[c].includes(b)) || null;
+  }
+  // la cartella di categoria più vicina al file; null se il file non è in nessuna delle cinque
   function catOf(parts) {
-    for (let i = parts.length - 2; i >= 0; i--) { const c = CATS.find(k => k.toLowerCase() === parts[i].toLowerCase()); if (c) return c; }
-    return parts.length >= 2 ? parts[parts.length - 2] : 'File';
+    for (let i = parts.length - 2; i >= 0; i--) { const c = folderCat(parts[i]); if (c) return { cat: c, ci: i }; }
+    return null;
+  }
+  const okPath = p => !/(^|\/)(__MACOSX|#recycle|@eaDir)\//.test(p) && !/(^|\/)\._/.test(p);
+  // divide le voci di uno zip (o di una scelta di file): progetti salvati, suoni nelle cartelle, suoni sciolti
+  function classify(entries) {
+    const json = [], placed = [], loose = [];
+    for (const e of entries) {
+      if (!okPath(e.path)) continue;
+      if (/\.scamplayer\.json$/i.test(e.path)) { json.push(e); continue; }
+      if (!AUD.test(e.path)) continue;
+      const parts = e.path.split('/').filter(Boolean), c = catOf(parts);
+      if (c) placed.push({ e, parts, cat: c.cat, ci: c.ci }); else loose.push({ e, parts });
+    }
+    return { json, placed, loose };
   }
   function durationOf(blob) {
     return new Promise(ok => {
@@ -45,40 +70,68 @@ const Engine = (() => {
       a.onerror = () => end(0); setTimeout(() => end(0), 8000); a.src = u;
     });
   }
-  // entries: [{path, size, blob: () => Promise<Blob>}]; onProgress(testo, frazione)
-  // prjOf(parti del percorso, indice della cartella categoria) -> id del progetto (o null per saltare)
-  // tab: file aggiunti dal tablet (da riportare poi sul Synology)
-  async function importEntries(entries, onProgress = () => {}, prjOf = () => null, tab = false) {
+  // items: [{e:{path,size,blob()}, parts, cat, ci}] (da classify, o sciolti con la cartella scelta); onProgress(testo, frazione)
+  // prjOf(item) -> id del progetto; tab: file aggiunti dal tablet
+  async function importEntries(items, onProgress = () => {}, prjOf = () => null, tab = false) {
     await ready;
-    const ok = e => !/(^|\/)(__MACOSX|#recycle|@eaDir)\//.test(e.path) && !/(^|\/)\._/.test(e.path);
-    const json = entries.filter(e => ok(e) && /scamplayer\.json$/i.test(e.path));
-    entries = entries.filter(e => ok(e) && AUD.test(e.path));
-    const tot = entries.reduce((a, e) => a + e.size, 0) || 1, added = [], updated = [], seen = [], prjs = new Set(), failed = [];
+    const tot = items.reduce((a, x) => a + x.e.size, 0) || 1, added = [], updated = [], seen = [], prjs = new Set(), failed = [], ids = {};
     let n = 0, done = 0, skip = 0;
-    for (const e of entries) {
+    for (const it of items) {
+      const e = it.e, cat = it.cat, file = it.parts[it.parts.length - 1];
       n++;
-      const parts = e.path.split('/').filter(Boolean), cat = catOf(parts), file = parts[parts.length - 1];
-      let ci = -1; for (let i = parts.length - 2; i >= 0; i--) if (parts[i].toLowerCase() === cat.toLowerCase()) { ci = i; break; }
-      const prj = prjOf(parts, ci); if (prj === false) continue;
-      let id = (prj ? prj + '/' : '') + cat + '/' + file; const lg = META.get(cat + '/' + file); if (prj && !META.has(id) && lg && lg.prj === prj) id = lg.id; seen.push(id); if (prj) prjs.add(prj);
+      const prj = prjOf(it); if (prj === false) continue;
+      let id = (prj ? prj + '/' : '') + cat + '/' + file; const lg = META.get(cat + '/' + file); if (prj && !META.has(id) && lg && lg.prj === prj) id = lg.id; seen.push(id); ids[e.path] = id; if (prj) prjs.add(prj);
       const old = META.get(id);
-      if (old && old.size === e.size) { skip++; done += e.size; if (old.tab && !tab) { const v = await tx('readonly', s => s.get(id)); v.tab = false; delete v.src; await tx('readwrite', s => s.put(v)); old.tab = false; } onProgress(`${n}/${entries.length}: ${file} (già presente)`, done / tot); continue; }
-      onProgress(`${n}/${entries.length}: ${file}`, done / tot);
+      if (old && old.size === e.size) { skip++; done += e.size; if (old.tab && !tab) { const v = await tx('readonly', s => s.get(id)); v.tab = false; delete v.src; await tx('readwrite', s => s.put(v)); old.tab = false; } onProgress(`${n}/${items.length}: ${file} (già presente)`, done / tot); continue; }
+      onProgress(`${n}/${items.length}: ${file}`, done / tot);
       let blob = await e.blob(), src = null;
       if (MP2.EXT.test(file)) {      // audio MPEG (MP2) che il browser non legge: convertito qui in WAV, senza rete
-        try { src = blob; blob = await MP2.toWav(src, f => onProgress(`${n}/${entries.length}: ${file} (conversione ${Math.round(f * 100)}%)`, (done + f * e.size) / tot)); }
+        try { src = blob; blob = await MP2.toWav(src, f => onProgress(`${n}/${items.length}: ${file} (conversione ${Math.round(f * 100)}%)`, (done + f * e.size) / tot)); }
         catch (err) { failed.push(file + ': ' + err.message); done += e.size; continue; }
-        if (!tab) src = null;        // l'originale serve solo per i file aggiunti dal tablet, da rimandare al Synology
       }
+      if (old) await detach([id]);
       const dur = await durationOf(blob), name = file.replace(/\.[^.]+$/, '');
       await tx('readwrite', s => s.put(Object.assign({ id, name, cat, size: e.size, dur, blob, prj, tab }, src ? { src } : {})));
-      META.set(id, { id, name, cat, size: e.size, dur, prj, tab }); bufs.delete(id); urls.delete(id); WAVES.forEach((v, k) => { if (k.startsWith(id + '|')) WAVES.delete(k); });
-      (old ? updated : added).push(id); done += e.size; onProgress(`${n}/${entries.length}: ${file}`, done / tot);
+      META.set(id, { id, name, cat, size: e.size, dur, prj, tab, ref: null }); bufs.delete(id); urls.delete(id); WAVES.forEach((v, k) => { if (k.startsWith(id + '|')) WAVES.delete(k); });
+      (old ? updated : added).push(id); done += e.size; onProgress(`${n}/${items.length}: ${file}`, done / tot);
     }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-    return { added, updated, skipped: skip, total: entries.length, seen, prjs: [...prjs], json, failed };
+    return { added, updated, skipped: skip, total: items.length, seen, prjs: [...prjs], failed, ids };
   }
-  async function remove(ids) { await ready; for (const id of ids) { await tx('readwrite', s => s.delete(id)); META.delete(id); bufs.delete(id); urls.delete(id); } }
+  // prima di cancellare o sovrascrivere un record, le copie che puntano a lui prendono il file
+  async function detach(ids) {
+    const gone = new Set(ids);
+    for (const id of ids) {
+      const refs = [...META.values()].filter(m => m.ref === id && !gone.has(m.id)); if (!refs.length) continue;
+      const v = await tx('readonly', s => s.get(id)); if (!v) continue;
+      const h = refs[0], hv = await tx('readonly', s => s.get(h.id));
+      hv.blob = v.blob; if (v.src) hv.src = v.src; delete hv.ref; await tx('readwrite', s => s.put(hv)); h.ref = null;
+      for (const r of refs.slice(1)) { const rv = await tx('readonly', s => s.get(r.id)); rv.ref = h.id; await tx('readwrite', s => s.put(rv)); r.ref = h.id; }
+    }
+  }
+  // il file da mettere in uno zip: l'originale (.mus…) se c'è, altrimenti il WAV convertito con il nome giusto
+  async function exportBlob(id) {
+    const v = await tx('readonly', s => s.get(rootOf(id))); if (!v) throw new Error('file not found: ' + id);
+    const name = id.split('/').pop();
+    if (v.src) return { blob: v.src, name };
+    return { blob: v.blob, name: MP2.EXT.test(name) ? name.replace(/\.[^.]+$/, '') + '.wav' : name };
+  }
+  // copia suoni in un altro progetto (stessa cartella); restituisce {vecchio id: nuovo id}
+  async function copyTo(ids, prj) {
+    await ready; const map = {};
+    for (const id of ids) {
+      const m = META.get(id); if (!m) continue;
+      if (m.prj === prj) { map[id] = id; continue; }
+      let nid = prj + '/' + m.cat + '/' + id.split('/').pop();
+      const ex = META.get(nid);
+      if (ex && (rootOf(nid) === rootOf(id) || ex.size === m.size)) { map[id] = nid; continue; }
+      if (ex) { let k = 2; const b = id.split('/').pop(), d = b.lastIndexOf('.'); do nid = prj + '/' + m.cat + '/' + (d > 0 ? b.slice(0, d) + ' (' + k + ')' + b.slice(d) : b + ' (' + k + ')'); while (META.has(nid) && k++); }
+      const r = { id: nid, name: m.name, cat: m.cat, size: m.size, dur: m.dur, prj, tab: false, ref: rootOf(id) };
+      await tx('readwrite', s => s.put(r)); META.set(nid, r); map[id] = nid;
+    }
+    return map;
+  }
+  async function remove(ids) { await ready; await detach(ids); for (const id of ids) { await tx('readwrite', s => s.delete(id)); META.delete(id); bufs.delete(id); urls.delete(id); } }
   async function setPrj(ids, prj) { await ready; for (const id of ids) { const v = await tx('readonly', s => s.get(id)); if (!v) continue; v.prj = prj; await tx('readwrite', s => s.put(v)); META.get(id).prj = prj; } }
   const fromFiles = list => [...list].map(f => ({ path: f.webkitRelativePath || f.name, size: f.size, blob: async () => f }));
 
@@ -392,7 +445,7 @@ const Engine = (() => {
   const pack = a => a.map(v => String.fromCharCode(48 - v)).join(''), unpack = s => [...s].map(c => 48 - c.charCodeAt(0));
   async function analyze(id) {
     await ready; const m = META.get(id); if (!m) return null;
-    const key = 'v2|' + id + '|' + m.size;
+    const key = 'v2|' + rootOf(id) + '|' + m.size;
     if (ANC[key]) { const r = ANC[key]; return r.fail ? null : { dur: r.dur, h: unpack(r.h), t: unpack(r.t), t0: r.t0, blk: BLK }; }
     const blob = await getBlob(id), dur = m.dur; let h, t, t0;
     try {
@@ -440,7 +493,7 @@ const Engine = (() => {
   }
   async function loudness(id) {
     await ready; const m = META.get(id); if (!m) return null;
-    const key = 'lu1|' + id + '|' + m.size; if (ANC[key]) return ANC[key].fail ? null : ANC[key];
+    const key = 'lu1|' + rootOf(id) + '|' + m.size; if (ANC[key]) return ANC[key].fail ? null : ANC[key];
     let r = null;
     try {
       const blob = await getBlob(id);
@@ -507,5 +560,5 @@ const Engine = (() => {
   const previewGain = g => pv && pv.gain(g);
   const previewOn = () => !!pv;
 
-  return { LOOP_MAX: REG_MAX - 30, SHORT_MAX, remove, setPrj, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, loudness, setDuck, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
+  return { LOOP_MAX: REG_MAX - 30, SHORT_MAX, remove, setPrj, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, loudness, setDuck, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, classify, folderCat, AUD, FOLDERS, copyTo, exportBlob, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
 })();

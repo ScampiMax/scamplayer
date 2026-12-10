@@ -545,7 +545,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.1</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.2</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -1284,6 +1284,8 @@ const PK='scamplayer-progetti',BZ='scamplayer-bozza';
 const noPl=d=>keepPl?d.filter(c=>!c.playlist):d;
 const AN_F=new Set(['mix','ain','aend','an','bank','bp','sq','ag','agl','k']),jsD=d=>JSON.stringify(d,(k,v)=>AN_F.has(k)?undefined:v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v);
 let projects=[{id:uid(),n:'New project 1',t:'',d:base}];
+// v0.10.1: una volta sola, i pad Autoduck rimasti al vecchio default −12 dB passano a −18 (valori scelti a mano restano)
+const DK18='scamplayer-dk18',dk18=!localStorage.getItem(DK18),to18=d=>{if(dk18&&Array.isArray(d))d.forEach(c=>(c.pads||[]).forEach(p=>{if(p.dk&&p.dkd===-12)p.dkd=-18}));return d};
 let hist=[],hp=-1,curP=0,ask=null,keepPl=true,stArm=-1,stArmT=0,bzLast='';
 try{const sv=JSON.parse(localStorage.getItem(PK)||'null');if(sv&&sv.projects&&sv.projects.length){if(sv.keepPl!=null)keepPl=sv.keepPl;
  if(sv.v===2){projects=sv.projects;curP=sv.curP|0}
@@ -1292,12 +1294,12 @@ try{const sv=JSON.parse(localStorage.getItem(PK)||'null');if(sv&&sv.projects&&sv
    const Q={id:si===0?P.id:uid(),n:many?P.n+' – '+S.n:P.n,t:S.t,d:S.d};if(si>0)Q.from=P.id;out.push(Q)})});
   try{const bz=JSON.parse(localStorage.getItem(BZ)||'null');if(bz&&bz.s!=null){if(bz.p===sv.projects[sv.curP]?.id&&bz.s===sv.curS)localStorage.setItem(BZ,JSON.stringify({p:out[cur].id,d:bz.d}));else localStorage.removeItem(BZ)}}catch(e){}
   projects=out;curP=cur;localStorage.setItem(PK+'-scene',JSON.stringify(sv))}
- projects.forEach(P=>{P.d.forEach(c=>{if(c.kind==='list'&&c.name==='Sottofondi'&&c.pofMode==null){c.pofMode=true;c.pof=true;delete c.excl}});if(!P.d.some(c=>c.playlist))P.d.push(JSON.parse(JSON.stringify(base.find(c=>c.playlist))))});
+ projects.forEach(P=>{to18(P.d);P.d.forEach(c=>{if(c.kind==='list'&&c.name==='Sottofondi'&&c.pofMode==null){c.pofMode=true;c.pof=true;delete c.excl}});if(!P.d.some(c=>c.playlist))P.d.push(JSON.parse(JSON.stringify(base.find(c=>c.playlist))))});
  curP=Math.max(0,Math.min(curP,projects.length-1));load(projects[curP].d,true)}}catch(e){console.warn(e)}
 // bozza: le modifiche non ancora salvate sopravvivono a un aggiornamento dell'app o a una chiusura
-try{const bz=JSON.parse(localStorage.getItem(BZ)||'null');if(bz&&bz.p===projects[curP].id&&Array.isArray(bz.d)){if(!bz.d.some(c=>c.playlist))bz.d.push(JSON.parse(JSON.stringify(base.find(c=>c.playlist))));load(bz.d,true)}}catch(e){}
+try{const bz=JSON.parse(localStorage.getItem(BZ)||'null');if(bz&&bz.p===projects[curP].id&&Array.isArray(bz.d)){if(dk18){to18(bz.d);localStorage.setItem(BZ,JSON.stringify(bz))}if(!bz.d.some(c=>c.playlist))bz.d.push(JSON.parse(JSON.stringify(base.find(c=>c.playlist))));load(bz.d,true)}}catch(e){}
 function persist(){try{localStorage.setItem(PK,JSON.stringify({v:2,projects,curP,keepPl}))}catch(e){}}
-persist();
+persist();try{localStorage.setItem(DK18,'1')}catch(e){}
 const isDirty=()=>jsD(noPl(snap()))!==jsD(noPl(projects[curP].d));
 
 /* annulla / ripeti: la cronologia del progetto aperto */

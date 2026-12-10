@@ -546,7 +546,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.9</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.10</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -1278,8 +1278,8 @@ $('wbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
 $('efl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!eq)return;
  if(b.dataset.k){eq[b.dataset.k]=+(eq[b.dataset.k]||0)+ +b.dataset.s;efoc=b.dataset.k==='out'||b.dataset.k==='fo'?eq.out:b.dataset.k==='lin'?eq.lin:b.dataset.k==='lout'?eq.lout:eq.in}
  if(b.dataset.loop){eq.loop=b.dataset.loop==='1';if(eq.loop&&!eq.xf)eq.xf=2}
- if(b.dataset.sp){eq.sp=b.dataset.sp==='1';if(!eq.sp){eq.ag=0;eq.agl=false;delete eq.ain;delete eq.aend}else{eq.an=0;analyzePl().then(()=>{if(eq)drawEd()})}render();drawEd();return}
- if(b.dataset.dk){eq.dk=b.dataset.dk==='1';if(eq.dk){if(eq.sp==null){eq.sp=true;eq.an=0;analyzePl()}eq.dkd??=-18;eq.dkr??=2;eq.dka??=1;eq.dkw??=.5;dkPlace(ec,eq)}render()}
+ if(b.dataset.sp){eq.sp=b.dataset.sp==='1';if(!eq.sp){eq.ag=0;eq.agl=false;delete eq.ain;delete eq.aend}else spNow(eq);render();drawEd();return}
+ if(b.dataset.dk){eq.dk=b.dataset.dk==='1';if(eq.dk){if(eq.sp==null){eq.sp=true;spNow(eq)}eq.dkd??=-18;eq.dkr??=2;eq.dka??=1;eq.dkw??=.5;dkPlace(ec,eq)}render()}
  if(b.dataset.k==='dkd')eq.dkd=Math.max(-40,Math.min(-1,eq.dkd));if(b.dataset.k==='dka'){eq.dka=Math.round(Math.max(.1,Math.min(5,eq.dka))*10)/10;eq.dkw=Math.round(eq.dka/2*10)/10}if(b.dataset.k==='dkw')eq.dkw=Math.round(Math.max(0,Math.min(5,eq.dkw))*10)/10;if(b.dataset.k==='dkr')eq.dkr=Math.round(Math.max(.5,Math.min(10,eq.dkr))*10)/10;
  if(b.dataset.end){if(b.dataset.end==='force')eq.end='force';else delete eq.end;render()}
  clampQ(eq);if(b.dataset.k==='in'||b.dataset.k==='out')mixOf(eq);drawEd()});
@@ -1494,6 +1494,9 @@ function mixOf(q){const r=AR[q.fid];if(!r)return;const b=r.blk,t=r.t,lo=Math.max
  let sl=-1;for(let i=0;i<t.length;i++){const x=r.t0+i*b;if(x>=q.out)break;if(x+b>q.in&&t[i]>=OPT.sth)sl=i}
  let sq=sl<0?0:Math.max(0,Math.round((q.out-(r.t0+(sl+1)*b+OPT.smg))*100)/100);
  if(q.out-sq-si<1)sq=0;q.sq=sq>=.1?sq:0}
+// Speech appena attivato: analizza subito questo suono, senza aspettare la coda di analisi degli altri (che può durare minuti)
+async function spNow(q){if(!q||!q.fid)return;try{const r=AR[q.fid]||await Engine.analyze(q.fid);if(!r||!q.sp)return;AR[q.fid]=r;q.an=2;mixOf(q);agOf(q);if(!dragging)render();if(eq===q)drawEd();
+ await spFine(q);if(LU[q.fid]===undefined){LU[q.fid]=await Engine.loudness(q.fid);agOf(q)}if(!dragging)render();if(eq===q)drawEd()}catch(e){console.warn('speech',e)}}
 async function analyzePl(){if(anBusy)return;anBusy=true;let n=0;
  try{for(const c of ch)for(const q of (c.cues||c.pads.filter(p=>p.sp))){if(!q.fid)continue;if(q.an===2&&AR[q.fid]){if(LU[q.fid]===undefined){LU[q.fid]=await Engine.loudness(q.fid);agOf(q);if(!dragging)render()}else if(q.ag==null)agOf(q);if(q.sp)await spFine(q);continue}
   if(c.playlist&&q.an===1)q.in=0;const neu=q.an!==2;

@@ -303,7 +303,8 @@ const MP2 = (() => {
 
   // b: Uint8Array del file -> { sr, ch, frames, parts: [ArrayBuffer...] (header WAV + dati) } o { mp3: offset } se è Layer III
   // onProgress(frazione) viene chiamata ogni tanto; yieldFn (async) per lasciare respirare l'interfaccia
-  async function decode(b, onProgress = () => {}, yieldFn = null) {
+  // sink(Int16Array interleaved, sr, ch): se c'è, l'audio esce a pezzi (per convertirlo in Opus senza tenerlo tutto in memoria)
+  async function decode(b, onProgress = () => {}, yieldFn = null, sink = null) {
     if (b.length > 4 && b[0] === 0 && b[1] === 0 && b[2] === 1 && b[3] === 0xba) b = demuxPS(b);
     let p = findSync(b, 0);
     if (p < 0) throw new Error('no MPEG audio found');
@@ -312,7 +313,7 @@ const MP2 = (() => {
     if (h0.layer === 1) throw new Error('MPEG Layer I is not supported');
     const ch = h0.mode === 3 ? 1 : 2, sr = h0.sr, dec = new Decoder(), L = new Float32Array(1152), R = new Float32Array(1152);
     const CH = 256, parts = []; let buf = new Int16Array(1152 * ch * CH), bi = 0, frames = 0, n = 0, bad = 0;
-    const flush = () => { if (bi) { parts.push(buf.slice(0, bi).buffer); bi = 0; } };
+    const flush = async () => { if (bi) { if (sink) await sink(buf.slice(0, bi), sr, ch); else parts.push(buf.slice(0, bi).buffer); bi = 0; } };
     while (p + 4 <= b.length) {
       const h = header(b, p);
       if (!h || h.layer !== 2 || h.sr !== sr || h.lsf !== h0.lsf || p + h.size > b.length) {
@@ -328,11 +329,11 @@ const MP2 = (() => {
         else { let r = Rx[i] * 32768; r = r > 32767 ? 32767 : r < -32768 ? -32768 : r; buf[bi++] = Math.round(l); buf[bi++] = Math.round(r); }
       }
       frames++; p += h.size;
-      if (++n === CH) { flush(); n = 0; onProgress(p / b.length); if (yieldFn) await yieldFn(); }
+      if (++n === CH) { await flush(); n = 0; onProgress(p / b.length); if (yieldFn) await yieldFn(); }
     }
-    flush();
+    await flush();
     const bytes = frames * 1152 * ch * 2;
-    parts.unshift(wavHeader(sr, ch, bytes));
+    if (!sink) parts.unshift(wavHeader(sr, ch, bytes));
     return { sr, ch, frames, bad, parts };
   }
 

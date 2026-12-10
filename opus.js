@@ -49,47 +49,77 @@ const OPUS = (() => {
     return fs * n;
   }
 
-  /* ---------------- codifica: MP2 -> Ogg Opus ---------------- */
-  // blob: file .mus/.mpg…; kbps: bitrate stereo. Restituisce un Blob Ogg Opus (o MP3 se dentro c'è Layer III)
-  async function fromMP2(blob, kbps = 192, onProgress = () => {}) {
-    const b = new Uint8Array(await blob.arrayBuffer());
-    let enc = null, err = null, head = null, ch = 0, sr = 0, inFrames = 0, ts = 0;
+  /* ---------------- codifica -> Ogg Opus ---------------- */
+  // push(dati interleaved, formato 's16'|'f32', sr, ch) a pezzi, poi finish(): Blob Ogg Opus
+  function encoder(kbps) {
+    let enc = null, err = null, head = null, ch = 0, sr = 0, frames = 0, ts = 0;
     const pkts = [];
     const start = (r, c) => {
       sr = r; ch = c;
       enc = new AudioEncoder({ output: (k, m) => { const d = new Uint8Array(k.byteLength); k.copyTo(d); pkts.push(d); if (m && m.decoderConfig && m.decoderConfig.description && !head) head = new Uint8Array(m.decoderConfig.description.buffer || m.decoderConfig.description); }, error: e => { err = e; } });
       enc.configure({ codec: 'opus', sampleRate: sr, numberOfChannels: ch, bitrate: Math.round(kbps * 1000 * (ch === 1 ? 0.5 : 1)), opus: { complexity: 10, frameDuration: 20000 } });
     };
-    const push = async (pcm, r, c) => {
+    const feed = async (pcm, fmt, r, c) => {
       if (!enc) start(r, c);
       if (err) throw err;
       const n = pcm.length / c;
-      enc.encode(new AudioData({ format: 's16', sampleRate: r, numberOfFrames: n, numberOfChannels: c, timestamp: Math.round(ts), data: pcm }));
-      ts += n * 1e6 / r; inFrames += n;
+      enc.encode(new AudioData({ format: fmt, sampleRate: r, numberOfFrames: n, numberOfChannels: c, timestamp: Math.round(ts), data: pcm }));
+      ts += n * 1e6 / r;
       while (enc.encodeQueueSize > 4) await new Promise(ok => setTimeout(ok, 0));
+      return n;
     };
-    const r = await MP2.decode(b, f => onProgress(f * 0.98), () => new Promise(ok => setTimeout(ok, 0)), push);
+    return {
+      push: async (pcm, fmt, r, c) => { frames += await feed(pcm, fmt, r, c); },
+      started: () => !!enc,
+      async finish() {
+        if (!enc) throw new Error('no audio');
+        // un po' di silenzio in fondo: l'encoder è in ritardo di pre-skip campioni, senza questo l'ultimo pezzetto andrebbe perso
+        await feed(new Float32Array(Math.ceil(sr * 0.04) * ch), 'f32', sr, ch);
+        await enc.flush(); enc.close(); if (err) throw err;
+        let pre = 312;
+        if (head && head.length >= 12 && head[0] === 79 && head[4] === 72) pre = head[10] | head[11] << 8;
+        const total = Math.round(frames * SR / sr) + pre;      // posizione finale (granule) = campioni veri + pre-skip
+        const serial = (Math.random() * 4294967295) >>> 0, out = [];
+        let seq = 0, g = 0, cur = [], segs = 0;
+        out.push(page([opusHead(ch, pre, sr)], 0, 2, serial, seq++));
+        out.push(page([opusTags()], 0, 0, serial, seq++));
+        for (let i = 0; i < pkts.length; i++) {
+          const p = pkts[i], ns = Math.floor(p.length / 255) + 1;
+          if (cur.length && (segs + ns > 255 || cur.length >= 50)) { out.push(page(cur, Math.min(g, total), 0, serial, seq++)); cur = []; segs = 0; }
+          if (g >= total) break;
+          cur.push(p); segs += ns; g += packetSamples(p);
+        }
+        out.push(page(cur, total, 4, serial, seq++));
+        return new Blob(out, { type: TYPE });
+      }
+    };
+  }
+  // blob: file .mus/.mpg…; kbps: bitrate stereo. Restituisce un Blob Ogg Opus (o MP3 se dentro c'è Layer III)
+  async function fromMP2(blob, kbps = 192, onProgress = () => {}) {
+    const b = new Uint8Array(await blob.arrayBuffer()), E = encoder(kbps);
+    const r = await MP2.decode(b, f => onProgress(f * 0.98), () => new Promise(ok => setTimeout(ok, 0)), (pcm, sr, ch) => E.push(pcm, 's16', sr, ch));
     if (r.mp3 !== undefined) return new Blob([r.bytes.subarray(r.mp3)], { type: 'audio/mpeg' });
-    if (!r.frames || !enc) throw new Error('no MPEG audio found');
-    // un po' di silenzio in fondo: l'encoder è in ritardo di pre-skip campioni, senza questo l'ultimo pezzetto andrebbe perso
-    await push(new Int16Array(Math.ceil(sr * 0.04) * ch), sr, ch);
-    await enc.flush(); enc.close(); if (err) throw err;
-    let pre = 312;
-    if (head && head.length >= 12 && head[0] === 79 && head[4] === 72) pre = head[10] | head[11] << 8;
-    const total = Math.round(r.frames * 1152 * SR / sr) + pre;      // posizione finale (granule) = campioni veri + pre-skip
-    const serial = (Math.random() * 4294967295) >>> 0, out = [];
-    let seq = 0, g = 0, cur = [], segs = 0;
-    out.push(page([opusHead(ch, pre, sr)], 0, 2, serial, seq++));
-    out.push(page([opusTags()], 0, 0, serial, seq++));
-    for (let i = 0; i < pkts.length; i++) {
-      const p = pkts[i], ns = Math.floor(p.length / 255) + 1;
-      if (cur.length && (segs + ns > 255 || cur.length >= 50)) { out.push(page(cur, Math.min(g, total), 0, serial, seq++)); cur = []; segs = 0; }
-      if (g >= total) break;
-      cur.push(p); segs += ns; g += packetSamples(p);
+    if (!r.frames || !E.started()) throw new Error('no MPEG audio found');
+    const out = await E.finish(); onProgress(1); return out;
+  }
+  // blob WAV; w: {f (1 PCM, 3 float), ch, sr, bits, off, size} come lo legge il motore. Solo mono e stereo
+  async function fromWav(blob, w, kbps = 192, onProgress = () => {}) {
+    if (w.ch > 2 || !(await AudioEncoder.isConfigSupported({ codec: 'opus', sampleRate: w.sr, numberOfChannels: w.ch, bitrate: kbps * 1000 })).supported) throw new Error('this WAV can\'t be converted to Opus');
+    const E = encoder(kbps), bs = w.bits / 8, fb = bs * w.ch, tot = Math.floor(w.size / fb), step = w.sr * 2;
+    for (let f0 = 0; f0 < tot; f0 += step) {
+      const nf = Math.min(step, tot - f0), dv = new DataView(await blob.slice(w.off + f0 * fb, w.off + (f0 + nf) * fb).arrayBuffer()), n = nf * w.ch;
+      let pcm;
+      if (w.f === 1 && bs === 2) { pcm = new Int16Array(n); for (let i = 0; i < n; i++) pcm[i] = dv.getInt16(i * 2, true); await E.push(pcm, 's16', w.sr, w.ch); }
+      else {
+        pcm = new Float32Array(n);
+        for (let i = 0; i < n; i++) { const o = i * bs;
+          pcm[i] = w.f === 3 ? (bs === 8 ? dv.getFloat64(o, true) : dv.getFloat32(o, true)) : bs === 3 ? (dv.getUint8(o) | dv.getUint8(o + 1) << 8 | dv.getInt8(o + 2) << 16) / 8388608
+            : bs === 4 ? dv.getInt32(o, true) / 2147483648 : (dv.getUint8(o) - 128) / 128; }
+        await E.push(pcm, 'f32', w.sr, w.ch);
+      }
+      onProgress((f0 + nf) / tot * 0.98);
     }
-    out.push(page(cur, total, 4, serial, seq++));
-    onProgress(1);
-    return new Blob(out, { type: TYPE });
+    const out = await E.finish(); onProgress(1); return out;
   }
 
   /* ---------------- lettura: indice dei pacchetti ---------------- */
@@ -190,6 +220,6 @@ const OPUS = (() => {
     return { ch: chs, t0: Math.floor(t0 * SR) / SR, sr: SR };
   }
 
-  return { TYPE, SR, supported, fromMP2, isOpus, index, decode, range, packetSamples };
+  return { TYPE, SR, supported, fromMP2, fromWav, isOpus, index, decode, range, packetSamples };
 })();
 if (typeof module !== 'undefined') module.exports = OPUS;

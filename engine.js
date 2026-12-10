@@ -89,6 +89,9 @@ const Engine = (() => {
         const pf = f => onProgress(`${n}/${items.length}: ${file} (converting to ${opus ? 'Opus' : 'WAV'} ${Math.round(f * 100)}%)`, (done + f * e.size) / tot);
         try { src = blob; blob = opus ? await OPUS.fromMP2(src, opus, pf) : await MP2.toWav(src, pf); }
         catch (err) { failed.push(file + ': ' + err.message); done += e.size; continue; }
+      } else if (opus && /\.wav$/i.test(file)) {   // WAV in Opus, se scelto: niente copia dell'originale, lo scopo è risparmiare spazio
+        const w = await wavInfo(blob);
+        if (w && w.ch <= 2) try { blob = await OPUS.fromWav(blob, w, opus, f => onProgress(`${n}/${items.length}: ${file} (converting to Opus ${Math.round(f * 100)}%)`, (done + f * e.size) / tot)); } catch (err) { console.warn('opus', file, err); }
       }
       if (old) await detach([id]);
       let oi = null; try { if (await OPUS.isOpus(blob)) oi = await OPUS.index(blob); } catch (x) {}
@@ -116,9 +119,35 @@ const Engine = (() => {
     const v = await tx('readonly', s => s.get(rootOf(id))); if (!v) throw new Error('file not found: ' + id);
     const name = id.split('/').pop();
     if (v.src) return { blob: v.src, name };
-    if (!MP2.EXT.test(name)) return { blob: v.blob, name };
-    const t = v.blob.type || '', ext = /ogg|opus/.test(t) ? '.opus' : /mpeg/.test(t) ? '.mp3' : '.wav';
-    return { blob: v.blob, name: name.replace(/\.[^.]+$/, '') + ext };
+    const t = v.blob.type || '', op = /opus/.test(t);
+    if (!MP2.EXT.test(name) && !(op && !/\.(opus|ogg|oga)$/i.test(name))) return { blob: v.blob, name };
+    return { blob: v.blob, name: name.replace(/\.[^.]+$/, '') + (op ? '.opus' : /mpeg/.test(t) ? '.mp3' : '.wav') };
+  }
+  // i suoni (tra ids) che sul tablet sono WAV: [{id, size}], una volta sola per file anche se copiato in più progetti
+  async function wavList(ids) {
+    await ready; const out = [], seen = new Set();
+    for (const id of ids) { const r = rootOf(id); if (seen.has(r)) continue; seen.add(r);
+      try { const w = await wavInfo(await getBlob(r)); if (w && w.ch <= 2) out.push({ id: r, size: w.size + w.off, dur: (META.get(r) || {}).dur || 0 }); } catch (e) {} }
+    return out;
+  }
+  // converte in Opus suoni già sul tablet (WAV); restituisce {done, failed, before, after} in byte
+  async function toOpus(ids, kbps, onProgress = () => {}) {
+    await ready; const list = await wavList(ids), tot = list.reduce((a, x) => a + x.size, 0) || 1, failed = []; let acc = 0, before = 0, after = 0, n = 0;
+    for (const x of list) {
+      const name = x.id.split('/').pop(); n++;
+      try {
+        const v = await tx('readonly', s => s.get(x.id)), w = await wavInfo(v.blob);
+        const ob = await OPUS.fromWav(v.blob, w, kbps, f => onProgress(`${n}/${list.length}: ${name}`, (acc + f * x.size) / tot));
+        const v2 = await tx('readonly', s => s.get(x.id)); if (!v2 || v2.blob.size !== v.blob.size) throw new Error('changed meanwhile');
+        v2.blob = ob; await tx('readwrite', s => s.put(v2));
+        before += v.blob.size; after += ob.size;
+        for (const m of META.values()) if (m.id === x.id || m.ref === x.id) { bufs.delete(m.id); urls.delete(m.id); oidx.delete(m.id); }
+        regs.forEach((_, k) => { if (k.startsWith(x.id + '|')) regs.delete(k); });
+      } catch (e) { failed.push(name + ': ' + e.message); }
+      acc += x.size;
+    }
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    return { done: list.length - failed.length, failed, before, after };
   }
   // copia suoni in un altro progetto (stessa cartella); restituisce {vecchio id: nuovo id}
   async function copyTo(ids, prj) {
@@ -596,5 +625,5 @@ const Engine = (() => {
   const previewGain = g => pv && pv.gain(g);
   const previewOn = () => !!pv;
 
-  return { LOOP_MAX: REG_MAX - 30, SHORT_MAX, warm, remove, setPrj, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, loudness, setDuck, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, classify, folderCat, AUD, FOLDERS, copyTo, exportBlob, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
+  return { LOOP_MAX: REG_MAX - 30, SHORT_MAX, warm, wavList, toOpus, remove, setPrj, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, loudness, setDuck, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, classify, folderCat, AUD, FOLDERS, copyTo, exportBlob, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
 })();

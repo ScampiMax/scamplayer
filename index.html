@@ -525,7 +525,7 @@ body.focused.fbhide .fbar{display:none}
 .iw p small{font-size:9.4px}
 .ihint{align-self:center;font-size:10.1px;color:var(--dim)}
 .aw .src.prj{margin-bottom:0}.aw .src.prj button{min-height:40px;font-size:11px}
-#ioc .ie{grid-template-columns:repeat(3,minmax(0,1fr))}
+#ioc .ie{grid-template-columns:repeat(4,minmax(0,1fr))}
 .sw .sl{max-height:44vh}
 .sr.new{border-style:dashed;color:var(--dim);font-weight:600;display:block;text-align:center;min-height:52px}
 .sr .act[aria-pressed=true]{background:#e8c547;color:#111}
@@ -930,13 +930,24 @@ async function placePrj(B){const ex=projects.find(P=>(B.id&&P.id===B.id)||normN(
   if(!v)return null;if(v==='rep'){ex.d=B.d;ex.t=stamp();return ex}}
  P={id:ex||!B.id||projects.some(P=>P.id===B.id)?uid():B.id,n:freeName(B.n||'Imported project'),t:stamp(),d:B.d};projects.push(P);return P}
 
-// file .mus/.mpg da convertire: in WAV (pieno, pesante) o in Opus (circa 8 volte più leggero). Ricorda l'ultima scelta
+// file .mus/.mpg (da convertire comunque) e .wav: tenerli in WAV (pieno, pesante) o in Opus (circa 8 volte più leggero). Ricorda l'ultima scelta
 const CONV_KEY='scamplayer-conversione';
-async function askConv(items){const fresh=items.filter(it=>{const f=it.parts[it.parts.length-1];return /\.(mus|mpg|mpeg|mp2|mpa|m2a)$/i.test(f)&&!Engine.meta().some(m=>m.size===it.e.size&&m.id.endsWith('/'+f))});
+async function askConv(items){const fresh=items.filter(it=>{const f=it.parts[it.parts.length-1];return /\.(mus|mpg|mpeg|mp2|mpa|m2a|wav)$/i.test(f)&&!Engine.meta().some(m=>m.size===it.e.size&&m.id.endsWith('/'+f))});
  if(!fresh.length||!(await OPUS.supported()))return 0;iwBusy=false;let last='0';try{last=localStorage.getItem(CONV_KEY)||'0'}catch(e){}
- const n=fresh.length,v=await askChoice(`Convert ${n} MPEG file${n>1?'s':''}`,`.mus and .mpg files can't be played as they are, so they are converted now, on this device. WAV keeps every bit but takes a lot of space; Opus sounds the same and takes about 8 times less.<br><small>${fresh.slice(0,4).map(x=>esc(x.parts[x.parts.length-1])).join(' · ')}${n>4?' …':''}</small>`,
+ const n=fresh.length,mp=fresh.filter(x=>!/\.wav$/i.test(x.parts[x.parts.length-1])).length,v=await askChoice(`Keep ${n} sound${n>1?'s':''} as WAV or Opus?`,`WAV keeps every bit but takes a lot of space; Opus sounds the same and takes about 8 times less.${mp?` The ${mp} .mus/.mpg file${mp>1?'s are':' is'} converted in any case, because the browser can't play ${mp>1?'them':'it'} as ${mp>1?'they are':'it is'}.`:''}<br><small>${fresh.slice(0,4).map(x=>esc(x.parts[x.parts.length-1])).join(' · ')}${n>4?' …':''}</small>`,
   [{v:'0',l:'WAV',d:'about 11 MB a minute',go:last==='0'},{v:'192',l:'Opus 192 kbit/s',d:'about 1.4 MB a minute',go:last==='192'},{v:'256',l:'Opus 256 kbit/s',d:'about 1.9 MB a minute',go:last==='256'}]);
  if(v==null)return null;try{localStorage.setItem(CONV_KEY,v)}catch(e){}return +v}
+
+// suoni WAV già sul tablet: convertiti in Opus per liberare spazio (l'originale sul Synology non cambia)
+async function shrinkPrj(P){if(!(await OPUS.supported())){iwShow(`<h3>Opus is not available in this browser</h3><p>Use an up-to-date Chrome or Edge.</p><div class="chs"><button class="kb" data-v="">Close</button></div>`);return}
+ const used=new Set();P.d.forEach(c=>(c.cues||c.pads||[]).forEach(q=>q.fid&&used.add(q.fid)));
+ const list=await Engine.wavList([...new Set([...libOf(P.id).map(m=>m.id),...used])]);
+ if(!list.length){iwShow(`<h3>No WAV sounds in «${esc(P.n)}»</h3><p>Everything is already in a compressed format.</p><div class="chs"><button class="kb" data-v="">Close</button></div>`);return}
+ const mb=x=>x>=1e9?(x/1e9).toFixed(1)+' GB':Math.max(1,Math.round(x/1048576))+' MB',sz=list.reduce((a,x)=>a+x.size,0),min=list.reduce((a,x)=>a+x.dur,0)/60,n=list.length;
+ const v=await askChoice(`Make ${n} WAV sound${n>1?'s':''} smaller?`,`In «${esc(P.n)}» ${n>1?'they take':'it takes'} ${mb(sz)} on this device. Converted to Opus ${n>1?'they sound':'it sounds'} the same and ${n>1?'take':'takes'} a lot less; the files on the Synology don't change. Sounds that are playing keep playing.`,
+  [{v:'192',l:'Opus 192 kbit/s',d:'about '+mb(min*1.44e6),go:1},{v:'256',l:'Opus 256 kbit/s',d:'about '+mb(min*1.92e6)}]);
+ if(!v)return;progShow(`Converting ${n} sound${n>1?'s':''} to Opus`);const r=await Engine.toOpus(list.map(x=>x.id),+v,progFn);iwBusy=false;
+ iwShow(`<h3>${r.done} sound${r.done===1?'':'s'} converted</h3><p>${mb(r.before)} → ${mb(r.after)}${r.failed.length?`</p><p><b>Not converted:</b> ${r.failed.map(esc).join(', ')}`:''}</p><div class="chs"><button class="kb" data-v="">Close</button></div>`)}
 
 async function importZip(file){
  let es;try{es=await Engine.zipEntries(file)}catch(e){iwBusy=false;iwShow(`<h3>Couldn't read the zip</h3><p>${esc(e.message)}</p><div class="chs"><button class="kb" data-v="">Close</button></div>`);return null}
@@ -1034,7 +1045,7 @@ async function exportPrj(P,all){if(P===projects[curP]&&isDirty())saveOver();
  if(all)progShow(`Preparing «${esc(P.n)}.zip»`);
  for(const id of ids){const m=Engine.metaOf(id);if(!m)continue;let name=id.split('/').pop(),blob=null;
   if(all){try{const x=await Engine.exportBlob(id);name=x.name;blob=x.blob}catch(e){continue}}
-  else if(/\.(mus|mpg|mpeg|mp2|mpa|m2a)$/i.test(name))name=await Engine.exportBlob(id).then(x=>x.name).catch(()=>name.replace(/\.[^.]+$/,'')+'.wav');
+  else if(/\.(mus|mpg|mpeg|mp2|mpa|m2a|wav)$/i.test(name))name=await Engine.exportBlob(id).then(x=>x.name).catch(()=>name.replace(/\.[^.]+$/,'')+'.wav');
   let rel=FOLD(m.cat)+'/'+name;while(blobs.some(b=>b.rel===rel))rel=rel.replace(/(\.[^.]+)?$/,' 2$1');files[id]=rel;if(blob)blobs.push({rel,blob})}
  const js=JSON.stringify({app:'scamplayer',v:2,saved:new Date().toISOString(),project:{id:P.id,n:P.n,t:P.t,d:P.d},files},null,1),fn=fname(P.n);
  if(!all){const f=new File([js],fn+'.scamplayer.json',{type:'application/json'});const r=await shareFile(f,P.n);if(r==='download')toast('Project saved to Downloads: copy it to the project folder on the Synology');return}
@@ -1308,7 +1319,7 @@ function drawSw(){const P0=projects[curP],dd=isDirty();
   if(ask&&ask.i===i&&ask.t==='del')return `<div class="sr"><span><b>Delete «${esc(P.n)}» from the tablet?</b><small>Its channels and its ${nf} sounds are removed from the app. Files on the Synology, in Downloads or on a USB stick are not touched.</small></span><button class="yes" data-a="delok" data-s="${i}">Delete</button><button data-a="no">No</button><span></span></div>`;
   if(ask&&ask.i===i&&ask.t==='open')return `<div class="sr"><span><b>«${esc(P0.n)}» has unsaved changes</b><small>Save them before opening «${esc(P.n)}»?</small></span><button class="ld" data-a="saveopen" data-s="${i}">Save and open</button><button data-a="justopen" data-s="${i}">Don't save</button><button data-a="no">Cancel</button></div>`;
   return `<div class="sr ${cur?'cur':''}"><span data-a="ren" data-s="${i}"><b><em class="sn">${i+1}</em>${esc(P.n)}</b><small>${cur?'<span class="in">open</span> · ':''}${P.t?'saved '+esc(P.t)+' · ':''}${nSounds(cur?ch:P.d)} in the channels · ${nf} files</small></span><button class="act" data-a="on" data-s="${i}" aria-pressed="${!!P.on}">${P.on?'✓ Active':'Active'}</button>${cur?(dd?`<button class="ld" data-a="save">Save</button>`:'<span></span>'):`<button class="ld" data-a="ld" data-s="${i}">Open</button>`}<button data-a="ren" data-s="${i}">Rename</button><button class="rm" data-a="del" data-s="${i}">Delete</button></div>`}).join('')+(ask&&ask.t==='new'?`<div class="sr"><input id="newin" placeholder="Name of the new project" value="New project ${projects.length+1}" maxlength="50"><button class="ld" id="newok">Create</button><button data-a="no">Cancel</button><span></span><span></span></div>`:'<button class="sr new" id="newp">+ New project</button>');
- $('ioc').innerHTML=`<h4>«${esc(P0.n)}»</h4><div class="ie"><label class="iob">↓ Import<small>a zip from the Synology, sounds, or a saved project</small><input id="uz" type="file" multiple hidden></label><button class="iob" id="bk">↑ Save project<small>channels and settings only: a small .scamplayer.json file</small></button><button class="iob" id="bkz">↑ Save project with all files<small>a zip with the folders M-Beds, Sounds, Loops, Breaks, P-List</small></button></div>`;
+ $('ioc').innerHTML=`<h4>«${esc(P0.n)}»</h4><div class="ie"><label class="iob">↓ Import<small>a zip from the Synology, sounds, or a saved project</small><input id="uz" type="file" multiple hidden></label><button class="iob" id="bk">↑ Save project<small>channels and settings only: a small .scamplayer.json file</small></button><button class="iob" id="bkz">↑ Save project with all files<small>a zip with the folders M-Beds, Sounds, Loops, Breaks, P-List</small></button><button class="iob" id="bko">⇣ Make WAV sounds smaller<small>convert the project's WAV files to Opus, to free space on this device</small></button></div>`;
  $('uz').onchange=e=>{const l=[...e.target.files];e.target.value='';if(l.length)importPick(l)};
  $('kp').setAttribute('aria-pressed',keepPl)}
 $('kp').onclick=()=>{keepPl=!keepPl;$('kp').setAttribute('aria-pressed',keepPl);persist();toast(keepPl?'The Playlist stays as it is when you open another project':'Opening another project replaces the Playlist too')};
@@ -1318,6 +1329,7 @@ $('sw').addEventListener('click',e=>{
  if(e.target.id==='sw'){$('sw').classList.remove('on');return}
  if(e.target.closest('#bk')){exportPrj(projects[curP],false);return}
  if(e.target.closest('#bkz')){exportPrj(projects[curP],true);return}
+ if(e.target.closest('#bko')){shrinkPrj(projects[curP]);return}
  if(e.target.id==='newp'){ask={t:'new'};drawSw();const r=$('newin');r.focus();r.select();return}
  if(e.target.id==='newok'){const v=$('newin').value.trim()||('New project '+(projects.length+1));const P=newProject(v);persist();const i=projects.length-1;ask=null;if(isDirty()){ask={i,t:'open'};drawSw();return}openProject(i);drawSw();toast('«'+P.n+'» created, with the folders M-Beds, Sounds, Loops, Breaks, P-List');return}
  const b=e.target.closest('button[data-a],span[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.s,P=projects[i];

@@ -546,7 +546,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.6</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.7</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -711,7 +711,7 @@ desk.addEventListener('pointerdown',e=>{
  if(a==='back'&&!['idle','paused'].includes(ch[k].state)&&!(ch[k].state==='fading'&&ch[k].bk!=null)){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;navigator.vibrate?.(30);back(k)},500)};return}
  if(a==='rst'){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;navigator.vibrate?.(20);openRst(k,b)},550)};return}
  if(a==='excl'||a==='nce'||a==='pof'){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;openFt(k,b)},550)};return}
- if(a==='act'||a==='pad'){const j=+b.dataset.j;press={long:false,h:setTimeout(()=>{press.long=true;const c=ch[k];let on;if(a==='act'){on=c.state!=='idle';if(on){fadeCh(c,fadeT);c.adv=goes(c)}}else{const p=c.pads[j];on=p.state!=='idle';if(on){p.state='fading';p.fadeLeft=p.fade=fadeT}}paint(k);toast(on?'Stop with fade '+fadeT.toFixed(1)+' s':a==='pad'?'To move or remove pads, turn on Edit at the top':'To edit, turn on Edit at the top')},600)}}
+ if(a==='act'||a==='pad'){const j=+b.dataset.j;press={long:false,h:setTimeout(()=>{press.long=true;const c=ch[k];if(a==='act'&&c.state==='idle'&&c.cues[c.i]){curDrag(e,k,b);return}let on;if(a==='act'){on=c.state!=='idle';if(on){fadeCh(c,fadeT);c.adv=goes(c)}}else{const p=c.pads[j];on=p.state!=='idle';if(on){p.state='fading';p.fadeLeft=p.fade=fadeT}}paint(k);toast(on?'Stop with fade '+fadeT.toFixed(1)+' s':a==='pad'?'To move or remove pads, turn on Edit at the top':'To edit, turn on Edit at the top')},600)}}
 });
 desk.addEventListener('pointerup',()=>{if(press)clearTimeout(press.h)});
 let hdP=null;
@@ -791,7 +791,7 @@ function xMark(t){desk.querySelectorAll('.xdrop,.dropq,.drop').forEach(x=>x.clas
 function xferTo(k,q,t){const c=ch[k],tc=ch[t.tk],cur=c.cues?c.cues[c.i]:null;let sl=null;
  if(tc.kind==='pads'){slots(tc);sl=t.slot??(tc.bank||0)*8;let n=0;while(tc.pads.some(x=>x.slot===sl)&&n<32){sl=(sl+1)%32;n++}if(n>=32){toast('Banks full in '+dn(tc.name));return}}
  const from=c.cues?c.cues.indexOf(q):c.pads.indexOf(q),oslot=q.slot,oloop=q.loop,tcur=tc.cues?tc.cues[tc.i]:null;
- if(c.cues){c.cues.splice(from,1);c.i=Math.max(0,c.cues.indexOf(cur))}else c.pads.splice(from,1);
+ const wasCur=q===cur;if(c.cues){c.cues.splice(from,1);c.i=wasCur?Math.max(0,Math.min(from,c.cues.length-1)):Math.max(0,c.cues.indexOf(cur))}else c.pads.splice(from,1);
  q.state='idle';q.left=0;delete q.played;delete q.off;delete q.hold;delete q.zt;
  if(tc.multi)q.loop=true;else if(c.multi)q.loop=false;
  let at;if(tc.kind==='pads'){q.slot=sl;tc.pads.push(q)}else{delete q.slot;const oi=tc.i;at=t.j==null?tc.cues.length:t.j;if(tcur&&at<=oi&&tc.state!=='idle')at=oi+1;tc.cues.splice(at,0,q);tc.i=tcur?tc.cues.indexOf(tcur):0;if(tcur&&tc.state==='idle'&&at<=oi)tc.i=at}
@@ -799,9 +799,22 @@ function xferTo(k,q,t){const c=ch[k],tc=ch[t.tk],cur=c.cues?c.cues[c.i]:null;let
  const m=q.fid&&Engine.metaOf(q.fid),oc=m&&m.cat,nc=ownCat(tc),mvf=OPT.mvf&&m&&Engine.CATS.includes(nc)&&oc!==nc;if(mvf)Engine.setCat([q.fid],nc).then(()=>persist()).catch(()=>{});
  const where=dn(tc.name)+(sl!=null?' '+'ABCD'[Math.floor(sl/8)]+(sl%8+1):'');
  toast('"'+nm(q)+'" moved to '+where+(mvf?' · file in '+FOLD(nc):''),()=>{const a=tc.cues?tc.cues.indexOf(q):tc.pads.indexOf(q);if(a<0)return;const tc2=tc.cues?tc.cues[tc.i]:null;if(tc.cues){tc.cues.splice(a,1);tc.i=Math.max(0,tc.cues.indexOf(tc2))}else tc.pads.splice(a,1);
-  q.loop=oloop;if(c.cues){delete q.slot;const cu=c.cues[c.i];c.cues.splice(Math.min(from,c.cues.length),0,q);c.i=Math.max(0,c.cues.indexOf(cu))}else{q.slot=oslot;if(c.pads.some(x=>x.slot===oslot)){slots(c);let s2=0;while(c.pads.some(x=>x.slot===s2))s2++;q.slot=s2}c.pads.push(q)}
+  q.loop=oloop;if(c.cues){delete q.slot;const cu=c.cues[c.i];c.cues.splice(Math.min(from,c.cues.length),0,q);c.i=wasCur?c.cues.indexOf(q):Math.max(0,c.cues.indexOf(cu))}else{q.slot=oslot;if(c.pads.some(x=>x.slot===oslot)){slots(c);let s2=0;while(c.pads.some(x=>x.slot===s2))s2++;q.slot=s2}c.pads.push(q)}
   mixOf(q);agOf(q);if(mvf)Engine.setCat([q.fid],oc).catch(()=>{})});
  return true}
+/* il suono pronto a partire (canale fermo): tieni premuto e trascinalo più giù nella coda o su un altro canale */
+function curDrag(e,k,b){const c=ch[k],q=c.cues[c.i],st=b.closest('.strip'),r0=b.getBoundingClientRect(),x0=e.clientX,y0=e.clientY;
+ const g={armed:true,mode:null};dragging=g;navigator.vibrate?.(15);b.classList.add('ghosted');
+ const gh=document.createElement('div');gh.className='qi qghost';gh.innerHTML=`<span class="t">${esc(nm(q))}</span>`;Object.assign(gh.style,{left:r0.left+'px',top:(e.clientY-26)+'px',width:Math.min(r0.width,260)+'px',height:'52px',margin:0,'--c':c.c});document.body.appendChild(gh);
+ const mv=ev=>{gh.style.transform=`translate(${ev.clientX-x0}px,${ev.clientY-y0}px)`;g.mode=null;g.to=null;
+  const xt=xTarget(ev.clientX,ev.clientY,k);xMark(xt);if(xt){g.mode='xfer';g.xt=xt;return}
+  const tq=document.elementsFromPoint(ev.clientX,ev.clientY).map(x=>x.closest&&x.closest('.qi[data-j]')).find(x=>x&&!x.classList.contains('qghost')&&st.contains(x)&&+x.dataset.j>c.i);
+  if(tq){g.mode='move';g.to=+tq.dataset.j;tq.classList.add('dropq')}};
+ const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);gh.remove();b.classList.remove('ghosted');xMark(null);dragging=null;
+  if(g.mode==='xfer')xferTo(k,q,g.xt);
+  else if(g.mode==='move'){const from=c.i;c.cues.splice(from,1);c.cues.splice(g.to,0,q);toast('"'+nm(q)+'" moved down the queue · "'+nm(c.cues[c.i])+'" is ready',()=>{const a=c.cues.indexOf(q);if(a<0)return;c.cues.splice(a,1);c.cues.splice(from,0,q);c.i=from})}
+  render()};
+ document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)}
 /* gesti sulla coda: tieni premuto, poi su/giù sposta, sinistra disattiva, destra elimina */
 document.addEventListener('pointerdown',e=>{
  const it=e.target.closest('.qi[data-j]');if(!it||it.classList.contains('cur'))return;

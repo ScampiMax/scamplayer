@@ -40,7 +40,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .pl button[aria-pressed=true]{border-color:#fff;background:#26262e}
 .pl .new{border-style:dashed;color:var(--dim);font-weight:600}
 .sl{display:grid;gap:6px;align-content:start;max-height:46vh;overflow:auto}
-.sr{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:6px;align-items:center;padding:6px 6px 6px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);min-height:60px}
+.sr{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto auto;gap:6px;align-items:center;padding:6px 6px 6px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);min-height:60px}
 .sr.cur{border-color:#fff}
 .sr b{font:600 15.6px/1.1 'Barlow Condensed',sans-serif;display:block}
 .sr small{color:var(--dim);font-size:9.4px}
@@ -528,6 +528,8 @@ body.focused.fbhide .fbar{display:none}
 #ioc .ie{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sw .sl{max-height:44vh}
 .sr.new{border-style:dashed;color:var(--dim);font-weight:600;display:block;text-align:center;min-height:52px}
+.sr .act[aria-pressed=true]{background:#e8c547;color:#111}
+.sr span[data-a]{cursor:text}
 </style>
 </head>
 <body>
@@ -536,7 +538,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.0</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.1</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -583,7 +585,8 @@ const ch=[
  {kind:'list',name:'Sottofondi',c:'#5b8def',pofMode:true,pof:true,excl:false,vol:.83,i:0,state:'idle',left:0,cues:[]},
  {kind:'pads',name:'Suoni',loopEnd:true,c:'#e8b04a',excl:false,vol:.83,pads:[]},
  {kind:'pads',name:'Loop',multi:true,c:'#3fbf8f',excl:false,vol:.83,pads:[]},
- {kind:'list',name:'Stacchi',c:'#e0607e',excl:true,vol:.83,i:0,state:'idle',left:0,cues:[]}
+ {kind:'list',name:'Stacchi',c:'#e0607e',excl:true,vol:.83,i:0,state:'idle',left:0,cues:[]},
+ {kind:'list',name:'Playlist',playlist:true,c:'#c084fc',excl:false,vol:.83,i:0,state:'idle',left:0,cues:[]}
 ];
 const QN=3;
 const $=id=>document.getElementById(id);
@@ -1240,10 +1243,10 @@ try{const sv=JSON.parse(localStorage.getItem(PK)||'null');if(sv&&sv.projects&&sv
    const Q={id:si===0?P.id:uid(),n:many?P.n+' – '+S.n:P.n,t:S.t,d:S.d};if(si>0)Q.from=P.id;out.push(Q)})});
   try{const bz=JSON.parse(localStorage.getItem(BZ)||'null');if(bz&&bz.s!=null){if(bz.p===sv.projects[sv.curP]?.id&&bz.s===sv.curS)localStorage.setItem(BZ,JSON.stringify({p:out[cur].id,d:bz.d}));else localStorage.removeItem(BZ)}}catch(e){}
   projects=out;curP=cur;localStorage.setItem(PK+'-scene',JSON.stringify(sv))}
- projects.forEach(P=>P.d.forEach(c=>{if(c.kind==='list'&&c.name==='Sottofondi'&&c.pofMode==null){c.pofMode=true;c.pof=true;delete c.excl}}));
+ projects.forEach(P=>{P.d.forEach(c=>{if(c.kind==='list'&&c.name==='Sottofondi'&&c.pofMode==null){c.pofMode=true;c.pof=true;delete c.excl}});if(!P.d.some(c=>c.playlist))P.d.push(JSON.parse(JSON.stringify(base.find(c=>c.playlist))))});
  curP=Math.max(0,Math.min(curP,projects.length-1));load(projects[curP].d,true)}}catch(e){console.warn(e)}
 // bozza: le modifiche non ancora salvate sopravvivono a un aggiornamento dell'app o a una chiusura
-try{const bz=JSON.parse(localStorage.getItem(BZ)||'null');if(bz&&bz.p===projects[curP].id&&Array.isArray(bz.d))load(bz.d,true)}catch(e){}
+try{const bz=JSON.parse(localStorage.getItem(BZ)||'null');if(bz&&bz.p===projects[curP].id&&Array.isArray(bz.d)){if(!bz.d.some(c=>c.playlist))bz.d.push(JSON.parse(JSON.stringify(base.find(c=>c.playlist))));load(bz.d,true)}}catch(e){}
 function persist(){try{localStorage.setItem(PK,JSON.stringify({v:2,projects,curP,keepPl}))}catch(e){}}
 persist();
 const isDirty=()=>jsD(noPl(snap()))!==jsD(noPl(projects[curP].d));
@@ -1275,7 +1278,7 @@ const stamp=()=>{const d=new Date();return d.getDate()+' '+['Jan','Feb','Mar','A
 const nSounds=d=>d.reduce((a,c)=>a+(c.cues||c.pads||[]).length,0);
 
 // le linguette in alto: un tocco apre il progetto (con modifiche non salvate serve un secondo tocco)
-function drawTabs(){const h=projects.map((P,i)=>`<button data-s="${i}" aria-pressed="${i===curP}" class="${i===stArm?'arm':''}">${i+1}<small>${esc(P.n)}</small></button>`).join('');if($('stabs').innerHTML!==h)$('stabs').innerHTML=h}
+function drawTabs(){const act=projects.filter(P=>P.on);const h=act.length<2?'':projects.map((P,i)=>!P.on?'':`<button data-s="${i}" aria-pressed="${i===curP}" class="${i===stArm?'arm':''}">${i+1}<small>${esc(P.n)}</small></button>`).join('');if($('stabs').innerHTML!==h)$('stabs').innerHTML=h}
 $('stabs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s;if(i===curP){stArm=-1;drawTabs();return}
  if(isDirty()&&!(stArm===i&&Date.now()-stArmT<4000)){stArm=i;stArmT=Date.now();drawTabs();toast('«'+projects[curP].n+'» has unsaved changes: tap '+(i+1)+' again to open «'+projects[i].n+'» without saving');setTimeout(()=>{if(stArm===i&&Date.now()-stArmT>=3900){stArm=-1;drawTabs()}},4000);return}
  stArm=-1;openProject(i)});
@@ -1293,7 +1296,7 @@ function drawSw(){const P0=projects[curP],dd=isDirty();
   if(ask&&ask.i===i&&ask.t==='ren')return `<div class="sr"><input id="renin" value="${esc(P.n)}" maxlength="50"><button class="ld" data-a="renok" data-s="${i}">OK</button><button data-a="no">Cancel</button><span></span></div>`;
   if(ask&&ask.i===i&&ask.t==='del')return `<div class="sr"><span><b>Delete «${esc(P.n)}» from the tablet?</b><small>Its channels and its ${nf} sounds are removed from the app. Files on the Synology, in Downloads or on a USB stick are not touched.</small></span><button class="yes" data-a="delok" data-s="${i}">Delete</button><button data-a="no">No</button><span></span></div>`;
   if(ask&&ask.i===i&&ask.t==='open')return `<div class="sr"><span><b>«${esc(P0.n)}» has unsaved changes</b><small>Save them before opening «${esc(P.n)}»?</small></span><button class="ld" data-a="saveopen" data-s="${i}">Save and open</button><button data-a="justopen" data-s="${i}">Don't save</button><button data-a="no">Cancel</button></div>`;
-  return `<div class="sr ${cur?'cur':''}"><span><b><em class="sn">${i+1}</em>${esc(P.n)}</b><small>${cur?'<span class="in">open</span> · ':''}${P.t?'saved '+esc(P.t)+' · ':''}${nSounds(cur?ch:P.d)} in the channels · ${nf} files</small></span>${cur?(dd?`<button class="ld" data-a="save">Save</button>`:'<span></span>'):`<button class="ld" data-a="ld" data-s="${i}">Open</button>`}<button data-a="ren" data-s="${i}">Rename</button><button class="rm" data-a="del" data-s="${i}">Delete</button></div>`}).join('')+'<button class="sr new" id="newp">+ New project</button>';
+  return `<div class="sr ${cur?'cur':''}"><span data-a="ren" data-s="${i}"><b><em class="sn">${i+1}</em>${esc(P.n)}</b><small>${cur?'<span class="in">open</span> · ':''}${P.t?'saved '+esc(P.t)+' · ':''}${nSounds(cur?ch:P.d)} in the channels · ${nf} files</small></span><button class="act" data-a="on" data-s="${i}" aria-pressed="${!!P.on}">${P.on?'✓ Active':'Active'}</button>${cur?(dd?`<button class="ld" data-a="save">Save</button>`:'<span></span>'):`<button class="ld" data-a="ld" data-s="${i}">Open</button>`}<button data-a="ren" data-s="${i}">Rename</button><button class="rm" data-a="del" data-s="${i}">Delete</button></div>`}).join('')+(ask&&ask.t==='new'?`<div class="sr"><input id="newin" placeholder="Name of the new project" value="New project ${projects.length+1}" maxlength="50"><button class="ld" id="newok">Create</button><button data-a="no">Cancel</button><span></span><span></span></div>`:'<button class="sr new" id="newp">+ New project</button>');
  $('ioc').innerHTML=`<h4>«${esc(P0.n)}»</h4><div class="ie"><label class="iob">↓ Import<small>a zip from the Synology, sounds, or a saved project</small><input id="uz" type="file" multiple hidden></label><button class="iob" id="bk">↑ Save project<small>channels and settings only: a small .scamplayer.json file</small></button><button class="iob" id="bkz">↑ Save project with all files<small>a zip with the folders M-Beds, Sounds, Loops, Breaks, P-List</small></button></div>`;
  $('uz').onchange=e=>{const l=[...e.target.files];e.target.value='';if(l.length)importPick(l)};
  $('kp').setAttribute('aria-pressed',keepPl)}
@@ -1304,19 +1307,21 @@ $('sw').addEventListener('click',e=>{
  if(e.target.id==='sw'){$('sw').classList.remove('on');return}
  if(e.target.closest('#bk')){exportPrj(projects[curP],false);return}
  if(e.target.closest('#bkz')){exportPrj(projects[curP],true);return}
- if(e.target.id==='newp'){const P=newProject('New project '+(projects.length+1));persist();const i=projects.length-1;if(isDirty()){ask={i,t:'open'};drawSw();return}openProject(i);ask={i,t:'ren'};drawSw();const r=$('renin');if(r){r.focus();r.select()}toast('New project, with the folders M-Beds, Sounds, Loops, Breaks, P-List');return}
- const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.s,P=projects[i];
+ if(e.target.id==='newp'){ask={t:'new'};drawSw();const r=$('newin');r.focus();r.select();return}
+ if(e.target.id==='newok'){const v=$('newin').value.trim()||('New project '+(projects.length+1));const P=newProject(v);persist();const i=projects.length-1;ask=null;if(isDirty()){ask={i,t:'open'};drawSw();return}openProject(i);drawSw();toast('«'+P.n+'» created, with the folders M-Beds, Sounds, Loops, Breaks, P-List');return}
+ const b=e.target.closest('button[data-a],span[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.s,P=projects[i];
  if(a==='ld'){if(isDirty()){ask={i,t:'open'};drawSw();return}openProject(i);$('sw').classList.remove('on')}
  if(a==='saveopen'){saveOver();openProject(i);$('sw').classList.remove('on')}
  if(a==='justopen'){openProject(i);$('sw').classList.remove('on')}
  if(a==='save'){saveOver()}
+ if(a==='on'){P.on=!P.on;persist();drawSw();head();const n=projects.filter(P=>P.on).length;toast(P.on?(n<2?'«'+P.n+'» is active: with two or more active projects, their tabs appear at the top':'«'+P.n+'» appears at the top'):'«'+P.n+'» no longer at the top')}
  if(a==='ren'){ask={i,t:'ren'};drawSw();const r=$('renin');r.focus();r.select()}
  if(a==='renok'){const v=$('renin').value.trim();if(v)P.n=v;ask=null;persist();drawSw();head()}
  if(a==='del'){ask={i,t:'del'};drawSw()}
  if(a==='delok'){ask=null;delPrj(i)}
  if(a==='no'){ask=null;drawSw()}
 });
-$('sw').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='renin')$('sw').querySelector('[data-a=renok]')?.click()});
+$('sw').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='renin')$('sw').querySelector('[data-a=renok]')?.click();if(e.key==='Enter'&&e.target.id==='newin')$('newok')?.click()});
 async function delPrj(i){const P=projects[i],ids=libOf(P.id).map(m=>m.id);
  if(i===curP){ch.forEach(c=>{if(playing(c))stopCh(c)});try{localStorage.removeItem(BZ);bzLast='-'}catch(e){}}
  projects.splice(i,1);if(!projects.length)newProject('New project 1');
@@ -1331,7 +1336,9 @@ $('addch').onclick=()=>{$('sw').classList.remove('on');openTypes()};$('save').on
 setInterval(head,700);head();
 render();
 // la prima volta, con i canali vuoti: i suoni del progetto vanno nei canali secondo la loro cartella
-function autoFill(){const lib=libOf(projects[curP].id);if(!lib.length||ch.some(c=>(c.cues||c.pads||[]).length))return 0;
+function autoFill(){const lib=libOf(projects[curP].id);if(!lib.length)return 0;
+ if(ch.some(c=>(c.cues||c.pads||[]).length)){const pc=ch.find(c=>c.playlist),pl=lib.filter(m=>m.cat==='Playlist').sort((a,b)=>a.name.localeCompare(b.name,'it',{numeric:true}));
+  if(!pc||pc.cues.length||!pl.length)return 0;pc.cues.push(...pl.map(m=>cueOf(m.id,pc)));render();head();toast(pl.length+' sounds of P-List placed in the Playlist');return pl.length}
  const by=n=>ch.find(c=>c.name===n);
  const sorted=lib.slice().sort((a,b)=>a.name.localeCompare(b.name,'it',{numeric:true}));
  if(sorted.some(m=>m.cat==='Playlist')&&!ch.some(c=>c.playlist)){const T=TYPES.find(t=>t.n==='Playlist');ch.push(Object.assign({name:'Playlist',excl:false,vol:.83,state:'idle',left:0,i:0,cues:[]},T.mk()))}

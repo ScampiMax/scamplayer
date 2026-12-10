@@ -546,7 +546,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.4</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.5</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -784,7 +784,7 @@ function vwbDraw(){const b=$('vwb');if(!b)return;const pk=ch.findIndex(c=>c.play
 function cols(){desk.style.gridTemplateColumns=ch.map((c,k)=>{if(focus&&!focus.includes(k))return '';const n=c.sig?c.sig.split(',').length:0;return `minmax(0,${(1+.3*n).toFixed(2)}fr)`}).filter(Boolean).join(' ')}
 function drag(e,k,tr){tr.setPointerCapture(e.pointerId);const pj=tr.dataset.p;const mv=ev=>{const r=tr.getBoundingClientRect(),v=Math.min(1,Math.max(0,1-(ev.clientY-r.top-12)/(r.height-24)));if(tr.dataset.bg){if(DK.depth>0||DK.db<0)DK.bg=Math.min(0,Math.round(vDb(v)))}else if(pj!=null)ch[k].pads[+pj].lv=v;else ch[k].vol=v;paint(k)};mv(e);tr.onpointermove=mv;tr.onpointerup=()=>{tr.onpointermove=null}}
 /* spostare un suono in un altro canale: trascinandolo sopra un altro canale (liste: tieni premuto; pad: in Edit) */
-function xTarget(x,y,k){const els=document.elementsFromPoint(x,y).filter(e=>!e.closest('.qghost,.pad.ghost'));const st=els.map(e=>e.closest&&e.closest('.strip[data-k]')).find(Boolean);if(!st||st.classList.contains('hid'))return null;const tk=+st.dataset.k;if(tk===k||!ch[tk])return null;
+function xTarget(x,y,k){const own=desk.querySelector(`.strip[data-k="${k}"]`)?.getBoundingClientRect();if(own&&x>own.left-40&&x<own.right+40)return null;const els=document.elementsFromPoint(x,y).filter(e=>!e.closest('.qghost,.pad.ghost'));const st=els.map(e=>e.closest&&e.closest('.strip[data-k]')).find(Boolean);if(!st||st.classList.contains('hid'))return null;const tk=+st.dataset.k;if(tk===k||!ch[tk])return null;
  const tc=ch[tk];if(tc.kind==='list'){const qi=els.map(e=>e.closest&&e.closest('.qi[data-j]')).find(e=>e&&st.contains(e));return {tk,st,el:qi||null,j:qi?+qi.dataset.j:null}}
  const pd=els.map(e=>e.closest&&e.closest('.pad[data-slot]')).find(e=>e&&st.contains(e));return {tk,st,el:pd||null,slot:pd?+pd.dataset.slot:null}}
 function xMark(t){desk.querySelectorAll('.xdrop,.dropq,.drop').forEach(x=>x.classList.remove('xdrop','dropq','drop'));if(!t)return;t.st.classList.add('xdrop');if(t.el)t.el.classList.add(t.el.classList.contains('pad')?'drop':'dropq')}

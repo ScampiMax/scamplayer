@@ -543,7 +543,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.7</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.8</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -573,7 +573,7 @@ body.focused.fbhide .fbar{display:none}
 <script src="opus.js"></script>
 <script src="engine.js"></script>
 <script>
-const OPT_KEY='scamplayer-opzioni',OPT0={out:-30,sk:true,st:-40,pre:50,spre:10,spost:100,spt:-20,win:30,tail:true,clean:true,seq:true,trim:true,sth:-60,smg:.5,fade:4,al:true,lt:-16};let OPT={...OPT0};try{Object.assign(OPT,JSON.parse(localStorage.getItem(OPT_KEY)||'{}'))}catch(e){}
+const OPT_KEY='scamplayer-opzioni',OPT0={out:-30,sk:true,st:-40,pre:50,spre:150,spost:200,spv:1,spt:-20,win:30,tail:true,clean:true,seq:true,trim:true,sth:-60,smg:.5,fade:4,al:true,lt:-16};let OPT={...OPT0};try{const sv=JSON.parse(localStorage.getItem(OPT_KEY)||'{}');if(sv.spv!==1){if(sv.spre===10)delete sv.spre;if(sv.spost===100)delete sv.spost}Object.assign(OPT,sv,{spv:1})}catch(e){}   // v0.9.8: nuovi default Speech
 const cleanN=(s,seq)=>{const o=String(s??'');let t=o.replace(/\.(wav|mp3|m4a|aac|flac|ogg)$/i,'').replace(/[\(\[]\s*\d*\s*[\)\]]/g,' ').replace(/[_.]+/g,' ').replace(/\s*[-–—~#+]+\s*/g,' ').replace(/\s+/g,' ').trim();t=t.replace(/^([a-z]?\d+[a-z]?\s+)+/i,'').replace(/(\s+v?\d+)+$/i,'').trim();if(!t)return o;t=t[0].toUpperCase()+t.slice(1);return seq?seq+' '+t:t};
 const ownN=q=>{if(q.nc)return true;const m=typeof Engine!=="undefined"&&Engine.metaOf(q.fid);return !!m&&q.n!==m.name};
 // numeri/lettere in testa che fanno sequenza nella stessa cartella (01. 02. 03., c1. c2., x1.): con OPT.seq restano nel nome
@@ -1406,7 +1406,7 @@ const OROWS=[{k:'al',l:'Auto level',d:'Music Beds, Breaks and Playlist: every tr
  {k:'st',l:'Start · threshold',d:'The first point above this level is where the sound starts. The higher it is, the more gets cut: −40 dB keeps soft attacks.',u:' dB',st:1,min:-70,max:-3},
  {k:'pre',l:'Start · pre-roll',d:'How much earlier than that point the sound starts, so the attack is not cut. Speech pads use their own pre-roll below.',u:' ms',st:10,min:0,max:500},
  {k:'spt',l:'Speech · level target',d:'Pads marked Speech (in the editor) are brought to this loudness. Your Level in the editor is added on top. Peaks are kept below −1 dB.',u:' LUFS',st:1,min:-30,max:-8},
- {k:'spre',l:'Speech · pre-roll',d:'Pads marked Speech start this much before the first sound above the start threshold, so the first word does not start abruptly.',u:' ms',st:5,min:0,max:500},
+ {k:'spre',l:'Speech · pre-roll',d:'Pads marked Speech start this much before the first sound above the start threshold, so the first word does not start abruptly.',u:' ms',st:10,min:0,max:1000},
  {k:'spost',l:'Speech · tail after the last sound',d:'Pads marked Speech stop this long after their last sound above the start threshold. The time shown on the pad is the real time between these two points.',u:' ms',st:25,min:0,max:2000},
  {k:'fade',l:'FADE ALL · time',d:'How long FADE ALL takes to fade everything out. Opening another project fades the playing sounds over the same time.',u:' s',st:.5,min:.5,max:20},
  {k:'out',l:'Automix · out threshold',d:'The next track comes in when the current one drops below this level for the last time.',u:' dB',st:1,min:-70,max:-6},

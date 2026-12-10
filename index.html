@@ -413,7 +413,7 @@ header.top{position:relative}
 .hold{position:relative;overflow:hidden}
 .hold::before{content:'';position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.45);pointer-events:none}
 .hold.holding::before{width:100%;transition:width var(--hold) linear}
-.sbar2{display:flex;justify-content:flex-end;margin-top:8px}
+.sbar2{display:flex;justify-content:flex-end;margin-top:8px}.sbar2 button{min-height:46px;padding:0 16px;border-radius:8px;background:#2a2a33;font-weight:600;font-size:10.9px}
 /* --- v0.3.5: barra superiore compatta, opzioni, tasto fine brano a tre stati --- */
 .top{gap:8px;padding:4px max(10px,env(safe-area-inset-left,0px))}
 .show{min-height:44px}
@@ -518,6 +518,16 @@ body.focused.fbhide .fbar{display:none}
 .enm{font:700 21.8px/1.1 'Barlow Condensed',sans-serif;color:#fff;background:#1d1d23;border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:min(480px,100%)}
 .enm:focus{outline:2px solid var(--c);border-color:transparent}
 .obar{display:flex;justify-content:space-between;gap:10px}
+.tbtn.ur{min-width:52px;padding:0 10px;font-size:22px}.tbtn:disabled{opacity:.35}
+.tbtn.sv{min-width:84px}
+.chs{display:grid;gap:8px}.chs .kb{display:grid;gap:2px;text-align:left;min-height:54px;padding:8px 14px}.chs .kb small{font-weight:400;color:var(--dim);font-size:9.4px}.chs .kb.go small{color:#444}
+.chs .kb.go{background:#fff;color:#111}
+.iw p small{font-size:9.4px}
+.ihint{align-self:center;font-size:10.1px;color:var(--dim)}
+.aw .src.prj{margin-bottom:0}.aw .src.prj button{min-height:40px;font-size:11px}
+#ioc .ie{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sw .sl{max-height:44vh}
+.sr.new{border-style:dashed;color:var(--dim);font-weight:600;display:block;text-align:center;min-height:52px}
 </style>
 </head>
 <body>
@@ -525,8 +535,8 @@ body.focused.fbhide .fbar{display:none}
   <header class="top">
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
-    <div class="stabs" id="stabs"></div><button class="tbtn sv" id="save" hidden>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.8.5</small>
+    <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.0</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -538,15 +548,15 @@ body.focused.fbhide .fbar{display:none}
   <div class="fbar" id="fbar"></div><main class="desk" id="desk"></main>
 </div>
 <div class="pick" id="pick"><div class="box" id="pbox"></div></div>
-<div class="pick aw" id="addw"><div class="box" id="abox"><h3 id="at"></h3><p>Pick files from the tablet library. You can select more than one: they go to the end of the queue or grid, in the order you tap them. «Import» brings new files, a folder or a zip into the library (from Downloads, a USB stick, Synology Drive…).</p><div class="improw"><label class="kb">Import files<input id="aif" type="file" multiple hidden></label><label class="kb">Import folder<input id="aid" type="file" webkitdirectory multiple hidden></label><label class="kb">Import zip<input id="aiz" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></label><button class="kb oth" id="aoth">From other project folders</button></div><div class="src" id="asrc"></div><div class="path" id="apath"></div><div class="files" id="afiles"></div><div class="abar"><button class="kb" id="acancel">Cancel</button><button class="kb go" id="ago" disabled>Add</button></div></div></div></div>
+<div class="pick aw" id="addw"><div class="box" id="abox"><h3 id="at"></h3><p>Pick sounds from the folders of the project. You can select more than one: they go to the end of the queue or grid, in the order you tap them. With another project selected, the sounds are copied into this one. «Import» brings in a zip, sounds or a saved project (from Downloads, a USB stick, Synology Drive…).</p><div class="improw"><label class="kb">↓ Import<input id="aif" type="file" multiple hidden></label><span class="ihint">a zip, sounds or a saved project</span></div><div class="src prj" id="aprj" hidden></div><div class="src" id="asrc"></div><div class="path" id="apath"></div><div class="files" id="afiles"></div><div class="abar"><button class="kb" id="acancel">Cancel</button><button class="kb go" id="ago" disabled>Add</button></div></div></div></div>
 <div class="ed" id="ed"><div class="sheet" id="sheet">
  <div class="sh"><div class="enw"><input id="en" class="enm" maxlength="60" aria-label="Display name" placeholder="Sound name"><small id="ef"></small></div><button class="kb" id="edup" style="padding:0 18px">⧉ Duplicate</button><button class="kb" id="edel" style="padding:0 18px;color:#ff6b6b;border-color:#ff6b6b55">Remove</button><button class="kb" id="eclose" style="padding:0 24px;background:#fff;color:#111">Done</button></div>
  <div class="wave" id="wave"><svg id="wsv"></svg></div>
  <div class="wbar" id="wbar"></div>
  <div class="fl" id="efl"></div>
 </div></div>
-<div class="pick sw" id="sw"><div class="box"><div class="sh"><div><h3>Projects and scenes</h3><small>A scene stores the loaded sounds, their order, their settings, the faders and the options of every channel.</small></div><button class="kb" id="swclose" style="padding:0 22px">Close</button></div><div class="cols"><div><h4>Projects</h4><div class="pl" id="pl"></div></div><div><h4 id="slh">Scene</h4><div class="sl" id="sl"></div></div></div><div id="ioc"></div><div class="sbar"><input id="nsn" placeholder="New scene name (optional)" maxlength="40"><button class="pri2" id="newact">+ New scene with the same sounds</button><button class="pri" id="saveover">Save to this scene</button></div><div class="sbar2"><button class="pri2" id="addch">+ Add a channel to the scene</button></div><button class="kp" id="kp" aria-pressed="true"><i></i><span><b>Keep the Playlist when changing scene</b><small>When you load a scene, the Playlist keeps playing as it is: it doesn't stop and isn't replaced.</small></span></button><p class="note2">When a scene loads, sounds that are playing fade out over the FADE ALL time. Scenes stay saved on the tablet: «Send scene backup» keeps a copy on the Synology.</p></div></div>
-<div class="pick tw" id="tw"><div class="box"><h3>Add a channel</h3><p>Pick the type. The new channel appears on the right and is saved with the scene.</p><div class="types" id="types"></div><button class="kb close" id="twclose">Cancel</button></div></div>
+<div class="pick sw" id="sw"><div class="box"><div class="sh"><div><h3>Projects</h3><small>A project holds its sounds, in the folders M-Beds, Sounds, Loops, Breaks, P-List, and the channels with their order, settings and faders.</small></div><button class="kb" id="swclose" style="padding:0 22px">Close</button></div><div class="sl" id="pl"></div><div id="ioc"></div><div class="sbar2"><button class="pri2" id="addch">+ Add a channel</button></div><button class="kp" id="kp" aria-pressed="true"><i></i><span><b>Keep the Playlist when opening another project</b><small>The Playlist keeps playing as it is: it doesn't stop and isn't replaced.</small></span></button><p class="note2">When you open another project, sounds that are playing fade out over the FADE ALL time. Projects stay on the tablet: «Save project» keeps a copy on the Synology.</p></div></div>
+<div class="pick tw" id="tw"><div class="box"><h3>Add a channel</h3><p>Pick the type. The new channel appears on the right and is saved with the project.</p><div class="types" id="types"></div><button class="kb close" id="twclose">Cancel</button></div></div>
 <div class="pick iw" id="iw"><div class="box" id="iwb"></div></div>
 <div class="ftp" id="ftp"><b id="ftn"></b><small id="ftd"></small><div class="ftr"><button data-d="-.5">−</button><span id="ftv"></span><button data-d=".5">+</button></div><div class="ftq"><button data-v="0.5">0.5</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="4">4</button><button data-v="8">8</button></div><button class="ftok" id="ftok">Done</button></div>
 <div class="pick ow" id="ow"><div class="box"><div class="sh"><div><h3>Options</h3><small>They apply to the whole show on this tablet. Changes take effect at once on every sound already analysed.</small></div><button class="kb" id="owclose" style="padding:0 22px">Close</button></div><div id="orows" style="display:grid;gap:8px"></div><div class="obar"><button class="kb" id="oreset" style="padding:0 18px">Reset to defaults</button></div></div></div>
@@ -831,40 +841,36 @@ document.addEventListener('pointerdown',e=>{
  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
 });
 
-/* aggiungere suoni a un canale */
-let addK=0,addCat=null,picked=[],addSlot=null,addOth=false;
+/* aggiungere suoni a un canale: dalle cartelle del progetto, o copiandoli da un altro progetto */
+let addK=0,addCat=null,picked=[],addSlot=null,addPrj=null;
 const ownCat=c=>c.playlist?'Playlist':Engine.CATS.find(x=>c.name.startsWith(x))||c.name;
-const lib=()=>{const id=projects[curP].id;return Engine.meta().filter(m=>m.prj===id)};
-const libCats=()=>{const n={};lib().forEach(m=>n[m.cat]=(n[m.cat]||0)+1);return [...Engine.CATS.filter(c=>n[c]),...Object.keys(n).filter(c=>!Engine.CATS.includes(c)).sort()].map(c=>[c,n[c]])};
+const lib=()=>libOf(addPrj||projects[curP].id);
+const libCats=()=>{const n={};lib().forEach(m=>n[m.cat]=(n[m.cat]||0)+1);return [...Engine.CATS,...Object.keys(n).filter(c=>!Engine.CATS.includes(c)).sort()].map(c=>[c,n[c]||0])};
 const usedIn=id=>ch.filter(c=>(c.cues||c.pads||[]).some(q=>q.fid===id)).map(c=>dn(c.name));
-function openAdd(k,slot){addK=k;delete $('apath').dataset.msg;addSlot=slot??null;picked=[];const c=ch[k];$('abox').style.setProperty('--c',c.c);$('at').textContent='Add to '+dn(c.name);$('pick').classList.remove('on');
- const cats=libCats().map(x=>x[0]),own=ownCat(c);addOth=!cats.includes(own);addCat=cats.includes(own)?own:cats.includes(addCat)?addCat:cats[0]??null;drawAdd();$('addw').classList.add('on')}
-function drawAdd(){const all=libCats(),own=ownCat(ch[addK]),cats=addOth?all:all.filter(x=>x[0]===own||x[0]===addCat);const ob=$('aoth');if(ob){ob.hidden=!all.some(x=>x[0]!==own);ob.setAttribute('aria-pressed',addOth);ob.textContent=addOth?'Only '+dn(own):'From other project folders'}if(!cats.some(x=>x[0]===addCat))addCat=cats[0]?.[0]??null;
- $('asrc').innerHTML=cats.map(([c,n])=>`<button data-cat="${esc(c)}" aria-pressed="${c===addCat}">${esc(dn(c))}<small>${n}</small></button>`).join('');
+function openAdd(k,slot){addK=k;delete $('apath').dataset.msg;addSlot=slot??null;picked=[];addPrj=null;const c=ch[k];$('abox').style.setProperty('--c',c.c);$('at').textContent='Add to '+dn(c.name);$('pick').classList.remove('on');
+ const own=ownCat(c);addCat=Engine.CATS.includes(own)?own:Engine.CATS[0];drawAdd();$('addw').classList.add('on')}
+function drawAdd(){const cur=projects[curP],others=projects.filter(P=>P!==cur&&libOf(P.id).length);
+ $('aprj').innerHTML=others.length?'<span class="ihint">Take from</span>'+[cur,...others].map(P=>`<button data-prj="${esc(P.id)}" aria-pressed="${(addPrj||cur.id)===P.id}">${P===cur?'This project':esc(P.n)}</button>`).join(''):'';
+ $('aprj').hidden=!others.length;
+ $('asrc').innerHTML=libCats().map(([c,n])=>`<button data-cat="${esc(c)}" aria-pressed="${c===addCat}">${esc(FOLD(c))}<small>${n}</small></button>`).join('');
  const list=lib().filter(m=>m.cat===addCat).sort((a,b)=>a.name.localeCompare(b.name,'it',{numeric:true}));
- if(!$('apath').dataset.busy)$('apath').textContent=$('apath').dataset.msg||(list.length?'':'The library is empty: import files, a folder or a zip.');
- $('afiles').innerHTML=list.map(m=>{const on=picked.indexOf(m.id),u=usedIn(m.id);return `<button class="fi" data-id="${esc(m.id)}" aria-pressed="${on>=0}"><i>${on>=0?on+1:''}</i><span>${esc(m.name)}</span><span class="x">${m.tab?'<b class="tab">tablet only</b> ':''}${u.length?'in '+esc(u.join(', ')):''}</span><span class="d">${fmt(m.dur)}</span></button>`}).join('');
- const n=picked.length;$('ago').disabled=!n;$('ago').textContent=n?'Add '+n+(n>1?' sounds':' sound'):'Add'}
-$('asrc').addEventListener('click',e=>{const b=e.target.closest('button');if(b){addCat=b.dataset.cat;drawAdd()}});
+ $('apath').textContent=$('apath').dataset.msg||(addPrj?'Sounds of «'+(projects.find(P=>P.id===addPrj)?.n||'')+'»: the ones you add are copied into «'+cur.n+'», in the same folder.':list.length?'':'This folder is empty: import a zip or sounds.');
+ $('afiles').innerHTML=list.map(m=>{const on=picked.indexOf(m.id),u=addPrj?[]:usedIn(m.id);return `<button class="fi" data-id="${esc(m.id)}" aria-pressed="${on>=0}"><i>${on>=0?on+1:''}</i><span>${esc(m.name)}</span><span class="x">${u.length?'in '+esc(u.join(', ')):''}</span><span class="d">${fmt(m.dur)}</span></button>`}).join('');
+ const n=picked.length;$('ago').disabled=!n;$('ago').textContent=n?(addPrj?'Copy and add ':'Add ')+n+(n>1?' sounds':' sound'):'Add'}
+$('asrc').addEventListener('click',e=>{const b=e.target.closest('button');if(b){addCat=b.dataset.cat;delete $('apath').dataset.msg;drawAdd()}});
+$('aprj').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.prj;addPrj=id===projects[curP].id?null:id;picked=[];delete $('apath').dataset.msg;drawAdd()});
 $('afiles').addEventListener('click',e=>{const b=e.target.closest('.fi');if(!b)return;const id=b.dataset.id,i=picked.indexOf(id);if(i>=0)picked.splice(i,1);else picked.push(id);drawAdd()});
-async function runImport(getEntries,tab){const ap=$('apath');ap.dataset.busy=1;const pid=projects[curP].id;
- try{const es=await getEntries();const r=await Engine.importEntries(es,(t,f)=>{ap.textContent='Importing '+t+' · '+Math.round(f*100)+'%'},()=>pid,!!tab);
-  delete ap.dataset.busy;ap.dataset.msg=r.total?`${r.added.length} files imported`+(r.updated.length?`, ${r.updated.length} updated`:'')+(r.skipped?`, ${r.skipped} already there`:'')+(tab?' · marked «tablet only»: remember to send them to the Synology from the Projects panel':''):'No audio files found';
-  if(r.failed.length)ap.dataset.msg+=' · not imported: '+r.failed.join(', ');
-  if(r.added.length){const m0=Engine.metaOf(r.added[0]);const c=ch[addK],inCh=r.added.filter(id=>Engine.metaOf(id).cat===c.name);addCat=inCh.length?c.name:m0.cat;r.added.filter(id=>Engine.metaOf(id).cat===addCat).forEach(id=>{if(!picked.includes(id))picked.push(id)})}
- }catch(err){delete ap.dataset.busy;ap.dataset.msg='Error: '+err.message}
- drawAdd()}
-$('aif').onchange=e=>{const l=[...e.target.files];e.target.value='';runImport(async()=>Engine.fromFiles(l),true)};
-$('aid').onchange=e=>{const l=[...e.target.files];e.target.value='';runImport(async()=>Engine.fromFiles(l),true)};
-$('aiz').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)runImport(()=>Engine.zipEntries(f))};
-$('aoth').onclick=()=>{addOth=!addOth;if(!addOth)addCat=ownCat(ch[addK]);drawAdd()};
+$('aif').onchange=async e=>{const l=[...e.target.files];e.target.value='';if(!l.length)return;const r=await importPick(l);addPrj=null;
+ if(r&&r.added.length){const pid=projects[curP].id,mine=r.added.filter(id=>Engine.metaOf(id)?.prj===pid);if(mine.length){const own=ownCat(ch[addK]),cats=mine.map(id=>Engine.metaOf(id).cat);addCat=cats.includes(own)?own:cats[0];mine.filter(id=>Engine.metaOf(id).cat===addCat).forEach(id=>{if(!picked.includes(id))picked.push(id)});$('apath').dataset.msg=mine.length+' new sounds: the ones in '+FOLD(addCat)+' are ticked, tap Add'}}
+ drawAdd()};
 $('acancel').onclick=()=>$('addw').classList.remove('on');
 $('addw').addEventListener('click',e=>{if(e.target.id==='addw')$('addw').classList.remove('on')});
 const cueOf=(id,c)=>{const m=Engine.metaOf(id),d=Math.max(.1,Math.round((m.dur||1)*100)/100);const it=L(m.name,d,{fid:id,loop:!!c.multi});return it};
-$('ago').onclick=()=>{const c=ch[addK];
- const items=picked.map(id=>cueOf(id,c));
+$('ago').onclick=async()=>{const c=ch[addK];let ids=picked.slice();
+ if(addPrj){const map=await Engine.copyTo(ids,projects[curP].id);ids=ids.map(id=>map[id]).filter(Boolean)}
+ const items=ids.map(id=>cueOf(id,c));
  if(c.kind==='list')c.cues.push(...items);else{slots(c);let sl=addSlot??(c.bank||0)*8,lost=0;items.forEach(it=>{let n=0;while(c.pads.some(p=>p.slot===sl)&&n<32){sl=(sl+1)%32;n++}if(n>=32){lost++;return}it.slot=sl;c.pads.push(it)});if(lost)setTimeout(()=>toast('Banks full: '+lost+' sounds not added'),1700)}
- $('addw').classList.remove('on');render();toast(items.length+(items.length>1?' sounds added to ':' sound added to ')+dn(c.name));
+ $('addw').classList.remove('on');render();toast(items.length+(items.length>1?' sounds':' sound')+(addPrj?' copied into this project and added to ':' added to ')+dn(c.name));
  const g=desk.children[addK].querySelector('.q.sc');if(c.kind==='list'&&g)g.scrollTop=g.scrollHeight};
 
 /* aggiungere un canale */
@@ -881,73 +887,152 @@ $('tw').addEventListener('click',e=>{if(e.target.id==='tw'){$('tw').classList.re
  const c=Object.assign({name,excl:false,vol:.8,state:'idle',left:0,i:0},T.mk());if(c.kind==='list')c.cues=[];else c.pads=[];
  ch.push(c);$('tw').classList.remove('on');render();desk.scrollTo({left:desk.scrollWidth,behavior:'smooth'});toast('Channel «'+dn(name)+'» added');if(c.kind==='list')setTimeout(()=>openAdd(ch.length-1),350)});
 
-/* aggiornamento da zip, backup delle scene, suoni aggiunti dal tablet */
+/* importare: zip, suoni, progetti salvati · salvare ed esportare i progetti */
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const normN=n=>n.toLowerCase().replace(/\s+/g,' ').trim();
+const normN=n=>String(n).toLowerCase().replace(/\s+/g,' ').trim();
 const stemOf=n=>n.replace(/\.zip$/i,'').replace(/\s*\(\d+\)$/,'').replace(/[ _-]\d{1,3}$/,'').trim();
-const newProject=n=>{const P={id:uid(),n,v:'',scenes:[{n:'Scene 1',t:stamp(),d:JSON.parse(JSON.stringify(base))}]};projects.push(P);return P};
-let iwBusy=false;
+const FOLD=c=>Engine.FOLDERS[c]||c;
+const blankD=()=>JSON.parse(JSON.stringify(base));
+const freeName=n=>{let c=n,k=2;while(projects.some(P=>normN(P.n)===normN(c)))c=n+' ('+(k++)+')';return c};
+const newProject=n=>{const P={id:uid(),n:freeName(n),t:stamp(),d:blankD()};projects.push(P);return P};
+const libOf=pid=>Engine.meta().filter(m=>m.prj===pid);
+let iwBusy=false,iwRes=null;
 const iwShow=h=>{$('iwb').innerHTML=h;$('iw').classList.add('on')};
-async function zipUpdate(file){
- const stem=stemOf(file.name),made=[],cache={};
- const prjOf=(parts,ci)=>{const nm=ci>0?parts[ci-1]:stem;const k=normN(nm);if(cache[k])return cache[k];
-  let P=projects.find(P=>normN(P.n)===k);if(!P&&ci<=0)P=projects[curP];if(!P){P=newProject(nm);made.push(P)}return cache[k]=P.id};
- iwBusy=true;iwShow(`<h3>Updating from «${esc(file.name)}»</h3><div class="prog"><i id="iop"></i></div><p id="iot">Reading the zip…</p>`);
- let r;try{r=await Engine.importEntries(await Engine.zipEntries(file),(t,f)=>{$('iop').style.width=Math.round(f*100)+'%';$('iot').textContent=t},prjOf,false)}
- catch(e){iwBusy=false;iwShow(`<h3>Couldn't read the zip</h3><p>${esc(e.message)}</p><div class="iwbar"><button class="kb" id="iocancel">Close</button></div>`);return}
- iwBusy=false;persist();
- const seen=new Set(r.seen),miss=Engine.meta().filter(m=>r.prjs.includes(m.prj)&&!seen.has(m.id)&&!m.tab);
- zipRes={miss:miss.map(m=>m.id),json:r.json};
- const pn=r.prjs.map(id=>projects.find(P=>P.id===id)?.n).filter(Boolean);
- iwShow(`<h3>Aggiornato ${pn.map(n=>'«'+esc(n)+'»').join(', ')||'—'}</h3>
-  <div class="sumg"><span><b>${r.added.length}</b>new</span><span><b>${r.updated.length}</b>changed</span><span><b>${r.skipped}</b>already there</span><span><b>${miss.length}</b>no longer in the zip</span></div>
-  ${r.failed.length?`<p><b>Not imported:</b> ${r.failed.map(esc).join(', ')}</p>`:''}
-  ${made.length?`<p>Created project ${made.map(P=>'«'+esc(P.n)+'»').join(', ')}.</p>`:''}
-  ${miss.length?`<p><b>These sounds are on the tablet but not in the zip.</b> If you remove them, they disappear from the scenes too.</p><div class="missl">${miss.map(m=>`<span>${esc(dn(m.cat))} › ${esc(m.name)}</span>`).join('')}</div><div class="iwbar"><button class="kb" id="zkeep">Keep them</button><button class="kb go" id="zdel">Remove these ${miss.length}</button></div>`:''}
-  ${r.json.length?`<p>The zip contains a scene backup (${esc(r.json[0].path.split('/').pop())}).</p><div class="iwbar"><button class="kb go" id="zjson">Load the scenes from the backup in the zip</button></div>`:''}
-  <p class="note2">The sounds are copied into the app: you can now delete «${esc(file.name)}» from Downloads.</p>
-  <div class="iwbar"><button class="kb" id="iocancel">Close</button></div>`);
+const iwClose=()=>{if(!iwBusy)$('iw').classList.remove('on')};
+// una domanda con più risposte: restituisce il valore scelto, o null
+function askChoice(title,text,opts){return new Promise(ok=>{iwRes=ok;iwShow(`<h3>${title}</h3>${text?`<p>${text}</p>`:''}<div class="chs">${opts.map(o=>`<button class="kb${o.go?' go':''}" data-v="${esc(o.v)}">${o.l}${o.d?`<small>${o.d}</small>`:''}</button>`).join('')}<button class="kb" data-v="">Cancel</button></div>`)})}
+const askFolder=(title,text)=>askChoice(title,text,Engine.CATS.map(c=>({v:c,l:esc(FOLD(c))})));
+function progShow(t){iwBusy=true;iwShow(`<h3>${t}</h3><div class="prog"><i id="iop"></i></div><p id="iot">Reading…</p>`)}
+const progFn=(t,f)=>{const a=$('iop'),b=$('iot');if(a)a.style.width=Math.round(f*100)+'%';if(b)b.textContent=t};
+const sumHtml=(r,miss)=>`<div class="sumg"><span><b>${r.added.length}</b>new</span><span><b>${r.updated.length}</b>changed</span><span><b>${r.skipped}</b>already there</span>${miss!=null?`<span><b>${miss}</b>no longer in the zip</span>`:''}</div>${r.failed.length?`<p><b>Not imported:</b> ${r.failed.map(esc).join(', ')}</p>`:''}`;
+const mergeR=(a,b)=>a?{added:a.added.concat(b.added),updated:a.updated.concat(b.updated),skipped:a.skipped+b.skipped,failed:a.failed.concat(b.failed),seen:a.seen.concat(b.seen),prjs:[...new Set(a.prjs.concat(b.prjs))],ids:Object.assign(a.ids,b.ids)}:b;
+
+// i suoni di un progetto salvato: prima dal file (percorso nello zip), poi per cartella e nome tra quelli già sul tablet
+function remapD(d,map,pid,files,base){const look=fid=>{if(map[fid])return map[fid];
+  if(files&&files[fid]){const k=(base?base+'/':'')+files[fid];if(imp.ids&&imp.ids[k])return imp.ids[k]}
+  const suf='/'+fid.split('/').slice(-2).join('/');const m=libOf(pid).find(m=>('/'+m.id).endsWith(suf));return m?m.id:null};
+ const miss=new Set();d.forEach(c=>(c.cues||c.pads||[]).forEach(q=>{if(!q.fid)return;const n=look(q.fid);if(n)q.fid=n;else miss.add(q.fid)}));return miss}
+let imp={};
+async function fromOthers(miss,d,pid){const all=Engine.meta(),map={};for(const fid of miss){const suf='/'+fid.split('/').slice(-2).join('/'),m=all.find(m=>('/'+m.id).endsWith(suf));if(m)map[fid]=m.id}
+ if(!Object.keys(map).length)return miss;const cp=await Engine.copyTo(Object.values(map),pid);const left=new Set();
+ d.forEach(c=>(c.cues||c.pads||[]).forEach(q=>{if(map[q.fid])q.fid=cp[map[q.fid]]||q.fid;else if(miss.has(q.fid))left.add(q.fid)}));return left}
+
+// un progetto salvato (.scamplayer.json): nuovo, o al posto di quello con lo stesso nome
+function parsePrj(txt){let o;try{o=JSON.parse(txt)}catch(e){return null}if(!o||o.app!=='scamplayer'||!o.project)return null;const B=o.project;
+ if(Array.isArray(B.d))return [{n:B.n,id:B.id,d:B.d,files:o.files||null}];
+ if(Array.isArray(B.scenes))return B.scenes.map(S=>({n:B.scenes.length>1?B.n+' – '+S.n:B.n,id:B.scenes.length>1?null:B.id,d:S.d,files:null}));return null}
+async function placePrj(B){const ex=projects.find(P=>(B.id&&P.id===B.id)||normN(P.n)===normN(B.n));let P;
+ if(ex){const v=await askChoice(`«${esc(B.n)}» is already on the tablet`,'Replace its channels and settings with the ones in the saved project, or keep both.',[{v:'rep',l:'Replace it',go:1},{v:'new',l:`Keep both`,d:'the saved one becomes «'+esc(freeName(B.n))+'»'}]);
+  if(!v)return null;if(v==='rep'){ex.d=B.d;ex.t=stamp();return ex}}
+ P={id:ex||!B.id||projects.some(P=>P.id===B.id)?uid():B.id,n:freeName(B.n||'Imported project'),t:stamp(),d:B.d};projects.push(P);return P}
+
+async function importZip(file){
+ let es;try{es=await Engine.zipEntries(file)}catch(e){iwBusy=false;iwShow(`<h3>Couldn't read the zip</h3><p>${esc(e.message)}</p><div class="chs"><button class="kb" data-v="">Close</button></div>`);return null}
+ const K=Engine.classify(es),stem=stemOf(file.name),pfo=it=>it.ci>0?it.parts[it.ci-1]:null;
+ // progetti salvati nello zip
+ const saved=[];for(const j of K.json){const L=parsePrj(await (await j.blob()).text());if(L)L.forEach(B=>saved.push({B,dir:j.path.split('/').slice(0,-1).join('/')}))}
+ const tgt={};let made=[],r=null,cur=projects[curP];
+ if(saved.length){for(const s of saved){iwBusy=false;const P=await placePrj(s.B);if(!P)continue;s.P=P;tgt['\u0001'+s.dir]=P.id}}
+ // cartelle dei progetti: quella sopra M-Beds, Sounds…
+ const groups=[...new Set(K.placed.map(pfo))];
+ const dirOf=it=>it.parts.slice(0,Math.max(0,it.ci)).join('/');
+ const savedFor=it=>{const d=dirOf(it);return saved.find(s=>s.P&&s.dir===d)};
+ const free=K.placed.filter(it=>!savedFor(it)),fg=[...new Set(free.map(pfo))];
+ if(fg.length===1){const g=fg[0],nm=g||stem,m=projects.find(P=>normN(P.n)===normN(nm));
+  if(m&&m===cur)tgt[g]=cur.id;
+  else{iwBusy=false;const v=await askChoice(`Import «${esc(file.name)}»`,`${free.length} sounds, already in their folders.`,[{v:'cur',l:`Into «${esc(cur.n)}»`,d:'the project in use',go:!m},...(m?[{v:'m',l:`Into «${esc(m.n)}»`,d:'same name as the folder in the zip',go:1}]:[{v:'new',l:`New project «${esc(nm)}»`}])]);
+   if(!v)return null;if(v==='cur')tgt[g]=cur.id;else if(v==='m')tgt[g]=m.id;else{const P=newProject(nm);made.push(P);tgt[g]=P.id}}}
+ else fg.forEach(g=>{const nm=g||stem,m=projects.find(P=>normN(P.n)===normN(nm));if(m)tgt[g]=m.id;else{const P=newProject(nm);made.push(P);tgt[g]=P.id}});
+ // suoni fuori dalle cartelle: si chiede dove metterli
+ let lc=null,lp=null;
+ if(K.loose.length){iwBusy=false;lp=fg.length===1?tgt[fg[0]]:saved.length===1&&saved[0].P?saved[0].P.id:cur.id;const pn=projects.find(P=>P.id===lp).n;
+  lc=await askFolder(`${K.loose.length} sound${K.loose.length>1?'s are':' is'} not in a folder`,`They go into «${esc(pn)}». Which folder?`+(K.placed.length?'':' ')+`<br><small>${K.loose.slice(0,6).map(x=>esc(x.e.path)).join(' · ')}${K.loose.length>6?' …':''}</small>`);
+  if(!lc&&!K.placed.length&&!saved.length)return null}
+ const items=K.placed.concat(lc?K.loose.map(x=>Object.assign(x,{cat:lc,ci:-1,loose:1})):[]);
+ progShow(`Importing «${esc(file.name)}»`);
+ imp={};r=await Engine.importEntries(items,progFn,it=>{if(it.loose)return lp;const s=savedFor(it);return s?s.P.id:tgt[pfo(it)]},false);imp=r;iwBusy=false;
+ // canali dei progetti salvati: suoni collegati ai file appena importati
+ let missN=0;for(const s of saved){if(!s.P)continue;const miss=await fromOthers(remapD(s.P.d,{},s.P.id,s.B.files,s.dir),s.P.d,s.P.id);missN+=miss.size;if(s.P===cur)load(s.P.d)}
+ imp={};
+ const upd=r.prjs.filter(id=>!made.some(P=>P.id===id)&&!saved.some(s=>s.P&&s.P.id===id));const seen=new Set(r.seen);
+ const miss=Engine.meta().filter(m=>upd.includes(m.prj)&&!seen.has(m.id)&&!m.ref);
+ persist();return {r,made,saved:saved.filter(s=>s.P).map(s=>s.P),miss,missN,name:file.name}}
+
+async function importSounds(files){const n=files.length,cur=projects[curP];
+ const cat=await askFolder(`Import ${n} sound${n>1?'s':''}`,`They go into «${esc(cur.n)}», all in the same folder. Which one?`);if(!cat)return null;
+ progShow(`Importing ${n} sound${n>1?'s':''}`);const items=Engine.fromFiles(files).map(e=>({e,parts:[e.path.split('/').pop()],cat,ci:-1}));
+ const r=await Engine.importEntries(items,progFn,()=>cur.id,true);iwBusy=false;return {r,made:[],saved:[],miss:[],missN:0,cat}}
+
+async function importProjectFile(f){const L=parsePrj(await f.text());if(!L){iwBusy=false;iwShow(`<h3>«${esc(f.name)}» is not a Scamplayer project</h3><div class="chs"><button class="kb" data-v="">Close</button></div>`);return null}
+ const out=[];let missN=0;for(const B of L){const P=await placePrj(B);if(!P)continue;const miss=await fromOthers(remapD(P.d,{},P.id,null),P.d,P.id);missN+=miss.size;out.push(P);if(P===projects[curP])load(P.d)}
+ persist();return {r:null,made:[],saved:out,miss:[],missN}}
+
+// un'unica entrata per importare: zip, suoni o progetti salvati, anche insieme
+async function importPick(list){
+ const zips=list.filter(f=>/\.zip$/i.test(f.name)),jsons=list.filter(f=>/\.json$/i.test(f.name)),auds=list.filter(f=>!zips.includes(f)&&!jsons.includes(f)&&Engine.AUD.test(f.name));
+ const other=list.length-zips.length-jsons.length-auds.length;
+ if(!zips.length&&!jsons.length&&!auds.length){toast('Pick a zip, audio files or a saved project (.scamplayer.json)');return null}
+ const res=[];try{
+ for(const z of zips){const x=await importZip(z);if(x)res.push(x)}
+ for(const j of jsons){const x=await importProjectFile(j);if(x)res.push(x)}
+ if(auds.length){const x=await importSounds(auds);if(x)res.push(x)}
+ }catch(e){iwBusy=false;iwShow(`<h3>Import stopped</h3><p>${esc(e.message)}</p><div class="chs"><button class="kb" data-v="">Close</button></div>`);return null}
+ if(!res.length){iwClose();return null}
+ let r=null;res.forEach(x=>{if(x.r)r=mergeR(r,x.r)});const made=res.flatMap(x=>x.made),saved=res.flatMap(x=>x.saved),miss=res.flatMap(x=>x.miss),missN=res.reduce((a,x)=>a+x.missN,0);
+ const touched=[...new Set([...(r?r.prjs:[]),...saved.map(P=>P.id)])].map(id=>projects.find(P=>P.id===id)).filter(Boolean);
+ zipRes={miss:miss.map(m=>m.id)};
+ // un solo progetto nuovo o importato: si apre
+ const open1=touched.length===1&&touched[0]!==projects[curP]&&(made.includes(touched[0])||saved.includes(touched[0]))?touched[0]:null;
+ iwShow(`<h3>Imported into ${touched.map(P=>'«'+esc(P.n)+'»').join(', ')||'—'}</h3>
+  ${r?sumHtml(r,zips.length&&!saved.length?miss.length:null):''}
+  ${made.length?`<p>Created project ${made.map(P=>'«'+esc(P.n)+'»').join(', ')}, with the folders M-Beds, Sounds, Loops, Breaks, P-List.</p>`:''}
+  ${saved.length?`<p>Channels and settings loaded for ${saved.map(P=>'«'+esc(P.n)+'»').join(', ')}.${missN?` <b>${missN} sound${missN>1?'s are':' is'} missing</b>: import ${missN>1?'them':'it'} too (a zip with all files).`:''}</p>`:''}
+  ${miss.length?`<p><b>These sounds are on the tablet but not in the zip.</b> If you remove them, they disappear from the channels too.</p><div class="missl">${miss.map(m=>`<span>${esc(FOLD(m.cat))} › ${esc(m.name)}</span>`).join('')}</div><div class="iwbar"><button class="kb" id="zkeep">Keep them</button><button class="kb go" id="zdel">Remove these ${miss.length}</button></div>`:''}
+  ${other?`<p>${other} file${other>1?'s':''} skipped: not audio, zip or project.</p>`:''}
+  ${zips.length?`<p class="note2">The sounds are copied into the app: you can now delete the zip from Downloads.</p>`:''}
+  <div class="chs">${open1?`<button class="kb go" data-open="${esc(open1.id)}">Open «${esc(open1.n)}»</button>`:''}<button class="kb" data-v="">Close</button></div>`);
+ if(projects[curP]&&!ch.some(c=>(c.cues||c.pads||[]).length))autoFill();
  render();head();if($('sw').classList.contains('on'))drawSw();
+ return r;
 }
 let zipRes=null;
 function dropFids(ids){const S=new Set(ids),f=c=>{if(c.cues){const cur=c.cues[c.i];c.cues=c.cues.filter(q=>!S.has(q.fid));c.i=Math.max(0,c.cues.indexOf(cur))}if(c.pads)c.pads=c.pads.filter(p=>!S.has(p.fid))};
- projects.forEach(P=>P.scenes.forEach(Sc=>Sc.d.forEach(f)));ch.forEach(c=>{if(c.state!=='idle'&&c.cues&&S.has(c.cues[c.i]?.fid))stopCh(c);f(c)})}
-// backup: un file .scamplayer.json con il progetto e tutte le sue scene
-const fname=n=>n.replace(/[\\/:*?"<>|]+/g,'_');
-const backupFile=P=>new File([JSON.stringify({app:'scamplayer',v:1,saved:new Date().toISOString(),project:P},null,1)],fname(P.n)+'.scamplayer.json',{type:'application/json'});
+ projects.forEach(P=>P.d.forEach(f));ch.forEach(c=>{if(c.state!=='idle'&&c.cues&&S.has(c.cues[c.i]?.fid))stopCh(c);f(c)})}
+const fname=n=>n.replace(/[\\/:*?"<>|]+/g,'_').trim()||'Project';
 async function shareFile(f,title){
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title});return 'shared'}catch(e){if(e.name==='AbortError')return 'abort'}}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);return 'download'}
-function applyBackup(txt,src){let o;try{o=JSON.parse(txt)}catch(e){toast('Invalid backup file');return}
- if(!o||o.app!=='scamplayer'||!o.project||!Array.isArray(o.project.scenes)){toast('This file is not a Scamplayer backup');return}
- const B=o.project,prev=JSON.stringify(projects);let P=projects.find(P=>P.id===B.id)||projects.find(P=>normN(P.n)===normN(B.n));
- if(P){const keep=P.id;Object.assign(P,B);P.id=keep}else{P=B;P.id=P.id||uid();projects.push(P)}
- const pi=projects.indexOf(P);if(pi===curP){curS=Math.min(curS,P.scenes.length-1);load(P.scenes[curS].d)}
- selP=pi;persist();head();if($('sw').classList.contains('on'))drawSw();
- toast('Scenes of «'+P.n+'» loaded from the backup'+(o.saved?' of '+new Date(o.saved).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''),()=>{projects=JSON.parse(prev);persist();load(projects[curP].scenes[curS].d);head();drawSw()})}
-// zip senza compressione per riportare sul Synology i suoni aggiunti dal tablet
+// zip senza compressione; i file restano sul disco (blob), si leggono solo per il CRC
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
-const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
-async function makeZip(files){const parts=[],cen=[];let off=0;const enc=new TextEncoder();
- for(const f of files){const nm=enc.encode(f.path),data=new Uint8Array(await f.blob.arrayBuffer()),crc=crc32(data);
-  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);
-  parts.push(h.buffer,nm,data);
-  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
-  cen.push(c.buffer,nm);off+=30+nm.length+data.length}
+async function crcBlob(b,onp){let c=0xFFFFFFFF;const CH=8<<20;for(let o=0;o<b.size;o+=CH){const u=new Uint8Array(await b.slice(o,o+CH).arrayBuffer());for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);if(onp)onp(Math.min(b.size,o+CH))}return (c^0xFFFFFFFF)>>>0}
+async function makeZip(files,onp){const parts=[],cen=[];let off=0,done=0;const D=new Date(),dt=(D.getHours()<<11|D.getMinutes()<<5|D.getSeconds()>>1),dd=((D.getFullYear()-1980)<<9|(D.getMonth()+1)<<5|D.getDate());const enc=new TextEncoder(),tot=files.reduce((a,f)=>a+f.blob.size,0)||1;
+ for(const f of files){const nm=enc.encode(f.path),sz=f.blob.size,crc=await crcBlob(f.blob,x=>onp&&onp(f.path,(done+x)/tot));done+=sz;
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);
+  parts.push(h.buffer,nm,f.blob);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  cen.push(c.buffer,nm);off+=30+nm.length+sz}
  const cs=cen.reduce((a,x)=>a+(x.byteLength??x.length),0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
  return new Blob([...parts,...cen,e.buffer],{type:'application/zip'})}
-const tabOnly=P=>Engine.meta().filter(m=>m.prj===P.id&&m.tab);
-async function sendTab(P){const l=tabOnly(P);if(!l.length){toast('No sounds added on the tablet in «'+P.n+'»');return}
- iwShow(`<h3>Preparing the zip…</h3><p>${l.length} sounds added on the tablet</p>`);
- const z=await makeZip(await Promise.all(l.map(async m=>({path:P.n+'/'+m.cat+'/'+m.id.split('/').pop(),blob:await Engine.getBlob(m.id,true)}))));
- const f=new File([z],fname(P.n)+' - from tablet.zip',{type:'application/zip'});
- iwShow(`<h3>Sounds added on the tablet</h3><p>The zip holds ${l.length} sounds, already in the right folders (${[...new Set(l.map(m=>dn(m.cat)))].join(', ')}). Send it with Synology Drive and unzip it in the parent folder: the sounds land in the folders of «${esc(P.n)}». After the next zip from the Synology they will no longer be marked «tablet only».</p><div class="iwbar"><button class="kb" id="iocancel">Close</button><button class="kb go" id="tshare">Share the zip</button></div>`);
+// salvare il progetto: solo impostazioni (.scamplayer.json) o con tutti i file (zip con le cartelle come sul Synology)
+async function exportPrj(P,all){if(P===projects[curP]&&isDirty())saveOver();
+ const used=new Set();P.d.forEach(c=>(c.cues||c.pads||[]).forEach(q=>q.fid&&used.add(q.fid)));
+ const ids=all?[...new Set([...libOf(P.id).map(m=>m.id),...used])]:[...used],files={},blobs=[];
+ if(all)progShow(`Preparing «${esc(P.n)}.zip»`);
+ for(const id of ids){const m=Engine.metaOf(id);if(!m)continue;let name=id.split('/').pop(),blob=null;
+  if(all){try{const x=await Engine.exportBlob(id);name=x.name;blob=x.blob}catch(e){continue}}
+  else if(/\.(mus|mpg|mpeg|mp2|mpa|m2a)$/i.test(name)&&!(await Engine.exportBlob(id).then(x=>x.name===name).catch(()=>true)))name=name.replace(/\.[^.]+$/,'')+'.wav';
+  let rel=FOLD(m.cat)+'/'+name;while(blobs.some(b=>b.rel===rel))rel=rel.replace(/(\.[^.]+)?$/,' 2$1');files[id]=rel;if(blob)blobs.push({rel,blob})}
+ const js=JSON.stringify({app:'scamplayer',v:2,saved:new Date().toISOString(),project:{id:P.id,n:P.n,t:P.t,d:P.d},files},null,1),fn=fname(P.n);
+ if(!all){const f=new File([js],fn+'.scamplayer.json',{type:'application/json'});const r=await shareFile(f,P.n);if(r==='download')toast('Project saved to Downloads: copy it to the project folder on the Synology');return}
+ const z=await makeZip([{path:fn+'/'+fn+'.scamplayer.json',blob:new Blob([js])},...Engine.CATS.map(c=>({path:fn+'/'+FOLD(c)+'/',blob:new Blob([])})),...blobs.map(b=>({path:fn+'/'+b.rel,blob:b.blob}))],(t,f)=>progFn('Reading '+t.split('/').pop(),f));
+ iwBusy=false;const f=new File([z],fn+'.zip',{type:'application/zip'}),mb=Math.round(z.size/1048576);
+ iwShow(`<h3>«${esc(f.name)}» is ready</h3><p>${blobs.length} sounds in the folders M-Beds, Sounds, Loops, Breaks, P-List, plus the project file${mb?' · '+mb+' MB':''}. Send it with Synology Drive and unzip it: you get the folder «${esc(fn)}» as on the NAS. Importing this zip on a tablet brings back the whole project.</p><div class="chs"><button class="kb go" id="tshare">Share the zip</button><button class="kb" data-v="">Close</button></div>`);
  $('tshare').onclick=async()=>{const r=await shareFile(f,f.name);if(r==='download')toast('Zip saved to Downloads')}}
 $('iw').addEventListener('click',async e=>{const id=e.target.id;
- if((id==='iw'||id==='iocancel')&&!iwBusy){$('iw').classList.remove('on');return}
- if(id==='zkeep'){e.target.parentElement.previousElementSibling.remove();e.target.parentElement.remove();return}
- if(id==='zdel'&&zipRes){const ids=zipRes.miss;await Engine.remove(ids);dropFids(ids);persist();render();head();toast(ids.length+' sounds removed from the tablet and the scenes');e.target.parentElement.previousElementSibling.remove();e.target.parentElement.remove();return}
- if(id==='zjson'&&zipRes){const j=zipRes.json[0];applyBackup(await (await j.blob()).text(),'zip');e.target.disabled=true;e.target.textContent='Scenes loaded'}});
+ const ob=e.target.closest('[data-open]');if(ob){iwClose();$('sw').classList.remove('on');openProject(projects.findIndex(P=>P.id===ob.dataset.open));return}
+ const vb=e.target.closest('[data-v]');if(vb||id==='iw'){if(iwRes){const r=iwRes;iwRes=null;$('iw').classList.remove('on');r(vb?vb.dataset.v||null:null);return}if(vb||id==='iw')iwClose();return}
+ if(id==='zkeep'){e.target.parentElement.previousElementSibling.remove();e.target.parentElement.previousElementSibling.remove();e.target.parentElement.remove();return}
+ if(id==='zdel'&&zipRes){const ids=zipRes.miss;await Engine.remove(ids);dropFids(ids);persist();render();head();toast(ids.length+' sounds removed from the tablet and the channels');e.target.parentElement.previousElementSibling.remove();e.target.parentElement.previousElementSibling.remove();e.target.parentElement.remove();return}});
 document.addEventListener('touchmove',e=>{if(dragging)e.preventDefault()},{passive:false});
 function openPick(k){
  const c=ch[k];$('pbox').style.setProperty('--c',c.c);
@@ -1133,87 +1218,134 @@ $('edel').onclick=()=>{const c=ec,p=eq,j=c.pads.indexOf(p);if(j<0)return;c.pads.
 $('eclose').onclick=()=>{pvEnd();if(eq)mixOf(eq);eq=null;$('ed').classList.remove('on');render();if($('pick').classList.contains('on'))openPick(+$('pick').dataset.k)};
 const ro2=new ResizeObserver(()=>eq&&drawWave());ro2.observe($('wave'));
 
-/* progetti e scene */
+/* progetti: ognuno ha i suoi suoni (cartelle M-Beds, Sounds, Loops, Breaks, P-List) e i canali con le impostazioni */
 const norm=r=>{delete r.fadeLeft;delete r.fade;delete r.zt;if(r.played){r.off=false}delete r.played;for(const k in r)if(r[k]===false||r[k]===undefined)delete r[k];return r};
 const RUN=['ms','pzT','nce','bank','state','left','fadeLeft','fade','pz','adv','ov','lov','sig','len','loop','zt','auto'];
-function snap(){ch.forEach(slots);return JSON.parse(JSON.stringify(ch.map(c=>{const o={};for(const k in c)if(!RUN.includes(k)||(k==='loop'&&c.kind!=='list'))o[k]=c[k];
+const kid=()=>'k'+Math.random().toString(36).slice(2,9);
+// ogni canale e ogni suono ha una chiave (k): serve ad annulla/ripeti per ritrovare ciò che sta suonando
+function snap(){ch.forEach(slots);const seen=new Set(),key=o=>{if(!o.k||seen.has(o.k))o.k=kid();seen.add(o.k)};ch.forEach(c=>{key(c);(c.cues||c.pads||[]).forEach(key)});
+ return JSON.parse(JSON.stringify(ch.map(c=>{const o={};for(const k in c)if(!RUN.includes(k)||(k==='loop'&&c.kind!=='list'))o[k]=c[k];
  if(c.cues){o.cues=c.cues.map(q=>norm({...q,state:'idle',left:0}));o.i=0}
  if(c.pads)o.pads=c.pads.map(p=>norm({...p,state:'idle',left:0,hold:undefined,zt:undefined}));return o})))}
-function variant(base,names){return base.map((c,k)=>{const o=JSON.parse(JSON.stringify(c));const nl=names[k];const arr=o.cues||o.pads;arr.splice(0,arr.length,...nl.map(([n,d,x])=>{const q=JSON.parse(JSON.stringify(arr[0]||{}));const t=L(n,d,{loop:c.name==='Loop'||!!x});return t}));return o})}
 const base=snap();
-let projects=[{n:'Test Show',v:'',scenes:[{n:'Scene 1',t:'',d:base}]}];
-let curP=0,curS=0,selP=0,ask=null,keepPl=true;
-try{const sv=JSON.parse(localStorage.getItem('scamplayer-progetti')||'null');if(sv&&sv.projects){if(sv.keepPl!=null)keepPl=sv.keepPl;projects=sv.projects;projects.forEach(P=>P.scenes.forEach(S=>S.d.forEach(c=>{if(c.kind==='list'&&c.name==='Sottofondi'&&c.pofMode==null){c.pofMode=true;c.pof=true;delete c.excl}})));curP=sv.curP;curS=sv.curS;selP=curP;load(projects[curP].scenes[curS].d,true)}}catch(e){}
-if(projects.some(P=>!P.id)){projects.forEach(P=>{P.id??=uid()});persist()}
-// bozza: le modifiche non ancora salvate sopravvivono a un aggiornamento dell'app o a una chiusura
-const BZ='scamplayer-bozza';
-try{const bz=JSON.parse(localStorage.getItem(BZ)||'null');if(bz&&bz.p===projects[curP].id&&bz.s===curS&&Array.isArray(bz.d))load(bz.d,true)}catch(e){}
-let bzLast='';
-function persist(){try{localStorage.setItem('scamplayer-progetti',JSON.stringify({projects,curP,curS,keepPl}))}catch(e){}}
+const PK='scamplayer-progetti',BZ='scamplayer-bozza';
 const noPl=d=>keepPl?d.filter(c=>!c.playlist):d;
-const AN_F=new Set(['mix','ain','an','bank','bp','sq','ag','agl']),jsD=d=>JSON.stringify(d,(k,v)=>AN_F.has(k)?undefined:v);
-const isDirty=()=>jsD(noPl(snap()))!==jsD(noPl(projects[curP].scenes[curS].d));
-let stArm=-1,stArmT=0;
-function drawTabs(){const P=projects[curP],h=P.scenes.map((S,i)=>`<button data-s="${i}" aria-pressed="${i===curS}" class="${i===stArm?'arm':''}">${i+1}<small>${esc(S.n)}</small></button>`).join('');if($('stabs').innerHTML!==h)$('stabs').innerHTML=h}
-$('stabs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s,P=projects[curP];if(i===curS){stArm=-1;drawTabs();return}
- if(isDirty()&&!(stArm===i&&Date.now()-stArmT<4000)){stArm=i;stArmT=Date.now();drawTabs();toast('«'+P.scenes[curS].n+'» has unsaved changes: tap '+(i+1)+' again to change scene');setTimeout(()=>{if(stArm===i&&Date.now()-stArmT>=3900){stArm=-1;drawTabs()}},4000);return}
- stArm=-1;curS=i;load(P.scenes[i].d);persist();head();toast((i+1)+' · '+P.scenes[i].n)});
-function head(){drawTabs();const P=projects[curP],S=P.scenes[curS];{const dd=isDirty();try{if(dd){const v=JSON.stringify({p:P.id,s:curS,d:snap()});if(v!==bzLast){localStorage.setItem(BZ,v);bzLast=v}}else if(bzLast!=='-'){localStorage.removeItem(BZ);bzLast='-'}}catch(e){}}$('pjn').textContent=P.n;$('scn').textContent=(curS+1)+' · '+S.n;const d=isDirty();$('dirty').textContent=d?'· unsaved changes':'';$('save').classList.toggle('on',d)}
+const AN_F=new Set(['mix','ain','an','bank','bp','sq','ag','agl','k']),jsD=d=>JSON.stringify(d,(k,v)=>AN_F.has(k)?undefined:v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v);
+let projects=[{id:uid(),n:'New project 1',t:'',d:base}];
+let hist=[],hp=-1,curP=0,ask=null,keepPl=true,stArm=-1,stArmT=0,bzLast='';
+try{const sv=JSON.parse(localStorage.getItem(PK)||'null');if(sv&&sv.projects&&sv.projects.length){if(sv.keepPl!=null)keepPl=sv.keepPl;
+ if(sv.v===2){projects=sv.projects;curP=sv.curP|0}
+ else{// prima c'erano le scene: ogni scena diventa un progetto (i suoni vengono copiati quando la libreria è pronta)
+  const out=[];let cur=0;sv.projects.forEach((P,pi)=>{P.id??=uid();const many=P.scenes.length>1;P.scenes.forEach((S,si)=>{if(pi===sv.curP&&si===sv.curS)cur=out.length;
+   const Q={id:si===0?P.id:uid(),n:many?P.n+' – '+S.n:P.n,t:S.t,d:S.d};if(si>0)Q.from=P.id;out.push(Q)})});
+  try{const bz=JSON.parse(localStorage.getItem(BZ)||'null');if(bz&&bz.s!=null){if(bz.p===sv.projects[sv.curP]?.id&&bz.s===sv.curS)localStorage.setItem(BZ,JSON.stringify({p:out[cur].id,d:bz.d}));else localStorage.removeItem(BZ)}}catch(e){}
+  projects=out;curP=cur;localStorage.setItem(PK+'-scene',JSON.stringify(sv))}
+ projects.forEach(P=>P.d.forEach(c=>{if(c.kind==='list'&&c.name==='Sottofondi'&&c.pofMode==null){c.pofMode=true;c.pof=true;delete c.excl}}));
+ curP=Math.max(0,Math.min(curP,projects.length-1));load(projects[curP].d,true)}}catch(e){console.warn(e)}
+// bozza: le modifiche non ancora salvate sopravvivono a un aggiornamento dell'app o a una chiusura
+try{const bz=JSON.parse(localStorage.getItem(BZ)||'null');if(bz&&bz.p===projects[curP].id&&Array.isArray(bz.d))load(bz.d,true)}catch(e){}
+function persist(){try{localStorage.setItem(PK,JSON.stringify({v:2,projects,curP,keepPl}))}catch(e){}}
+persist();
+const isDirty=()=>jsD(noPl(snap()))!==jsD(noPl(projects[curP].d));
+
+/* annulla / ripeti: la cronologia del progetto aperto */
+function histTick(){const d=snap(),s=jsD(d);if(hp>=0&&hist[hp].s===s)return;hist.splice(hp+1);hist.push({s,d});if(hist.length>80)hist.shift();hp=hist.length-1}
+function histReset(){hist=[];hp=-1;histTick()}
+const QRUN=['state','left','fadeLeft','fade','zt','played','hold'],chRun=(c,k)=>RUN.includes(k)&&!(k==='loop'&&c.kind!=='list');
+// applica uno stato salvato senza interrompere quello che suona
+function applyD(d){const nw=JSON.parse(JSON.stringify(d)),old=new Map(ch.map(c=>[c.k,c]));
+ const out=nw.map(nc=>{const lc=old.get(nc.k);if(!lc||lc.kind!==nc.kind){if(nc.cues)Object.assign(nc,{state:'idle',left:0,i:0});return nc}old.delete(nc.k);
+  const cur=lc.cues?lc.cues[lc.i]:null,busy=q=>lc.cues?(q===cur&&lc.state!=='idle'):(q.state!=='idle'||q.hold>0);
+  const live=new Map((lc.cues||lc.pads||[]).map(q=>[q.k,q]));
+  const items=(nc.cues||nc.pads||[]).map(nq=>{const lq=live.get(nq.k);if(lq&&busy(lq)){live.delete(nq.k);for(const k in lq)if(!QRUN.includes(k))delete lq[k];for(const k in nq)if(!QRUN.includes(k))lq[k]=nq[k];return lq}return nq});
+  for(const q of live.values())if(busy(q)){if(lc.cues)stopCh(lc);else q.state='idle'}
+  for(const k in lc)if(!chRun(lc,k))delete lc[k];for(const k in nc)if(!chRun(nc,k)&&k!=='cues'&&k!=='pads')lc[k]=nc[k];
+  if(nc.cues){lc.cues=items;const j=items.indexOf(cur);lc.i=j>=0?j:Math.max(0,Math.min(lc.i|0,items.length-1))}else lc.pads=items;
+  lc.sig=null;return lc});
+ for(const c of old.values())if(playing(c))stopCh(c);
+ ch.splice(0,ch.length,...out)}
+function undoRedo(dir){histTick();const j=hp+dir;if(j<0||j>=hist.length)return;hp=j;applyD(hist[j].d);render();head();toast(dir<0?'Undone':'Redone')}
+$('undob').onclick=()=>undoRedo(-1);$('redob').onclick=()=>undoRedo(1);
+
 function load(d,quiet){const nw=JSON.parse(JSON.stringify(d));nw.forEach(c=>{if(c.cues){c.state='idle';c.left=0;c.i=0}});
  const merge=()=>{if(keepPl&&!quiet){const live=ch.filter(c=>c.playlist);if(live.length){const out=[];let used=0;nw.forEach(c=>{if(c.playlist){if(used<live.length)out.push(live[used++])}else out.push(c)});while(used<live.length)out.push(live[used++]);return out}}return nw};
- if(!quiet&&ch.some(c=>playing(c)&&!(keepPl&&c.playlist))){ch.forEach(c=>{if(!(keepPl&&c.playlist))fadeCh(c,fadeT)});setTimeout(()=>{ch.splice(0,ch.length,...merge());render();head()},fadeT*1000)}else{ch.splice(0,ch.length,...merge());if(!quiet){render();head()}}}
+ const done=()=>histReset();
+ if(!quiet&&ch.some(c=>playing(c)&&!(keepPl&&c.playlist))){ch.forEach(c=>{if(!(keepPl&&c.playlist))fadeCh(c,fadeT)});setTimeout(()=>{ch.splice(0,ch.length,...merge());done();render();head()},fadeT*1000)}else{ch.splice(0,ch.length,...merge());done();if(!quiet){render();head()}}}
 const stamp=()=>{const d=new Date();return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+', '+d.toTimeString().slice(0,5)};
-function drawSw(){
- $('pl').innerHTML=projects.map((P,i)=>`<button data-p="${i}" aria-pressed="${i===selP}"><b>${esc(P.n)}</b><small>${P.v?esc(P.v)+' · ':''}${P.scenes.length} scene${P.scenes.length>1?'s':''}</small></button>`).join('')+'<button class="new" id="newp">+ New project</button>';
- const P0=projects[selP],nt=tabOnly(P0).length;
- $('ioc').innerHTML=`<h4>Sounds and backup of «${esc(P0.n)}»</h4><div class="ie"><label class="iob">↓ Update sounds from zip<small>from the Synology: adds only what's new</small><input id="uz" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></label><button class="iob" id="bk">↑ Send scene backup<small>a .scamplayer.json file to put on the Synology</small></button><label class="iob">↓ Load a backup<small>restores the scenes from a .scamplayer.json file</small><input id="ub" type="file" accept=".json,application/json" hidden></label><button class="iob" id="tz" ${nt?'':'disabled'}>↑ Sounds added on the tablet (${nt})<small>${nt?'zip to bring back to the Synology':'nothing to bring back'}</small></button></div>`;
- $('uz').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)zipUpdate(f)};
- $('ub').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)applyBackup(await f.text(),'file')};
- const P=projects[selP];$('slh').textContent='Scenes of '+P.n;
- $('sl').innerHTML=P.scenes.map((S,i)=>{const cur=selP===curP&&i===curS,id=selP+':'+i;
-  if(ask&&ask.id===id&&ask.t==='ren')return `<div class="sr"><input id="renin" value="${esc(S.n)}" maxlength="40"><button data-a="renok" data-s="${i}">OK</button><button data-a="no">Cancel</button><span></span><span></span></div>`;
-  if(ask&&ask.id===id&&ask.t==='del')return `<div class="sr"><span><b>Delete ${esc(S.n)}?</b><small>This can't be undone</small></span><button class="yes" data-a="delok" data-s="${i}">Delete</button><button data-a="no">No</button><span></span><span></span></div>`;
-  return `<div class="sr ${cur?'cur':''}"><span><b><em class="sn">${i+1}</em>${esc(S.n)}</b><small>${cur?'<span class="in">in use</span> · ':''}saved ${esc(S.t)} · ${S.d.reduce((a,c)=>a+(c.cues||c.pads).length,0)} sounds</small></span><button class="ld" data-a="ld" data-s="${i}">${cur?'Reload':'Load'}</button><button data-a="dup" data-s="${i}">Duplicate</button><button data-a="ren" data-s="${i}">Rename</button><button class="rm" data-a="del" data-s="${i}" ${P.scenes.length<2?'disabled':''}>Delete</button></div>`}).join('');
- $('saveover').textContent='Save to «'+projects[curP].scenes[curS].n+'»';
-}
-$('kp').onclick=()=>{keepPl=!keepPl;$('kp').setAttribute('aria-pressed',keepPl);persist();toast(keepPl?'The Playlist stays as it is when you change scene':'Changing scene replaces the Playlist too')};
-$('showb').onclick=()=>{$('kp').setAttribute('aria-pressed',keepPl);selP=curP;ask=null;drawSw();$('sw').classList.add('on')};
+const nSounds=d=>d.reduce((a,c)=>a+(c.cues||c.pads||[]).length,0);
+
+// le linguette in alto: un tocco apre il progetto (con modifiche non salvate serve un secondo tocco)
+function drawTabs(){const h=projects.map((P,i)=>`<button data-s="${i}" aria-pressed="${i===curP}" class="${i===stArm?'arm':''}">${i+1}<small>${esc(P.n)}</small></button>`).join('');if($('stabs').innerHTML!==h)$('stabs').innerHTML=h}
+$('stabs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s;if(i===curP){stArm=-1;drawTabs();return}
+ if(isDirty()&&!(stArm===i&&Date.now()-stArmT<4000)){stArm=i;stArmT=Date.now();drawTabs();toast('«'+projects[curP].n+'» has unsaved changes: tap '+(i+1)+' again to open «'+projects[i].n+'» without saving');setTimeout(()=>{if(stArm===i&&Date.now()-stArmT>=3900){stArm=-1;drawTabs()}},4000);return}
+ stArm=-1;openProject(i)});
+function openProject(i){if(i<0||i>=projects.length)return;if(i===curP){$('sw').classList.remove('on');return}
+ try{localStorage.removeItem(BZ);bzLast='-'}catch(e){}
+ curP=i;ask=null;const fd=ch.some(c=>playing(c)&&!(keepPl&&c.playlist));load(projects[i].d);setTimeout(()=>{if(projects[curP]===projects[i])autoFill()},fd?fadeT*1000+100:0);persist();head();if($('sw').classList.contains('on'))drawSw();toast((i+1)+' · '+projects[i].n)}
+function head(){drawTabs();const P=projects[curP],d=isDirty();
+ try{if(d){const v=JSON.stringify({p:P.id,d:snap()});if(v!==bzLast){localStorage.setItem(BZ,v);bzLast=v}}else if(bzLast!=='-'){localStorage.removeItem(BZ);bzLast='-'}}catch(e){}
+ histTick();
+ $('pjn').textContent=P.n;$('scn').textContent=nSounds(ch)+' sounds';$('dirty').textContent=d?'· unsaved changes':'';$('save').classList.toggle('on',d);$('save').disabled=!d;
+ $('undob').disabled=hp<=0;$('redob').disabled=hp>=hist.length-1}
+
+function drawSw(){const P0=projects[curP],dd=isDirty();
+ $('pl').innerHTML=projects.map((P,i)=>{const cur=i===curP,nf=libOf(P.id).length;
+  if(ask&&ask.i===i&&ask.t==='ren')return `<div class="sr"><input id="renin" value="${esc(P.n)}" maxlength="50"><button class="ld" data-a="renok" data-s="${i}">OK</button><button data-a="no">Cancel</button><span></span></div>`;
+  if(ask&&ask.i===i&&ask.t==='del')return `<div class="sr"><span><b>Delete «${esc(P.n)}» from the tablet?</b><small>Its channels and its ${nf} sounds are removed from the app. Files on the Synology, in Downloads or on a USB stick are not touched.</small></span><button class="yes" data-a="delok" data-s="${i}">Delete</button><button data-a="no">No</button><span></span></div>`;
+  if(ask&&ask.i===i&&ask.t==='open')return `<div class="sr"><span><b>«${esc(P0.n)}» has unsaved changes</b><small>Save them before opening «${esc(P.n)}»?</small></span><button class="ld" data-a="saveopen" data-s="${i}">Save and open</button><button data-a="justopen" data-s="${i}">Don't save</button><button data-a="no">Cancel</button></div>`;
+  return `<div class="sr ${cur?'cur':''}"><span><b><em class="sn">${i+1}</em>${esc(P.n)}</b><small>${cur?'<span class="in">open</span> · ':''}${P.t?'saved '+esc(P.t)+' · ':''}${nSounds(cur?ch:P.d)} in the channels · ${nf} files</small></span>${cur?(dd?`<button class="ld" data-a="save">Save</button>`:'<span></span>'):`<button class="ld" data-a="ld" data-s="${i}">Open</button>`}<button data-a="ren" data-s="${i}">Rename</button><button class="rm" data-a="del" data-s="${i}">Delete</button></div>`}).join('')+'<button class="sr new" id="newp">+ New project</button>';
+ $('ioc').innerHTML=`<h4>«${esc(P0.n)}»</h4><div class="ie"><label class="iob">↓ Import<small>a zip from the Synology, sounds, or a saved project</small><input id="uz" type="file" multiple hidden></label><button class="iob" id="bk">↑ Save project<small>channels and settings only: a small .scamplayer.json file</small></button><button class="iob" id="bkz">↑ Save project with all files<small>a zip with the folders M-Beds, Sounds, Loops, Breaks, P-List</small></button></div>`;
+ $('uz').onchange=e=>{const l=[...e.target.files];e.target.value='';if(l.length)importPick(l)};
+ $('kp').setAttribute('aria-pressed',keepPl)}
+$('kp').onclick=()=>{keepPl=!keepPl;$('kp').setAttribute('aria-pressed',keepPl);persist();toast(keepPl?'The Playlist stays as it is when you open another project':'Opening another project replaces the Playlist too')};
+$('showb').onclick=()=>{ask=null;drawSw();$('sw').classList.add('on')};
 $('swclose').onclick=()=>$('sw').classList.remove('on');
 $('sw').addEventListener('click',e=>{
  if(e.target.id==='sw'){$('sw').classList.remove('on');return}
- const pb=e.target.closest('[data-p]');if(pb){selP=+pb.dataset.p;ask=null;drawSw();return}
- if(e.target.closest('#bk')){const P=projects[selP];if(selP===curP&&isDirty())toast('Warning: the scene in use has unsaved changes, they are not in the backup');shareFile(backupFile(P),P.n).then(r=>{if(r==='download')toast('Backup saved to Downloads: copy it to the project folder on the Synology')});return}
- if(e.target.closest('#tz')){sendTab(projects[selP]);return}
- if(e.target.id==='newp'){projects.push({id:uid(),n:'New project '+(projects.length+1),v:'',scenes:[{n:'Scene 1',t:stamp(),d:JSON.parse(JSON.stringify(base))}]});selP=projects.length-1;persist();drawSw();toast('Project created with the current scene: rename it as you like');return}
- const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.s,P=projects[selP];
- if(a==='ld'){curP=selP;curS=i;load(P.scenes[i].d);persist();drawSw();toast('Loaded «'+P.scenes[i].n+'»');$('sw').classList.remove('on')}
- if(a==='ren'){ask={id:selP+':'+i,t:'ren'};drawSw();$('renin').focus()}
- if(a==='renok'){const v=$('renin').value.trim();if(v)P.scenes[i].n=v;ask=null;persist();drawSw();head()}
- if(a==='del'){ask={id:selP+':'+i,t:'del'};drawSw()}
- if(a==='delok'){P.scenes.splice(i,1);if(selP===curP){if(curS===i)curS=0;else if(curS>i)curS--}ask=null;persist();drawSw();head()}
+ if(e.target.closest('#bk')){exportPrj(projects[curP],false);return}
+ if(e.target.closest('#bkz')){exportPrj(projects[curP],true);return}
+ if(e.target.id==='newp'){const P=newProject('New project '+(projects.length+1));persist();const i=projects.length-1;if(isDirty()){ask={i,t:'open'};drawSw();return}openProject(i);ask={i,t:'ren'};drawSw();const r=$('renin');if(r){r.focus();r.select()}toast('New project, with the folders M-Beds, Sounds, Loops, Breaks, P-List');return}
+ const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.s,P=projects[i];
+ if(a==='ld'){if(isDirty()){ask={i,t:'open'};drawSw();return}openProject(i);$('sw').classList.remove('on')}
+ if(a==='saveopen'){saveOver();openProject(i);$('sw').classList.remove('on')}
+ if(a==='justopen'){openProject(i);$('sw').classList.remove('on')}
+ if(a==='save'){saveOver()}
+ if(a==='ren'){ask={i,t:'ren'};drawSw();const r=$('renin');r.focus();r.select()}
+ if(a==='renok'){const v=$('renin').value.trim();if(v)P.n=v;ask=null;persist();drawSw();head()}
+ if(a==='del'){ask={i,t:'del'};drawSw()}
+ if(a==='delok'){ask=null;delPrj(i)}
  if(a==='no'){ask=null;drawSw()}
- if(a==='dup'){const S=P.scenes[i];let nn=S.n+' (copy)';while(P.scenes.some(x=>x.n===nn))nn+=' 2';P.scenes.splice(i+1,0,{n:nn,t:stamp(),d:JSON.parse(JSON.stringify(S.d))});if(selP===curP&&curS>i)curS++;persist();drawSw();toast('Created «'+nn+'» with the same sounds as «'+S.n+'»')}
 });
-const _sa=()=>{const v=$('nsn').value.trim()||('Scene '+(projects[curP].scenes.length+1));const P=projects[curP];P.scenes.push({n:v,t:stamp(),d:snap()});curS=P.scenes.length-1;selP=curP;$('nsn').value='';persist();drawSw();head();toast('Saved as «'+v+'»')};
-const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
-function nextName(n,P){const m=n.match(/^(.*?)(\b[IVX]+|\d+)\s*$/);let c;if(m){const r=ROM.indexOf(m[2]);c=r>=0&&r<ROM.length-1?m[1]+ROM[r+1]:/\d+/.test(m[2])?m[1]+(+m[2]+1):n+' (copia)'}else c=n+' (copia)';while(P.scenes.some(S=>S.n===c))c+=' bis';return c}
-$('newact').onclick=()=>{const P=projects[curP],nn=$('nsn').value.trim()||nextName(P.scenes[P.scenes.length-1].n,P);P.scenes.push({n:nn,t:stamp(),d:snap()});curS=P.scenes.length-1;selP=curP;$('nsn').value='';persist();drawSw();head();toast('Created «'+nn+'»: same sounds, ready to edit')};
-const saveOver=()=>{const S=projects[curP].scenes[curS];S.d=snap();S.t=stamp();persist();head();if($('sw').classList.contains('on'))drawSw();toast('Saved to «'+S.n+'»')};
-$('saveover').onclick=saveOver;
+$('sw').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='renin')$('sw').querySelector('[data-a=renok]')?.click()});
+async function delPrj(i){const P=projects[i],ids=libOf(P.id).map(m=>m.id);
+ if(i===curP){ch.forEach(c=>{if(playing(c))stopCh(c)});try{localStorage.removeItem(BZ);bzLast='-'}catch(e){}}
+ projects.splice(i,1);if(!projects.length)newProject('New project 1');
+ if(i===curP){curP=Math.min(i,projects.length-1);load(projects[curP].d,true)}else if(i<curP)curP--;
+ persist();render();head();drawSw();
+ await Engine.remove(ids);toast('«'+P.n+'» deleted'+(ids.length?' with its '+ids.length+' sounds':''))}
+// suoni di altri progetti finiti nei canali (per esempio la Playlist tenuta aprendo un progetto): copiati in questo
+async function adoptLive(){const P=projects[curP],need=new Set();ch.forEach(c=>(c.cues||c.pads||[]).forEach(q=>{const m=q.fid&&Engine.metaOf(q.fid);if(m&&m.prj!==P.id)need.add(q.fid)}));if(!need.size)return;
+ const map=await Engine.copyTo([...need],P.id),fix=d=>d.forEach(c=>(c.cues||c.pads||[]).forEach(q=>{if(map[q.fid])q.fid=map[q.fid]}));fix(ch);fix(P.d);hist.forEach(h=>{fix(h.d);h.s=jsD(h.d)});persist()}
+const saveOver=()=>{const P=projects[curP];P.d=snap();P.t=stamp();persist();head();if($('sw').classList.contains('on'))drawSw();toast('«'+P.n+'» saved');adoptLive()};
 $('addch').onclick=()=>{$('sw').classList.remove('on');openTypes()};$('save').onclick=saveOver;
 setInterval(head,700);head();
 render();
-Engine.ready.then(async()=>{
- // file importati prima dei progetti: vanno al progetto che li usa (o a quello in uso)
- const old=Engine.meta().filter(m=>!m.prj||!projects.some(P=>P.id===m.prj));
- if(old.length){const by={};old.forEach(m=>{const P=projects.find(P=>P.scenes.some(S=>S.d.some(c=>(c.cues||c.pads||[]).some(q=>q.fid===m.id))))||projects[curP];(by[P.id]??=[]).push(m.id)});
-  for(const pid in by)await Engine.setPrj(by[pid],pid)}
- const lib=Engine.meta().filter(m=>m.prj===projects[curP].id);if(!lib.length||ch.some(c=>(c.cues||c.pads||[]).length))return;
+// la prima volta, con i canali vuoti: i suoni del progetto vanno nei canali secondo la loro cartella
+function autoFill(){const lib=libOf(projects[curP].id);if(!lib.length||ch.some(c=>(c.cues||c.pads||[]).length))return 0;
  const by=n=>ch.find(c=>c.name===n);
  const sorted=lib.slice().sort((a,b)=>a.name.localeCompare(b.name,'it',{numeric:true}));
  if(sorted.some(m=>m.cat==='Playlist')&&!ch.some(c=>c.playlist)){const T=TYPES.find(t=>t.n==='Playlist');ch.push(Object.assign({name:'Playlist',excl:false,vol:.83,state:'idle',left:0,i:0,cues:[]},T.mk()))}
- sorted.forEach(m=>{const c=m.cat==='Playlist'?ch.find(x=>x.playlist):by(m.cat)||by(m.dur>120?'Sottofondi':'Suoni');const it=cueOf(m.id,c);if(c.kind==='list')c.cues.push(it);else{slots(c);let sl=0;while(c.pads.some(p=>p.slot===sl))sl++;if(sl<32){it.slot=sl;c.pads.push(it)}}});
- const S=projects[curP].scenes[curS];S.d=snap();S.t=stamp();persist();render();head();toast(lib.length+' library files loaded into the channels');
+ sorted.forEach(m=>{const c=m.cat==='Playlist'?ch.find(x=>x.playlist):by(m.cat)||by(m.dur>120?'Sottofondi':'Suoni');if(!c)return;const it=cueOf(m.id,c);if(c.kind==='list')c.cues.push(it);else{slots(c);let sl=0;while(c.pads.some(p=>p.slot===sl))sl++;if(sl<32){it.slot=sl;c.pads.push(it)}}});
+ const P=projects[curP];P.d=snap();P.t=stamp();persist();render();head();toast(lib.length+' sounds of the project placed in the channels');return lib.length}
+Engine.ready.then(async()=>{
+ // file importati prima dei progetti: vanno al progetto che li usa (o a quello in uso)
+ const old=Engine.meta().filter(m=>!m.prj||!projects.some(P=>P.id===m.prj||P.from===m.prj));
+ if(old.length){const by={};old.forEach(m=>{const P=projects.find(P=>P.d.some(c=>(c.cues||c.pads||[]).some(q=>q.fid===m.id)))||projects[curP];(by[P.from||P.id]??=[]).push(m.id)});
+  for(const pid in by)await Engine.setPrj(by[pid],pid)}
+ // progetti nati dalle scene: ricevono una copia dei suoni del progetto da cui vengono
+ for(const P of projects.filter(P=>P.from)){const map=await Engine.copyTo(libOf(P.from).map(m=>m.id),P.id),fix=d=>d.forEach(c=>(c.cues||c.pads||[]).forEach(q=>{if(map[q.fid])q.fid=map[q.fid]}));
+  fix(P.d);if(P===projects[curP]){fix(ch);hist.forEach(h=>fix(h.d))}delete P.from}
+ persist();autoFill();render();head();
 }).catch(e=>toast('Library not available: '+e.message));
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
 const OROWS=[{k:'al',l:'Auto level',d:'Music Beds, Breaks and Playlist: every track is brought to the same perceived loudness (LUFS, EBU R128), not to its peak. Your Level in the editor is added on top.',b:1},
@@ -1222,7 +1354,7 @@ const OROWS=[{k:'al',l:'Auto level',d:'Music Beds, Breaks and Playlist: every tr
  {k:'st',l:'Start · threshold',d:'The first point above this level is where the sound starts. The higher it is, the more gets cut: −40 dB keeps soft attacks.',u:' dB',st:1,min:-70,max:-3},
  {k:'pre',l:'Start · pre-roll',d:'How much earlier than that point the sound starts, so the attack is not cut.',u:' ms',st:10,min:0,max:500},
  {k:'spt',l:'Speech · level target',d:'Pads marked Speech (in the editor) are brought to this loudness. Your Level in the editor is added on top. Peaks are kept below −1 dB.',u:' LUFS',st:1,min:-30,max:-8},
- {k:'fade',l:'FADE ALL · time',d:'How long FADE ALL takes to fade everything out. Loading a scene fades the playing sounds over the same time.',u:' s',st:.5,min:.5,max:20},
+ {k:'fade',l:'FADE ALL · time',d:'How long FADE ALL takes to fade everything out. Opening another project fades the playing sounds over the same time.',u:' s',st:.5,min:.5,max:20},
  {k:'out',l:'Automix · out threshold',d:'The next track comes in when the current one drops below this level for the last time.',u:' dB',st:1,min:-70,max:-6},
  {k:'win',l:'Automix · end window',d:'Silence is searched for only in the last seconds of the track. If it is all below the threshold, the next track comes in at this distance from the end.',u:' s',st:5,min:5,max:60},
  {k:'trim',l:'Sequence · trim silence at the end',d:'In Sequence, the next track starts right after the last sound of this one, skipping the silence at the end. Your OUT point still applies.',b:1},
@@ -1259,7 +1391,7 @@ async function analyzePl(){if(anBusy)return;anBusy=true;let n=0;
  }finally{anBusy=false}
  if(n)toast('Analysed '+n+(n>1?' sounds':' sound')+' for automix and level')}
 setInterval(analyzePl,3000);
-window._ch=()=>ch;window._dk=()=>DK;
+window._ch=()=>ch;window._p=()=>({projects,curP});window._dk=()=>DK;
 if('serviceWorker' in navigator&&location.protocol!=='file:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!ch.some(playing))location.reload()})}
 }
 </script>

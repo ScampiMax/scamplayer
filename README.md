@@ -15,7 +15,15 @@ Player audio per teatro, come web app installabile (PWA) per tablet Android.
 
 Playlist: ogni brano viene analizzato (testa e coda, anche file lunghi) per partire al primo suono sopra −40 dB e far partire il successivo quando scende sotto −40 dB, al massimo 30 s prima della fine.
 
-Ancora simulati: forma d'onda e «Ascolta» nell'editor, import/export dei progetti dal pannello scene.
+Ancora simulati: forma d’onda e «Ascolta» nell’editor.
+
+## Progetti
+
+- Un progetto contiene i suoi suoni, nelle cartelle M-Beds, Sounds, Loops, Breaks, P-List, e i canali con ordine, impostazioni e fader. Le scene non ci sono più: i vecchi progetti con più scene diventano un progetto per scena (i suoni vengono copiati senza occupare spazio due volte).
+- Le linguette in alto aprono i progetti; il pannello Progetti (tocco sul nome) apre, rinomina, elimina e crea progetti. Save salva il progetto sul tablet; ↶ ↷ annullano e ripetono le modifiche.
+- «Import» (nel pannello e nel dialogo Aggiungi) accetta zip, suoni o un progetto salvato (`.scamplayer.json`). Negli zip le cartelle M-Beds, Sounds, Loops, Breaks, P-List vengono riconosciute anche con il numero davanti (`1.M-Beds`) o con il solo numero (`4` = Breaks), oltre ai vecchi nomi italiani. I suoni fuori da quelle cartelle, e i suoni importati da soli, vanno nella cartella che si sceglie.
+- «Save project» esporta solo il file del progetto; «Save project with all files» esporta uno zip `Nome/Nome.scamplayer.json` + le cinque cartelle con i suoni, che reimportato ricrea tutto.
+- Nel dialogo Aggiungi si possono prendere suoni da un altro progetto: vengono copiati in quello aperto.
 
 ## Struttura delle cartelle sul NAS
 
@@ -23,10 +31,8 @@ Ancora simulati: forma d'onda e «Ascolta» nell'editor, import/export dei proge
 Scamplayer\
   Progetti\
     Spettacolo Test\
-      Sottofondi\  Suoni\  Loop\  Stacchi\  Playlist\
+      1.M-Beds\  2.Sounds\  3.Loops\  4.Breaks\  5.P-List\
 ```
-
-Con «+ Cartella» si sceglie la cartella dello spettacolo, con «+ Zip» uno zip che la contiene: le sottocartelle Sottofondi, Suoni, Loop, Stacchi, Playlist diventano le categorie, ovunque si trovino nel percorso.
 
 ## File
 

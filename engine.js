@@ -39,10 +39,13 @@ const Engine = (() => {
   const FOLDERS = { Sottofondi: 'M-Beds', Suoni: 'Sounds', Loop: 'Loops', Stacchi: 'Breaks', Playlist: 'P-List' };
   const ALIAS = { Sottofondi: ['m-beds', 'mbeds', 'm beds', 'music beds', 'sottofondi'], Suoni: ['sounds', 'suoni'], Loop: ['loops', 'loop'], Stacchi: ['breaks', 'stacchi'], Playlist: ['p-list', 'plist', 'p list', 'playlist'] };
   function folderCat(f) {
-    const t = String(f).toLowerCase().trim();
-    const num = t.match(/^[\s._-]*(\d{1,2})[\s._-]*$/); if (num) return CATS[+num[1] - 1] || null;
-    const b = t.replace(/^[\s._-]*\d{1,2}[\s._-]*/, '').trim();
-    return CATS.find(c => ALIAS[c].includes(b)) || null;
+    const t = String(f).normalize('NFKC').toLowerCase().trim();
+    // solo un numero, con qualsiasi segno intorno: 1, 01, 001, (4), 4), 4 -, #5
+    if (!/\p{L}/u.test(t)) { const d = t.match(/\d+/g); return d && d.length === 1 ? CATS[+d[0] - 1] || null : null; }
+    // nome, anche con il numero davanti: 1.M-Beds, 01 - Sounds, 3_Loops, (4) Breaks; trattini e spazi non contano
+    const key = x => x.replace(/[^\p{L}]/gu, '');
+    const b = key(t.replace(/^[^\p{L}]*/u, ''));
+    return CATS.find(c => ALIAS[c].some(a => key(a) === b)) || null;
   }
   // la cartella di categoria più vicina al file; null se il file non è in nessuna delle cinque
   function catOf(parts) {

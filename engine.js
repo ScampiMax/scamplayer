@@ -429,20 +429,20 @@ const Engine = (() => {
       v.stop(swap ? 1.0 : 0.05); voices.delete(q);
     }
     for (const [q, w] of want) {
-      const o = w.o, D = q.out - q.in, el = elapsedMode(o);
+      const o = w.o, D = q.out - q.in, el = elapsedMode(o), E = !w.list && q.pe > q.in && q.pe < q.out ? q.pe : q.out;   // pad Speech: fine reale (pe)
       const loop = w.list ? (effL(w.c) && o.state !== 'ending') : (o.state === 'loop' || (o.loop && ['fading', 'pausing', 'resuming'].includes(o.state)));
       let v = voices.get(q);
       if (v && v.tail) { v.stop(0.3); voices.delete(q); v = null; }
       if (!v) {
         v = new Voice(q); v.c = w.c; v.list = !!w.list; voices.set(q, v);
-        const off = q.in + (el ? o.left : Math.max(0, D - o.left));
+        const off = el ? q.in + o.left : Math.max(q.in, E - o.left);
         v.start(Math.max(q.in, Math.min(q.out - 0.02, off)), loop, q.in, q.out);
       } else {
         v.setLoop(loop);
         if (v.running) {
           v.seekIfLooped();
           const p = v.pos();
-          o.left = el ? Math.max(0, p - q.in) % (D || 1) : Math.max(0, q.out - p);
+          o.left = el ? Math.max(0, p - q.in) % (D || 1) : Math.max(0, E - p);
         }
       }
       // volume: fader canale × fader del pad × guadagno del suono × inviluppo

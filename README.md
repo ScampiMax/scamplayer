@@ -18,6 +18,11 @@ Playlist: ogni brano viene analizzato (testa e coda, anche file lunghi) per part
 
 Ancora simulati: forma d’onda e «Ascolta» nell’editor.
 
+## Spostare suoni tra canali
+
+- Si tiene premuto un suono nella coda di un canale (o un pad, in Edit) e lo si trascina sopra un altro canale: al rilascio passa lì e viene tolto dal canale di origine (↶ Undo nel messaggio). Nelle code va prima del suono su cui lo si lascia (o in fondo), nei pad sul pad scelto o sul primo libero.
+- Con l'opzione «Moving a sound to another channel moves its file too» (attiva di default) anche il file passa nella cartella del canale (M-Beds, Sounds, Loops, Breaks, P-List), così «Save project with all files» lo mette lì.
+
 ## Progetti
 
 - Un progetto contiene i suoi suoni, nelle cartelle M-Beds, Sounds, Loops, Breaks, P-List, e i canali con ordine, impostazioni e fader. Le scene non ci sono più: i vecchi progetti con più scene diventano un progetto per scena (i suoni vengono copiati senza occupare spazio due volte).

@@ -168,6 +168,7 @@ const Engine = (() => {
     return map;
   }
   async function remove(ids) { await ready; await detach(ids); for (const id of ids) { await tx('readwrite', s => s.delete(id)); META.delete(id); bufs.delete(id); urls.delete(id); oidx.delete(id); } }
+  async function setCat(ids, cat) { await ready; for (const id of ids) { const v = await tx('readonly', s => s.get(id)); if (!v) continue; v.cat = cat; await tx('readwrite', s => s.put(v)); META.get(id).cat = cat; } }
   async function setPrj(ids, prj) { await ready; for (const id of ids) { const v = await tx('readonly', s => s.get(id)); if (!v) continue; v.prj = prj; await tx('readwrite', s => s.put(v)); META.get(id).prj = prj; } }
   const fromFiles = list => [...list].map(f => ({ path: f.webkitRelativePath || f.name, size: f.size, blob: async () => f }));
 
@@ -628,5 +629,5 @@ const Engine = (() => {
   const previewGain = g => pv && pv.gain(g);
   const previewOn = () => !!pv;
 
-  return { LOOP_MAX: REG_MAX - 30, SHORT_MAX, warm, wavList, toOpus, remove, setPrj, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, loudness, setDuck, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, classify, folderCat, AUD, FOLDERS, copyTo, exportBlob, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
+  return { LOOP_MAX: REG_MAX - 30, SHORT_MAX, warm, wavList, toOpus, remove, setPrj, setCat, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, loudness, setDuck, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, classify, folderCat, AUD, FOLDERS, copyTo, exportBlob, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
 })();

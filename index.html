@@ -768,7 +768,7 @@ desk.addEventListener('click',e=>{
  if(a==='act'){
   const now=Date.now();
   if(last.k===k&&now-last.t<320){clearTimeout(tapH);last={k:-1,t:0};if(c.state==='idle')start(k,true);else c.ov='next';render();toast(dn(c.name)+': play and continue with the next ones');return}
-  last={k,t:now};tapH=setTimeout(()=>{if(c.state==='idle')start(k,false);else{const go=goes(c);stopCh(c);if(go)advance(k);}paint(k)},330);
+  last={k,t:now};tapH=setTimeout(()=>{if(c.state==='idle')start(k,false);else if(c.state==='paused'||c.state==='pausing'){const go=goes(c);stopCh(c);if(go)advance(k)}else if(c.state!=='fading'){const go=goes(c);c.ov=null;c.lov=null;fadeCh(c,.3);c.adv=go}paint(k)},330);
  }
 });
 // posizione del fader per un livello in dB (inverso della scala del fader)

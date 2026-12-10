@@ -11,6 +11,7 @@ Player audio per teatro, come web app installabile (PWA) per tablet Android.
 - Alla prima apertura, se i canali sono vuoti, i file della libreria vengono messi nei canali secondo la loro cartella.
 - Meter reali su canali e mini fader.
 - I file audio MPEG Layer II (`.mus` di Digas, `.mpg`, `.mp2`), che il browser non sa leggere, vengono convertiti in WAV all'import, direttamente sul tablet e senza rete (`mp2.js`). I `.mpg` con solo audio vengono estratti dal contenitore; se dentro c'è MP3 si usa così com'è. Per i file aggiunti dal tablet si tiene anche l'originale, che è quello rimandato al Synology.
+- All'import dei file MP2 si sceglie il formato: WAV (come prima) oppure Opus 192 o 256 kbit/s (`opus.js`, WebCodecs, circa 8 volte meno spazio). L'Opus è scritto in un file Ogg; i suoni brevi si decodificano interi (e in sottofondo all'apertura del progetto), quelli lunghi vanno in streaming e per loop, forma d'onda e analisi si decodifica solo il tratto che serve. L'ultima scelta viene ricordata.
 - `prova.html` è il banco di prova (latenza con microfono, memoria, streaming).
 
 Playlist: ogni brano viene analizzato (testa e coda, anche file lunghi) per partire al primo suono sopra −40 dB e far partire il successivo quando scende sotto −40 dB, al massimo 30 s prima della fine.
@@ -38,6 +39,7 @@ Scamplayer\
 
 - `index.html`, `style.css`, `engine.js`: l'app
 - `mp2.js`: decoder MP2 per i file `.mus` / `.mpg`
+- `opus.js`: conversione in Opus (Ogg) e decodifica a tratti
 - `sw.js`: cache per l'uso offline
 - `manifest.webmanifest`, `icons/`: installazione sulla schermata Home
 

@@ -538,7 +538,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.1</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.2</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -565,6 +565,7 @@ body.focused.fbhide .fbar{display:none}
 <div class="ftp rsp" id="rsp"></div>
 <div class="toast" id="toast"><span id="tt"></span><button id="undo">Undo</button></div>
 <script src="mp2.js"></script>
+<script src="opus.js"></script>
 <script src="engine.js"></script>
 <script>
 const OPT_KEY='scamplayer-opzioni',OPT0={out:-30,sk:true,st:-40,pre:50,spt:-20,win:30,tail:true,clean:true,seq:true,trim:true,sth:-60,smg:.5,fade:4,al:true,lt:-16};let OPT={...OPT0};try{Object.assign(OPT,JSON.parse(localStorage.getItem(OPT_KEY)||'{}'))}catch(e){}
@@ -929,6 +930,14 @@ async function placePrj(B){const ex=projects.find(P=>(B.id&&P.id===B.id)||normN(
   if(!v)return null;if(v==='rep'){ex.d=B.d;ex.t=stamp();return ex}}
  P={id:ex||!B.id||projects.some(P=>P.id===B.id)?uid():B.id,n:freeName(B.n||'Imported project'),t:stamp(),d:B.d};projects.push(P);return P}
 
+// file .mus/.mpg da convertire: in WAV (pieno, pesante) o in Opus (circa 8 volte più leggero). Ricorda l'ultima scelta
+const CONV_KEY='scamplayer-conversione';
+async function askConv(items){const fresh=items.filter(it=>{const f=it.parts[it.parts.length-1];return /\.(mus|mpg|mpeg|mp2|mpa|m2a)$/i.test(f)&&!Engine.meta().some(m=>m.size===it.e.size&&m.id.endsWith('/'+f))});
+ if(!fresh.length||!(await OPUS.supported()))return 0;iwBusy=false;let last='0';try{last=localStorage.getItem(CONV_KEY)||'0'}catch(e){}
+ const n=fresh.length,v=await askChoice(`Convert ${n} MPEG file${n>1?'s':''}`,`.mus and .mpg files can't be played as they are, so they are converted now, on this device. WAV keeps every bit but takes a lot of space; Opus sounds the same and takes about 8 times less.<br><small>${fresh.slice(0,4).map(x=>esc(x.parts[x.parts.length-1])).join(' · ')}${n>4?' …':''}</small>`,
+  [{v:'0',l:'WAV',d:'about 11 MB a minute',go:last==='0'},{v:'192',l:'Opus 192 kbit/s',d:'about 1.4 MB a minute',go:last==='192'},{v:'256',l:'Opus 256 kbit/s',d:'about 1.9 MB a minute',go:last==='256'}]);
+ if(v==null)return null;try{localStorage.setItem(CONV_KEY,v)}catch(e){}return +v}
+
 async function importZip(file){
  let es;try{es=await Engine.zipEntries(file)}catch(e){iwBusy=false;iwShow(`<h3>Couldn't read the zip</h3><p>${esc(e.message)}</p><div class="chs"><button class="kb" data-v="">Close</button></div>`);return null}
  const K=Engine.classify(es),stem=stemOf(file.name),pfo=it=>it.ci>0?it.parts[it.ci-1]:null;
@@ -952,8 +961,9 @@ async function importZip(file){
   lc=await askFolder(`${K.loose.length} sound${K.loose.length>1?'s are':' is'} not in a folder`,`They go into «${esc(pn)}». Which folder?`+(K.placed.length?'':' ')+`<br><small>${K.loose.slice(0,6).map(x=>esc(x.e.path)).join(' · ')}${K.loose.length>6?' …':''}</small>`);
   if(!lc&&!K.placed.length&&!saved.length)return null}
  const items=K.placed.concat(lc?K.loose.map(x=>Object.assign(x,{cat:lc,ci:-1,loose:1})):[]);
+ const conv=await askConv(items);if(conv===null)return null;
  progShow(`Importing «${esc(file.name)}»`);
- imp={};r=await Engine.importEntries(items,progFn,it=>{if(it.loose)return lp;const s=savedFor(it);return s?s.P.id:tgt[pfo(it)]},false);imp=r;iwBusy=false;
+ imp={};r=await Engine.importEntries(items,progFn,it=>{if(it.loose)return lp;const s=savedFor(it);return s?s.P.id:tgt[pfo(it)]},false,conv);imp=r;iwBusy=false;
  // canali dei progetti salvati: suoni collegati ai file appena importati
  let missN=0;for(const s of saved){if(!s.P)continue;const miss=await fromOthers(remapD(s.P.d,{},s.P.id,s.B.files,s.dir),s.P.d,s.P.id);missN+=miss.size;if(s.P===cur)load(s.P.d)}
  imp={};
@@ -963,8 +973,9 @@ async function importZip(file){
 
 async function importSounds(files){const n=files.length,cur=projects[curP];
  const cat=await askFolder(`Import ${n} sound${n>1?'s':''}`,`They go into «${esc(cur.n)}», all in the same folder. Which one?`);if(!cat)return null;
- progShow(`Importing ${n} sound${n>1?'s':''}`);const items=Engine.fromFiles(files).map(e=>({e,parts:[e.path.split('/').pop()],cat,ci:-1}));
- const r=await Engine.importEntries(items,progFn,()=>cur.id,true);iwBusy=false;return {r,made:[],saved:[],miss:[],missN:0,cat}}
+ const items=Engine.fromFiles(files).map(e=>({e,parts:[e.path.split('/').pop()],cat,ci:-1}));const conv=await askConv(items);if(conv===null)return null;
+ progShow(`Importing ${n} sound${n>1?'s':''}`);
+ const r=await Engine.importEntries(items,progFn,()=>cur.id,true,conv);iwBusy=false;return {r,made:[],saved:[],miss:[],missN:0,cat}}
 
 async function importProjectFile(f){const L=parsePrj(await f.text());if(!L){iwBusy=false;iwShow(`<h3>«${esc(f.name)}» is not a Scamplayer project</h3><div class="chs"><button class="kb" data-v="">Close</button></div>`);return null}
  const out=[];let missN=0;for(const B of L){const P=await placePrj(B);if(!P)continue;const miss=await fromOthers(remapD(P.d,{},P.id,null),P.d,P.id);missN+=miss.size;out.push(P);if(P===projects[curP])load(P.d)}
@@ -1023,7 +1034,7 @@ async function exportPrj(P,all){if(P===projects[curP]&&isDirty())saveOver();
  if(all)progShow(`Preparing «${esc(P.n)}.zip»`);
  for(const id of ids){const m=Engine.metaOf(id);if(!m)continue;let name=id.split('/').pop(),blob=null;
   if(all){try{const x=await Engine.exportBlob(id);name=x.name;blob=x.blob}catch(e){continue}}
-  else if(/\.(mus|mpg|mpeg|mp2|mpa|m2a)$/i.test(name)&&!(await Engine.exportBlob(id).then(x=>x.name===name).catch(()=>true)))name=name.replace(/\.[^.]+$/,'')+'.wav';
+  else if(/\.(mus|mpg|mpeg|mp2|mpa|m2a)$/i.test(name))name=await Engine.exportBlob(id).then(x=>x.name).catch(()=>name.replace(/\.[^.]+$/,'')+'.wav');
   let rel=FOLD(m.cat)+'/'+name;while(blobs.some(b=>b.rel===rel))rel=rel.replace(/(\.[^.]+)?$/,' 2$1');files[id]=rel;if(blob)blobs.push({rel,blob})}
  const js=JSON.stringify({app:'scamplayer',v:2,saved:new Date().toISOString(),project:{id:P.id,n:P.n,t:P.t,d:P.d},files},null,1),fn=fname(P.n);
  if(!all){const f=new File([js],fn+'.scamplayer.json',{type:'application/json'});const r=await shareFile(f,P.n);if(r==='download')toast('Project saved to Downloads: copy it to the project folder on the Synology');return}
@@ -1272,7 +1283,7 @@ $('undob').onclick=()=>undoRedo(-1);$('redob').onclick=()=>undoRedo(1);
 
 function load(d,quiet){const nw=JSON.parse(JSON.stringify(d));nw.forEach(c=>{if(c.cues){c.state='idle';c.left=0;c.i=0}});
  const merge=()=>{if(keepPl&&!quiet){const live=ch.filter(c=>c.playlist);if(live.length){const out=[];let used=0;nw.forEach(c=>{if(c.playlist){if(used<live.length)out.push(live[used++])}else out.push(c)});while(used<live.length)out.push(live[used++]);return out}}return nw};
- const done=()=>histReset();
+ const done=()=>{histReset();setTimeout(()=>Engine.warm(ch.flatMap(c=>(c.cues||c.pads||[]).map(q=>q.fid).filter(Boolean))),1500)};
  if(!quiet&&ch.some(c=>playing(c)&&!(keepPl&&c.playlist))){ch.forEach(c=>{if(!(keepPl&&c.playlist))fadeCh(c,fadeT)});setTimeout(()=>{ch.splice(0,ch.length,...merge());done();render();head()},fadeT*1000)}else{ch.splice(0,ch.length,...merge());done();if(!quiet){render();head()}}}
 const stamp=()=>{const d=new Date();return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+', '+d.toTimeString().slice(0,5)};
 const nSounds=d=>d.reduce((a,c)=>a+(c.cues||c.pads||[]).length,0);

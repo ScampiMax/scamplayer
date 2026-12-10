@@ -71,8 +71,8 @@ const Engine = (() => {
     });
   }
   // items: [{e:{path,size,blob()}, parts, cat, ci}] (da classify, o sciolti con la cartella scelta); onProgress(testo, frazione)
-  // prjOf(item) -> id del progetto; tab: file aggiunti dal tablet
-  async function importEntries(items, onProgress = () => {}, prjOf = () => null, tab = false) {
+  // prjOf(item) -> id del progetto; tab: file aggiunti dal tablet; opus: kbit/s per convertire gli MP2 in Opus invece che in WAV (0 = WAV)
+  async function importEntries(items, onProgress = () => {}, prjOf = () => null, tab = false, opus = 0) {
     await ready;
     const tot = items.reduce((a, x) => a + x.e.size, 0) || 1, added = [], updated = [], seen = [], prjs = new Set(), failed = [], ids = {};
     let n = 0, done = 0, skip = 0;
@@ -85,14 +85,16 @@ const Engine = (() => {
       if (old && old.size === e.size) { skip++; done += e.size; if (old.tab && !tab) { const v = await tx('readonly', s => s.get(id)); v.tab = false; delete v.src; await tx('readwrite', s => s.put(v)); old.tab = false; } onProgress(`${n}/${items.length}: ${file} (già presente)`, done / tot); continue; }
       onProgress(`${n}/${items.length}: ${file}`, done / tot);
       let blob = await e.blob(), src = null;
-      if (MP2.EXT.test(file)) {      // audio MPEG (MP2) che il browser non legge: convertito qui in WAV, senza rete
-        try { src = blob; blob = await MP2.toWav(src, f => onProgress(`${n}/${items.length}: ${file} (conversione ${Math.round(f * 100)}%)`, (done + f * e.size) / tot)); }
+      if (MP2.EXT.test(file)) {      // audio MPEG (MP2) che il browser non legge: convertito qui in WAV o in Opus, senza rete
+        const pf = f => onProgress(`${n}/${items.length}: ${file} (converting to ${opus ? 'Opus' : 'WAV'} ${Math.round(f * 100)}%)`, (done + f * e.size) / tot);
+        try { src = blob; blob = opus ? await OPUS.fromMP2(src, opus, pf) : await MP2.toWav(src, pf); }
         catch (err) { failed.push(file + ': ' + err.message); done += e.size; continue; }
       }
       if (old) await detach([id]);
-      const dur = await durationOf(blob), name = file.replace(/\.[^.]+$/, '');
+      let oi = null; try { if (await OPUS.isOpus(blob)) oi = await OPUS.index(blob); } catch (x) {}
+      const dur = oi ? oi.dur : await durationOf(blob), name = file.replace(/\.[^.]+$/, '');
       await tx('readwrite', s => s.put(Object.assign({ id, name, cat, size: e.size, dur, blob, prj, tab }, src ? { src } : {})));
-      META.set(id, { id, name, cat, size: e.size, dur, prj, tab, ref: null }); bufs.delete(id); urls.delete(id); WAVES.forEach((v, k) => { if (k.startsWith(id + '|')) WAVES.delete(k); });
+      META.set(id, { id, name, cat, size: e.size, dur, prj, tab, ref: null }); bufs.delete(id); urls.delete(id); oidx.delete(id); WAVES.forEach((v, k) => { if (k.startsWith(id + '|')) WAVES.delete(k); });
       (old ? updated : added).push(id); done += e.size; onProgress(`${n}/${items.length}: ${file}`, done / tot);
     }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
@@ -114,7 +116,9 @@ const Engine = (() => {
     const v = await tx('readonly', s => s.get(rootOf(id))); if (!v) throw new Error('file not found: ' + id);
     const name = id.split('/').pop();
     if (v.src) return { blob: v.src, name };
-    return { blob: v.blob, name: MP2.EXT.test(name) ? name.replace(/\.[^.]+$/, '') + '.wav' : name };
+    if (!MP2.EXT.test(name)) return { blob: v.blob, name };
+    const t = v.blob.type || '', ext = /ogg|opus/.test(t) ? '.opus' : /mpeg/.test(t) ? '.mp3' : '.wav';
+    return { blob: v.blob, name: name.replace(/\.[^.]+$/, '') + ext };
   }
   // copia suoni in un altro progetto (stessa cartella); restituisce {vecchio id: nuovo id}
   async function copyTo(ids, prj) {
@@ -131,7 +135,7 @@ const Engine = (() => {
     }
     return map;
   }
-  async function remove(ids) { await ready; await detach(ids); for (const id of ids) { await tx('readwrite', s => s.delete(id)); META.delete(id); bufs.delete(id); urls.delete(id); } }
+  async function remove(ids) { await ready; await detach(ids); for (const id of ids) { await tx('readwrite', s => s.delete(id)); META.delete(id); bufs.delete(id); urls.delete(id); oidx.delete(id); } }
   async function setPrj(ids, prj) { await ready; for (const id of ids) { const v = await tx('readonly', s => s.get(id)); if (!v) continue; v.prj = prj; await tx('readwrite', s => s.put(v)); META.get(id).prj = prj; } }
   const fromFiles = list => [...list].map(f => ({ path: f.webkitRelativePath || f.name, size: f.size, blob: async () => f }));
 
@@ -185,6 +189,25 @@ const Engine = (() => {
   /* ---------------- voci ---------------- */
   const bufs = new Map(), urls = new Map();
   const buffer = id => { if (!bufs.has(id)) bufs.set(id, getBlob(id).then(b => b.arrayBuffer()).then(a => AC.decodeAudioData(a)).catch(e => { bufs.delete(id); throw e; })); return bufs.get(id); };
+  // file Opus (Ogg): indice dei pacchetti, per decodificare solo i tratti che servono; null se il file non è Opus
+  const oidx = new Map();
+  const opusOf = (id, blob) => {
+    const k = rootOf(id);
+    if (!oidx.has(k)) { if (oidx.size >= 8) oidx.delete(oidx.keys().next().value); oidx.set(k, (blob ? Promise.resolve(blob) : getBlob(id)).then(async b => typeof AudioDecoder !== 'undefined' && await OPUS.isOpus(b) ? OPUS.index(b) : null).catch(() => null)); }
+    return oidx.get(k);
+  };
+  const toBuf = r => { const ab = AC.createBuffer(r.ch.length, r.ch[0].length, r.sr); r.ch.forEach((d, c) => ab.copyToChannel(d, c)); return ab; };
+  // suoni brevi in Opus: si decodificano in sottofondo quando si apre il progetto, così il primo tocco parte subito
+  // (decodificare 2 minuti di Opus su un tablet può prendere quasi un secondo; un WAV si legge molto più in fretta)
+  let warmTok = 0;
+  async function warm(ids) {
+    const t = ++warmTok; await ready;
+    for (const id of new Set(ids)) {
+      if (t !== warmTok) return;
+      const m = META.get(id); if (!m || !(m.dur <= SHORT_MAX) || bufs.has(id)) continue;
+      try { if (await OPUS.isOpus(await getBlob(id))) await buffer(id); } catch (e) {}
+    }
+  }
   const urlOf = async id => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(await getBlob(id))); return urls.get(id); };
   const metaDur = q => (META.get(q.fid) || {}).dur || q.d || 0;
 
@@ -195,7 +218,9 @@ const Engine = (() => {
     if (!regs.has(k)) {
       if (regs.size >= 4) regs.delete(regs.keys().next().value);
       regs.set(k, (async () => {
-        const blob = await getBlob(fid), w = await wavInfo(blob);
+        const blob = await getBlob(fid), oi = await opusOf(fid, blob);
+        if (oi) { const r = await OPUS.range(blob, oi, r0, r1); return { buf: toBuf(r), base: r.t0 }; }
+        const w = await wavInfo(blob);
         if (w) {
           const fb = w.ch * w.bits / 8, bs = w.bits / 8, f0 = Math.floor(r0 * w.sr), nf = Math.min(Math.ceil((r1 - r0) * w.sr), Math.floor(w.size / fb) - f0);
           const dv = new DataView(await blob.slice(w.off + f0 * fb, w.off + (f0 + nf) * fb).arrayBuffer());
@@ -449,7 +474,11 @@ const Engine = (() => {
     if (ANC[key]) { const r = ANC[key]; return r.fail ? null : { dur: r.dur, h: unpack(r.h), t: unpack(r.t), t0: r.t0, blk: BLK }; }
     const blob = await getBlob(id), dur = m.dur; let h, t, t0;
     try {
-      if (blob.size < 60e6) { const ab = await AC.decodeAudioData(await blob.arrayBuffer()), x = peaks(ab), sr = ab.sampleRate; t0 = Math.max(0, dur - 61);
+      const oi = await opusOf(id, blob);
+      if (oi) { const R = [[0, 90], [Math.max(0, dur - 61), dur]], x = R.map(([a, b]) => new Float32Array(Math.max(1, Math.ceil((b - a) * OPUS.SR))));
+        await OPUS.decode(blob, oi, R, (i, d, at) => { const o = x[i]; for (const ch of d) for (let k = 0; k < ch.length && at + k < o.length; k++) { const v = ch[k] < 0 ? -ch[k] : ch[k]; if (v > o[at + k]) o[at + k] = v; } });
+        t0 = R[1][0]; h = env(x[0], OPUS.SR); t = env(x[1], OPUS.SR); }
+      else if (blob.size < 60e6) { const ab = await AC.decodeAudioData(await blob.arrayBuffer()), x = peaks(ab), sr = ab.sampleRate; t0 = Math.max(0, dur - 61);
         h = env(x.subarray(0, Math.floor(90 * sr)), sr); t = env(x.subarray(Math.floor(t0 * sr)), sr); }
       else {
         const w = await wavInfo(blob); t0 = Math.max(0, dur - 61);
@@ -496,8 +525,9 @@ const Engine = (() => {
     const key = 'lu1|' + rootOf(id) + '|' + m.size; if (ANC[key]) return ANC[key].fail ? null : ANC[key];
     let r = null;
     try {
-      const blob = await getBlob(id);
-      if (blob.size < 60e6) { const ab = await AC.decodeAudioData(await blob.arrayBuffer()), nch = Math.min(ab.numberOfChannels, 6), M = meter(ab.sampleRate, nch);
+      const blob = await getBlob(id), oi = await opusOf(id, blob);
+      if (oi) { const M = meter(OPUS.SR, oi.ch); await OPUS.decode(blob, oi, [[0, oi.dur]], (_, d) => M.push(d, d[0].length)); r = M.result(); }
+      else if (blob.size < 60e6) { const ab = await AC.decodeAudioData(await blob.arrayBuffer()), nch = Math.min(ab.numberOfChannels, 6), M = meter(ab.sampleRate, nch);
         M.push(Array.from({ length: nch }, (_, c) => ab.getChannelData(c)), ab.length); r = M.result(); }
       else { const w = await wavInfo(blob); if (w) { const fb = w.ch * w.bits / 8, bs = w.bits / 8, tot = Math.floor(w.size / fb), step = w.sr * 10, M = meter(w.sr, w.ch), chs = Array.from({ length: w.ch }, () => new Float32Array(step));
         for (let f0 = 0; f0 < tot; f0 += step) { const nf = Math.min(step, tot - f0), dv = new DataView(await blob.slice(w.off + f0 * fb, w.off + (f0 + nf) * fb).arrayBuffer());
@@ -535,8 +565,14 @@ const Engine = (() => {
     let out;
     if (dur <= SHORT_MAX) { const ab = await buffer(id); out = binPk(peaks(ab), ab.sampleRate, t0, t1, N); }
     else {
-      const blob = await getBlob(id), w = await wavInfo(blob), span = t1 - t0;
-      if (w && span <= 180) out = binPk(await wavPeaks(blob, w, t0, span), w.sr, t0, t1, N, t0);
+      const blob = await getBlob(id), oi = await opusOf(id, blob), w = oi ? null : await wavInfo(blob), span = t1 - t0;
+      if (oi && span <= 180) { const r = await OPUS.range(blob, oi, t0, t1), x = new Float32Array(r.ch[0].length); for (const d of r.ch) for (let k = 0; k < d.length; k++) { const v = d[k] < 0 ? -d[k] : d[k]; if (v > x[k]) x[k] = v; } out = binPk(x, r.sr, t0, t1, N, r.t0); }
+      else if (oi && span <= 900) { const bw = span / N * OPUS.SR; out = new Float32Array(N);    // fino a 15 minuti: tutto il tratto in un passaggio
+        await OPUS.decode(blob, oi, [[t0, t1]], (_, d, at) => { for (const ch of d) for (let k = 0; k < ch.length; k++) { const i = Math.min(N - 1, Math.floor((at + k) / bw)), v = ch[k] < 0 ? -ch[k] : ch[k]; if (v > out[i]) out[i] = v; } }); }
+      else if (oi) { const K = Math.min(N, 400), pk = new Float32Array(K), st = span / K, look = Math.min(st, 0.25);
+        await OPUS.decode(blob, oi, Array.from({ length: K }, (_, i) => [t0 + i * st, t0 + i * st + look]), (i, d) => { let mm = pk[i]; for (const ch of d) for (const v of ch) { const a = v < 0 ? -v : v; if (a > mm) mm = a; } pk[i] = mm; });
+        out = new Float32Array(N); for (let i = 0; i < N; i++) out[i] = pk[Math.min(K - 1, Math.floor(i * K / N))]; }
+      else if (w && span <= 180) out = binPk(await wavPeaks(blob, w, t0, span), w.sr, t0, t1, N, t0);
       else if (w) { out = new Float32Array(N); const st = span / N, look = Math.min(st, 0.25);
         for (let i = 0; i < N; i++) { const x = await wavPeaks(blob, w, t0 + i * st, look); let mm = 0; for (const v of x) if (v > mm) mm = v; out[i] = mm; } }
       else {
@@ -560,5 +596,5 @@ const Engine = (() => {
   const previewGain = g => pv && pv.gain(g);
   const previewOn = () => !!pv;
 
-  return { LOOP_MAX: REG_MAX - 30, SHORT_MAX, remove, setPrj, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, loudness, setDuck, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, classify, folderCat, AUD, FOLDERS, copyTo, exportBlob, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
+  return { LOOP_MAX: REG_MAX - 30, SHORT_MAX, warm, remove, setPrj, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, loudness, setDuck, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, classify, folderCat, AUD, FOLDERS, copyTo, exportBlob, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
 })();

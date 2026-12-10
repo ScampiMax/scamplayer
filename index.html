@@ -543,7 +543,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.8</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.9</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -1123,7 +1123,7 @@ setInterval(()=>{
  ch.forEach((c,k)=>{
   if(c.kind==='list'&&!c.cues.length){}
   else if(c.kind==='list'){if(c.state==='play'&&eff(c)==='mix'){const q=c.cues[c.i];if(c.left<=(q.mix||0)&&c.left>0){const n=nextOn(c);if(n>=0){if(OPT.tail)Engine.tail(q);leave(c);c.i=n;start(k);render();toast('Automix: starting «'+nm(c.cues[n])+'»')}else if(c.seqLoop)wrap(k)}}if(c.state==='play'&&OPT.trim&&eff(c)==='next'&&!effL(c)){const q=c.cues[c.i];if(q.sq>0&&c.left<=q.sq&&c.left>0){const n=nextOn(c);if(n>=0){leave(c);c.i=n;start(k);render()}else if(c.playlist&&c.seqLoop){wrap(k);return}else{c.left=0}}}
-  syncLoop(c);const cur=c.cues[c.i],wasPlay=c.state==='play',wasFade=c.state==='fading';c.loop=effL(c);c.len=dur(cur);if(step(c,dt)){if(wasPlay&&goes(c)){const n=nextOn(c),m=eff(c);if(n>=0){leave(c);c.i=n;start(k,false,m==='mix')}else if(c.playlist&&c.seqLoop){wrap(k);return}render()}else if(wasFade&&c.bk!=null){backTo(k,c.bk)}else if(wasFade&&c.adv){c.adv=false;advance(k)}}}
+  syncLoop(c);const cur=c.cues[c.i],wasPlay=c.state==='play',wasFade=c.state==='fading';c.loop=effL(c);c.len=dur(cur);if(step(c,dt)){if(wasPlay&&goes(c)){const n=nextOn(c),m=eff(c);if(n>=0){leave(c);c.i=n;start(k,false,m==='mix')}else if(c.playlist&&c.seqLoop){wrap(k);return}render()}else if(wasPlay&&c.state==='idle'){const n=nextOn(c);if(n>=0){leave(c);c.i=n;render()}}else if(wasFade&&c.bk!=null){backTo(k,c.bk)}else if(wasFade&&c.adv){c.adv=false;advance(k)}}}
   else c.pads.forEach(p=>{if(p.state==='wait'){p.wt-=dt;if(p.wt<=0){padGo(p)}}step(p,dt);if(p.state!=='idle')p.hold=2;else if(p.hold>0)p.hold-=dt;if(p.state!=='idle'&&p.lv<=.005){p.zt=(p.zt||0)+dt;if(p.zt>=4){p.state='idle';p.zt=0;p.lv=vOf(p.gain||0);toast('"'+nm(p)+'" stopped: 4 s at −∞')}}else p.zt=0});
   paint(k);
   const s=desk.children[k],lv=c.kind==='list'?(c.state==='idle'||c.state==='paused'?0:c.state==='fading'?c.fadeLeft/c.fade:c.state==='pausing'?c.pz/(c.pzT||c.cues[c.i].pf):c.state==='resuming'?1-c.pz/c.cues[c.i].rf:1):Math.min(1,c.pads.filter(p=>p.state!=='idle').length*.7);

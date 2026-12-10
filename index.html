@@ -141,7 +141,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .qi[data-hint]::after{content:attr(data-hint);position:absolute;top:50%;transform:translateY(-50%);font:700 11.7px/1 Inter,sans-serif;color:#fff}
 .qi.m-del::after{right:calc(100% + 10px)}
 .qi.m-off::after{left:calc(100% + 10px)}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 54px 54px;gap:8px}
+.row{display:grid;grid-template-columns:54px minmax(0,1fr) 54px 54px;gap:8px}
+.kb.bk2{display:grid;place-items:center;align-content:center;gap:2px;color:var(--dim);font-size:18px}
+.kb.bk2 small{font:700 7.8px/1 Inter,sans-serif;text-transform:uppercase}
 .kb.lp svg{width:24px;height:24px}
 .kb.lp{position:relative}
 .kb.lp.seq{display:grid;place-items:center;align-content:center;gap:0}
@@ -294,7 +296,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .excl i{width:22px}
 .excl i{flex-shrink:0}
 .excl.pof{font-size:8.6px;line-height:1.05;text-align:left;padding:0 10px 0 8px}
-.row{grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px}
+.row{grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:6px}
 .kb.nxt{font-size:12.5px}
 .pz{width:48px;height:46px}
 .actw .nm{padding-right:50px}
@@ -538,7 +540,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.3</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.4</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -570,11 +572,11 @@ body.focused.fbhide .fbar{display:none}
 <script>
 const OPT_KEY='scamplayer-opzioni',OPT0={out:-30,sk:true,st:-40,pre:50,spt:-20,win:30,tail:true,clean:true,seq:true,trim:true,sth:-60,smg:.5,fade:4,al:true,lt:-16};let OPT={...OPT0};try{Object.assign(OPT,JSON.parse(localStorage.getItem(OPT_KEY)||'{}'))}catch(e){}
 const cleanN=(s,seq)=>{const o=String(s??'');let t=o.replace(/\.(wav|mp3|m4a|aac|flac|ogg)$/i,'').replace(/[\(\[]\s*\d*\s*[\)\]]/g,' ').replace(/[_.]+/g,' ').replace(/\s*[-–—~#+]+\s*/g,' ').replace(/\s+/g,' ').trim();t=t.replace(/^([a-z]?\d+[a-z]?\s+)+/i,'').replace(/(\s+v?\d+)+$/i,'').trim();if(!t)return o;t=t[0].toUpperCase()+t.slice(1);return seq?seq+' '+t:t};
-const ownN=q=>{if(q.nc)return true;const m=window.Engine&&Engine.metaOf(q.fid);return !!m&&q.n!==m.name};
+const ownN=q=>{if(q.nc)return true;const m=typeof Engine!=="undefined"&&Engine.metaOf(q.fid);return !!m&&q.n!==m.name};
 // numeri/lettere in testa che fanno sequenza nella stessa cartella (01. 02. 03., c1. c2., x1.): con OPT.seq restano nel nome
 const SEQ_RE=/^([a-z]{0,2})(\d{1,3})[a-z]?(?=[\s._\-)\]])/i;let seqSig='',seqCnt=new Map();
-function seqTok(id){const M=window.Engine&&Engine.meta?Engine.meta():[];const sig=M.length+'|'+(M[M.length-1]?.id||'');if(sig!==seqSig){seqSig=sig;seqCnt=new Map();M.forEach(m=>{const x=SEQ_RE.exec(m.name||'');if(x){const k=m.prj+'|'+m.cat+'|'+x[1].toLowerCase();seqCnt.set(k,(seqCnt.get(k)||0)+1)}})}
- const m=window.Engine&&Engine.metaOf(id);if(!m)return'';const x=SEQ_RE.exec(m.name||'');return x&&seqCnt.get(m.prj+'|'+m.cat+'|'+x[1].toLowerCase())>1?x[0]:''}
+function seqTok(id){const M=typeof Engine!=="undefined"&&Engine.meta?Engine.meta():[];const sig=M.length+'|'+(M[M.length-1]?.id||'');if(sig!==seqSig){seqSig=sig;seqCnt=new Map();M.forEach(m=>{const x=SEQ_RE.exec(m.name||'');if(x){const k=m.prj+'|'+m.cat+'|'+x[1].toLowerCase();seqCnt.set(k,(seqCnt.get(k)||0)+1)}})}
+ const m=typeof Engine!=="undefined"&&Engine.metaOf(id);if(!m)return'';const x=SEQ_RE.exec(m.name||'');return x&&seqCnt.get(m.prj+'|'+m.cat+'|'+x[1].toLowerCase())>1?x[0]:''}
 const nm=q=>!q?'':OPT.clean&&!ownN(q)?cleanN(q.n,OPT.seq?seqTok(q.fid):''):q.n;
 const CN={Sottofondi:'Music Beds',Suoni:'Sounds',Loop:'Loops',Stacchi:'Breaks'};
 const dn=s=>{s=String(s??'');const k=Object.keys(CN).find(x=>s===x||s.startsWith(x+' '));return k?CN[k]+s.slice(k.length):s};
@@ -618,7 +620,7 @@ function stripHTML(c,k){
    qL=nx.slice(0,4).join('');q.length=0;q.push(...nx.slice(4));if(c.seqLoop)q.push('<div class="qi wrap">↻ then starts again from the first</div>');q.push('<button class="qi addq" data-a="addq">+ Add to queue</button>');if(past.length)q.push('<div class="qsep">Already played</div>',...past)}
   body=`<div class="pgw" data-a="scrub"><span class="pg"><i></i></span><span class="el"><span class="e1"></span><span class="e2"></span></span></div><div class="top2"><div class="actw"><button class="cue act" data-a="act"><span class="nm"></span><span class="lb"></span><span class="meta"></span></button><button class="endt" data-a="endt"></button><button class="pz" data-a="pause" aria-label="Pause"></button><button class="pz rw" data-a="rewind" aria-label="Stop and rewind"><b>■</b><small>rewind</small></button></div>${fsm}</div>
   <div class="qh"><span>${c.playlist&&c.seqLoop?'<b class="rep">↻ Repeat all</b>':'Queue'}${(()=>{const n=c.cues.filter(q=>q.played).length;return n?` <button class="rst" data-a="rst">↺ Restore ${n}</button>`:''})()}</span><span>${after} next${after>3?' ↓':''}</span></div><div class="q sc">${q.join('')}</div>${split?`<div class="q ql">${qL||'<div class="qsep">No more tracks</div>'}</div>`:''}
-  <div class="row"><button class="kb nxt" data-a="next">Next ▸</button>${c.playlist?`<button class="kb lp seq" data-a="loop" aria-label="Repeat the sequence" aria-pressed="${!!c.seqLoop}">${LOOP}<small>all</small></button>`:`<button class="kb lp" data-a="loop" aria-label="Loop" aria-pressed="${effL(c)}">${LOOP}</button>`}<button class="kb" data-a="list" aria-label="All">☰</button></div>`;
+  <div class="row"><button class="kb bk2" data-a="back" aria-label="Back one position"><b>◂</b><small>back</small></button><button class="kb nxt" data-a="next">Next ▸</button>${c.playlist?`<button class="kb lp seq" data-a="loop" aria-label="Repeat the sequence" aria-pressed="${!!c.seqLoop}">${LOOP}<small>all</small></button>`:`<button class="kb lp" data-a="loop" aria-label="Loop" aria-pressed="${effL(c)}">${LOOP}</button>`}<button class="kb" data-a="list" aria-label="All">☰</button></div>`;
  }else{
   slots(c);const big=focus&&focus.includes(k)&&focus.length<=2,half=big&&focus.length===2,b0=half?(c.bp||0)*16:big?0:(c.bank||0)*8,cells=[];
   for(let sl=b0;sl<b0+(half?16:big?32:8);sl++){if(big&&sl%8===0)cells.push(`<span class="bl">${'ABCD'[sl/8]}</span>`);{const j=c.pads.findIndex(p=>p.slot===sl);cells.push(j>=0?`<button class="pad" data-a="pad" data-j="${j}" data-slot="${sl}"><span class="t">${esc(nm(c.pads[j]))}</span><span class="s"></span><span class="bar"></span></button>`:`<button class="pad empty" data-a="padadd" data-slot="${sl}">+</button>`)}}
@@ -679,6 +681,12 @@ const effL=c=>c.lov??!!c.cues[c.i]?.loop;
 const leave=c=>{c.ov=null;c.lov=null;const q=c.cues[c.i];q.played=true;q.off=true};
 function wrap(k){const c=ch[k];leave(c);c.cues.forEach(q=>{if(q.played){q.played=false;q.off=false}});const f=c.cues.findIndex(q=>!q.off);if(f<0)return;c.i=f;start(k);render();toast('↻ Playlist starts again from «'+nm(c.cues[f])+'»')}
 function next(k){const c=ch[k],n=nextOn(c);if(n<0&&c.playlist&&c.seqLoop){wrap(k);return}if(n<0){toast(dn(c.name)+': end of playlist');return}const was=c.state!=='idle';leave(c);c.i=n;if(was)start(k);render();if(was)toast(dn(c.name)+': fading the current one, starting "'+nm(c.cues[n])+'"')}
+// «◂ Back»: torna alla posizione precedente della coda (anche più volte); se sta suonando, sfuma in 0,3 s e poi torna
+const prevOn=(c,from)=>{for(let j=from-1;j>=0;j--)if(!c.cues[j].off||c.cues[j].played)return j;return -1};
+function backTo(k,j){const c=ch[k];c.bk=null;c.ov=null;c.lov=null;c.adv=false;for(let x=j;x<c.cues.length&&x<=c.i;x++){const q=c.cues[x];if(q.played){q.played=false;q.off=false}}c.i=j;c.state='idle';render();toast('◂ «'+nm(c.cues[j])+'» ready ('+(j+1)+')')}
+function back(k){const c=ch[k],j=prevOn(c,c.bk??c.i);if(j<0){toast(dn(c.name)+': already at the first');return}
+ if(c.state==='idle'||c.state==='paused'){backTo(k,j);return}
+ if(c.state!=='fading'){fadeCh(c,.3)}c.adv=false;c.bk=j;paint(k);toast('◂ Stopping, then «'+nm(c.cues[j])+'» ready ('+(j+1)+')')}
 function setEnd(k,m){const c=ch[k],q=c.cues[c.i];if(!q)return;c.am=m;c.ov=null;render();navigator.vibrate?.(m==='next'?40:0);
  const who=dn(c.name);toast(who+': '+{mix:'automix, the next one comes in when this one drops below '+OPT.out+' dB and starts at its first sound above '+OPT.st+' dB',next:'sequence, the next one starts exactly at the end, files untouched',stop:'stops at the end'}[m]+(m!=='next'?' (hold for Sequence)':'')+(isForce(q)?' · this sound has Force end':''))}
 let press=null,last={k:-1,t:0},tapH=null;
@@ -689,6 +697,7 @@ desk.addEventListener('pointerdown',e=>{
  if(a==='scrub'){if(ch[k].state==='paused'){e.preventDefault();scrub(e,k,b.querySelector('.pg'))}return}
  if(a==='act'&&ch[k].state==='paused'&&b.querySelector('.pg')){const pg=b.querySelector('.pg'),r0=pg.getBoundingClientRect();if(e.clientY>r0.top-22&&e.clientY<r0.bottom+26){e.preventDefault();scrub(e,k,pg);return}}
  if(a==='endt'){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;setEnd(k,'next')},600)};return}
+ if(a==='back'&&!['idle','paused'].includes(ch[k].state)&&!(ch[k].state==='fading'&&ch[k].bk!=null)){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;navigator.vibrate?.(30);back(k)},500)};return}
  if(a==='rst'){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;navigator.vibrate?.(20);openRst(k,b)},550)};return}
  if(a==='excl'||a==='nce'||a==='pof'){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;openFt(k,b)},550)};return}
  if(a==='act'||a==='pad'){const j=+b.dataset.j;press={long:false,h:setTimeout(()=>{press.long=true;const c=ch[k];let on;if(a==='act'){on=c.state!=='idle';if(on){fadeCh(c,fadeT);c.adv=goes(c)}}else{const p=c.pads[j];on=p.state!=='idle';if(on){p.state='fading';p.fadeLeft=p.fade=fadeT}}paint(k);toast(on?'Stop with fade '+fadeT.toFixed(1)+' s':a==='pad'?'To move or remove pads, turn on Edit at the top':'To edit, turn on Edit at the top')},600)}}
@@ -729,6 +738,7 @@ desk.addEventListener('click',e=>{
  if(a==='pof'){c.pof=!c.pof;b.setAttribute('aria-pressed',c.pof);toast(c.pof?dn(c.name)+': pauses on Fade others':dn(c.name)+': stops on Fade others');return}
  if(a==='excl'){c.excl=!c.excl;b.setAttribute('aria-pressed',c.excl);return}
  if(a==='next'){next(k);return}
+ if(a==='back'){if(['idle','paused'].includes(c.state)||(c.state==='fading'&&c.bk!=null))back(k);else toast('Hold ◂ to stop and go back one position');return}
  if(a==='rewind'){if(c.state!=='idle'&&c.state!=='fading'){c.adv=false;fadeCh(c,.3);paint(k);toast('Stop: «'+nm(c.cues[c.i])+'» rewound, ready')}return}
  if(a==='pause'){const q=c.cues[c.i];c.pzT=0;if(c.state==='paused'||c.state==='pausing'){c.state='resuming';c.pz=q.rf||.01;toast('Resume with fade '+q.rf.toFixed(1)+' s')}else if(['play','loop','resuming'].includes(c.state)){c.state='pausing';c.pz=q.pf||.01;toast('Pause with fade '+q.pf.toFixed(1)+' s')}paint(k);return}
  if(a==='rst'){const pl=c.cues.filter(q=>q.played);if(pl.length)restoreQ(k,[pl[pl.length-1]]);return}
@@ -1106,7 +1116,7 @@ setInterval(()=>{
  ch.forEach((c,k)=>{
   if(c.kind==='list'&&!c.cues.length){}
   else if(c.kind==='list'){if(c.state==='play'&&eff(c)==='mix'){const q=c.cues[c.i];if(c.left<=(q.mix||0)&&c.left>0){const n=nextOn(c);if(n>=0){if(OPT.tail)Engine.tail(q);leave(c);c.i=n;start(k);render();toast('Automix: starting «'+nm(c.cues[n])+'»')}else if(c.seqLoop)wrap(k)}}if(c.state==='play'&&OPT.trim&&eff(c)==='next'&&!effL(c)){const q=c.cues[c.i];if(q.sq>0&&c.left<=q.sq&&c.left>0){const n=nextOn(c);if(n>=0){leave(c);c.i=n;start(k);render()}else if(c.playlist&&c.seqLoop){wrap(k);return}else{c.left=0}}}
-  syncLoop(c);const cur=c.cues[c.i],wasPlay=c.state==='play',wasFade=c.state==='fading';c.loop=effL(c);c.len=dur(cur);if(step(c,dt)){if(wasPlay&&goes(c)){const n=nextOn(c),m=eff(c);if(n>=0){leave(c);c.i=n;start(k,false,m==='mix')}else if(c.playlist&&c.seqLoop){wrap(k);return}render()}else if(wasFade&&c.adv){c.adv=false;advance(k)}}}
+  syncLoop(c);const cur=c.cues[c.i],wasPlay=c.state==='play',wasFade=c.state==='fading';c.loop=effL(c);c.len=dur(cur);if(step(c,dt)){if(wasPlay&&goes(c)){const n=nextOn(c),m=eff(c);if(n>=0){leave(c);c.i=n;start(k,false,m==='mix')}else if(c.playlist&&c.seqLoop){wrap(k);return}render()}else if(wasFade&&c.bk!=null){backTo(k,c.bk)}else if(wasFade&&c.adv){c.adv=false;advance(k)}}}
   else c.pads.forEach(p=>{if(p.state==='wait'){p.wt-=dt;if(p.wt<=0){p.state=p.loop?'loop':'play';p.left=p.loop?0:(p.sp?leftOf(p):dur(p))}}step(p,dt);if(p.state!=='idle')p.hold=2;else if(p.hold>0)p.hold-=dt;if(p.state!=='idle'&&p.lv<=.005){p.zt=(p.zt||0)+dt;if(p.zt>=4){p.state='idle';p.zt=0;p.lv=vOf(p.gain||0);toast('"'+nm(p)+'" stopped: 4 s at −∞')}}else p.zt=0});
   paint(k);
   const s=desk.children[k],lv=c.kind==='list'?(c.state==='idle'||c.state==='paused'?0:c.state==='fading'?c.fadeLeft/c.fade:c.state==='pausing'?c.pz/(c.pzT||c.cues[c.i].pf):c.state==='resuming'?1-c.pz/c.cues[c.i].rf:1):Math.min(1,c.pads.filter(p=>p.state!=='idle').length*.7);

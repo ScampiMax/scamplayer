@@ -538,7 +538,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.2</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.3</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -931,11 +931,14 @@ async function placePrj(B){const ex=projects.find(P=>(B.id&&P.id===B.id)||normN(
  P={id:ex||!B.id||projects.some(P=>P.id===B.id)?uid():B.id,n:freeName(B.n||'Imported project'),t:stamp(),d:B.d};projects.push(P);return P}
 
 // file .mus/.mpg (da convertire comunque) e .wav: tenerli in WAV (pieno, pesante) o in Opus (circa 8 volte più leggero). Ricorda l'ultima scelta
-const CONV_KEY='scamplayer-conversione';
+const CONV_KEY='scamplayer-conversione2';
 async function askConv(items){const fresh=items.filter(it=>{const f=it.parts[it.parts.length-1];return /\.(mus|mpg|mpeg|mp2|mpa|m2a|wav)$/i.test(f)&&!Engine.meta().some(m=>m.size===it.e.size&&m.id.endsWith('/'+f))});
- if(!fresh.length||!(await OPUS.supported()))return 0;iwBusy=false;let last='0';try{last=localStorage.getItem(CONV_KEY)||'0'}catch(e){}
- const n=fresh.length,mp=fresh.filter(x=>!/\.wav$/i.test(x.parts[x.parts.length-1])).length,v=await askChoice(`Keep ${n} sound${n>1?'s':''} as WAV or Opus?`,`WAV keeps every bit but takes a lot of space; Opus sounds the same and takes about 8 times less.${mp?` The ${mp} .mus/.mpg file${mp>1?'s are':' is'} converted in any case, because the browser can't play ${mp>1?'them':'it'} as ${mp>1?'they are':'it is'}.`:''}<br><small>${fresh.slice(0,4).map(x=>esc(x.parts[x.parts.length-1])).join(' · ')}${n>4?' …':''}</small>`,
-  [{v:'0',l:'WAV',d:'about 11 MB a minute',go:last==='0'},{v:'192',l:'Opus 192 kbit/s',d:'about 1.4 MB a minute',go:last==='192'},{v:'256',l:'Opus 256 kbit/s',d:'about 1.9 MB a minute',go:last==='256'}]);
+ if(!fresh.length)return 0;iwBusy=false;
+ const n=fresh.length,mp=fresh.filter(x=>!/\.wav$/i.test(x.parts[x.parts.length-1])).length,list=`<br><small>${fresh.slice(0,4).map(x=>esc(x.parts[x.parts.length-1])).join(' · ')}${n>4?' …':''}</small>`;
+ if(!(await OPUS.supported())){if(!mp)return 0;const v=await askChoice(`${mp} .mus/.mpg file${mp>1?'s':''} will be saved as WAV`,`This browser can't make Opus files (it needs an up-to-date Chrome or Edge), so they are converted to WAV, which takes more space.`+list,[{v:'0',l:'Continue',go:1}]);return v==null?null:0}
+ let last='192';try{last=localStorage.getItem(CONV_KEY)||'192'}catch(e){}
+ const v=await askChoice(mp===n?`Save ${n} .mus/.mpg file${n>1?'s':''} as Opus or WAV?`:`Save ${n} sound${n>1?'s':''} as Opus or WAV?`,`${mp?`.mus/.mpg files can't be played as they are, so they are converted now, straight into the format you choose. `:''}Opus sounds the same and takes about 8 times less space; WAV keeps every bit but takes about 11 MB a minute. You can still make WAV sounds smaller later, from the Projects panel.`+list,
+  [{v:'192',l:'Opus 192 kbit/s',d:'about 1.4 MB a minute',go:last==='192'},{v:'256',l:'Opus 256 kbit/s',d:'about 1.9 MB a minute',go:last==='256'},{v:'0',l:'WAV',d:'about 11 MB a minute',go:last==='0'}]);
  if(v==null)return null;try{localStorage.setItem(CONV_KEY,v)}catch(e){}return +v}
 
 // suoni WAV già sul tablet: convertiti in Opus per liberare spazio (l'originale sul Synology non cambia)

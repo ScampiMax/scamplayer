@@ -252,32 +252,34 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .once #edit{display:none}
 .ed{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:12px;z-index:8}
 .ed.on{display:flex}
-.sheet{width:min(1180px,100%);max-height:100%;overflow:auto;background:var(--panel);border-radius:16px;border-top:5px solid var(--c);padding:14px 18px;display:grid;gap:12px}
+.sheet{width:min(1180px,100%);max-height:100%;overflow:hidden;background:var(--panel);border-radius:16px;border-top:5px solid var(--c);padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.sheet>.fl{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;padding-bottom:4px}
+.sheet>.sh,.sheet>.wave,.sheet>.wbar{flex:none}
 .sh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .sh h3{margin:0;font:700 21.8px/1 'Barlow Condensed',sans-serif}
 .sh>div{margin-right:auto}
 .sh small{display:block;color:var(--dim);font:400 10.1px Inter,sans-serif;margin-top:4px}
-.wave{position:relative;height:clamp(150px,26vh,230px);background:#0e0e11;border-radius:10px;border:1px solid var(--line);touch-action:none}
+.wave{position:relative;height:clamp(120px,22vh,210px);background:#0e0e11;border-radius:10px;border:1px solid var(--line);touch-action:none}
 .wave svg{position:absolute;inset:0;width:100%;height:100%}
 .wbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.wbar .kb{min-height:40px;padding:0 14px}
-.wbar .kb.pb{min-height:52px;padding:0 22px;font:700 16px/1 'Barlow Condensed',sans-serif;background:var(--c);color:#111;border-color:var(--c)}
+.wbar .kb{min-height:36px;padding:0 12px}
+.wbar .kb.pb{min-height:44px;padding:0 20px;font:700 16px/1 'Barlow Condensed',sans-serif;background:var(--c);color:#111;border-color:var(--c)}
 .wbar .kb.pv{background:#ffd84a;color:#111;border-color:#ffd84a}
 .wbar .wsp{flex:1}
 .wbar small{color:var(--dim);font-size:9.4px}
 .wave text{font:600 9.4px Inter,sans-serif;fill:#fff}
-.fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
 @media(min-width:1000px){.fl{grid-template-columns:repeat(5,minmax(0,1fr))}}
-.f{background:var(--panel2);border-radius:10px;padding:8px 10px;display:grid;gap:6px}
+.f{background:var(--panel2);border-radius:10px;padding:6px 8px;display:grid;gap:4px}
 .f>span{font-size:9.4px;color:var(--dim);font-weight:600}
 .f.dis{opacity:.35;pointer-events:none}
-.stp{display:grid;grid-template-columns:48px 1fr 48px;align-items:center}
-.stp button,.seg button{min-height:46px;border-radius:8px;background:#2a2a33;font-size:17.2px}
+.stp{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
+.stp button,.seg button{min-height:36px;border-radius:8px;background:#2a2a33;font-size:17.2px}
 .stp output{text-align:center;font:600 18.7px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 .seg button{font:600 12.5px/1 Inter,sans-serif}
 .seg button[aria-pressed=true]{background:var(--c);color:#111}
-.f input[type=range]{width:100%;height:46px;accent-color:var(--c)}
+.f input[type=range]{width:100%;height:32px;accent-color:var(--c)}
 .pick.tw .box{width:min(620px,100%);border-top-color:#fff}
 .types{display:grid;gap:8px}
 .types button{display:grid;grid-template-columns:14px minmax(0,1fr);gap:4px 12px;align-items:center;text-align:left;min-height:64px;padding:8px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
@@ -541,7 +543,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.6</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.7</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -602,7 +604,7 @@ function toast(t,u){$('tt').textContent=t;undoFn=u||null;const e=$('toast');e.cl
 $('undo').onclick=()=>{if(undoFn){undoFn();undoFn=null;render()}$('toast').classList.remove('on')};
 const nextOn=c=>{for(let j=c.i+1;j<c.cues.length;j++)if(!c.cues[j].off)return j;return -1};
 const mixT=(c,q)=>q.fid&&(c.playlist||c.cues.some(x=>x.mix))?(!q.an?'analisi…':q.mix?'mix −'+fmt(q.mix):'mix at end'):'';
-const qi=(c,k,j,cls)=>{const q=c.cues[j],mx=mixT(c,q);return `<div class="qi q2 ${q.off?'off':''} ${q.played?'played':''} ${cls||''}" data-k="${k}" data-j="${j}"><span class="t">${esc(nm(q))}</span><span class="d"><span class="n">${j+1}</span> · ${mx?`<span class="mx">${mx}</span> · `:''}${fmt(dur(q))}</span></div>`};
+const qi=(c,k,j,cls)=>{const q=c.cues[j],mx=mixT(c,q);return `<div class="qi q2 ${q.off?'off':''} ${q.played?'played':''} ${cls||''}" data-k="${k}" data-j="${j}"><span class="t">${esc(nm(q))}</span><span class="d"><span class="n">${j+1}</span> · ${mx?`<span class="mx">${mx}</span> · `:''}${fmt(rd(q,c))}</span></div>`};
 function stripHTML(c,k){
  const head=`<div class="hd"><h2>${esc(dn(c.name))}</h2>${c.kind==='pads'?`<button class="nce" data-a="nce" aria-pressed="${!!c.nce}">Next clip fade others<small>${fs(ftT(c))} s</small></button>`:c.pofMode?`<button class="excl pof" data-a="pof" aria-pressed="${!!c.pof}"><i></i><span>Pause on<br>fade others</span><small>${fs(pfT(c))} s</small></button>`:`<button class="excl" data-a="excl" aria-pressed="${c.excl}"><i></i>Fade others<small>${fs(ftT(c))} s</small></button>`}</div>`;
  const fader=`<div class="fd"><div class="fm"><div class="scale"><span>+6</span><span>0</span><span>−10</span><span>−20</span><span>−40</span><span>−∞</span></div><div class="track" data-a="fader"><div class="rail"></div><div class="lvl"></div><div class="cap"></div></div><div class="db"></div></div><div class="minis"></div></div>`;
@@ -637,11 +639,11 @@ function paint(k){
  else if(c.kind==='list'){
   const cur=c.cues[c.i],a=s.querySelector('.cue.act');
   a.className='cue act '+c.state;s.querySelector('.pgw').className='pgw '+c.state;
-  {const D=dur(cur),el=c.state==='idle'?0:effL(c)?c.left:Math.max(0,D-c.left);s.querySelector('.pg i').style.width=Math.min(100,el/D*100)+'%';s.querySelector('.e1').textContent=fmt(el);s.querySelector('.e2').textContent=fmt(D)}
+  {const lp=effL(c),D=rd(cur,c,lp),el=c.state==='idle'?0:lp?c.left:Math.max(0,D-(c.left-ecut(cur,c,lp)));s.querySelector('.pg i').style.width=Math.min(100,el/D*100)+'%';s.querySelector('.e1').textContent=fmt(el);s.querySelector('.e2').textContent=fmt(D)}
   const lpb=s.querySelector('.kb.lp');if(!c.playlist)lpb.setAttribute('aria-pressed',effL(c));if(!c.playlist)lpb.classList.toggle('tmp',c.lov!=null&&c.lov!==!!cur.loop);
   const pzb=s.querySelector('.pz'),pst=c.state==='paused'||c.state==='pausing';pzb.hidden=c.state==='idle'||c.state==='fading';s.querySelector('.rw').hidden=c.state==='idle'||c.state==='fading';a.classList.toggle('pzv',!pzb.hidden);pzb.classList.toggle('on',pst);const ph=pst?'<b>▶</b><small>'+cur.rf.toFixed(1)+' s</small>':'<b>❚❚</b><small>'+cur.pf.toFixed(1)+' s</small>';if(pzb.innerHTML!==ph)pzb.innerHTML=ph;
   {const stt=c.state==='idle'||c.state==='play'?'':c.state==='fading'?'Fading':c.state==='paused'?'Paused':c.state==='pausing'?'Pausing…':c.state==='resuming'?'Resuming…':c.state==='loop'?'Looping':'Playing',
-   tt=effL(c)&&c.state!=='idle'?'loop '+fmt(c.left)+' / '+fmt(dur(cur)):c.state==='idle'?fmt(dur(cur)):'−'+fmt(c.left),mx=mixT(c,cur),
+   tt=effL(c)&&c.state!=='idle'?'loop '+fmt(c.left)+' / '+fmt(dur(cur)):c.state==='idle'?fmt(rd(cur,c,effL(c))):'−'+fmt(Math.max(0,c.left-ecut(cur,c,effL(c)))),mx=mixT(c,cur),
    lh=`${stt?stt+' · ':''}<b>${tt}</b>${mx?' · <span class="mx">'+mx+'</span>':''}`;const lbe=a.querySelector('.lb');if(lbe.innerHTML!==lh)lbe.innerHTML=lh}
   a.querySelector('.nm').textContent=nm(cur);
   const et=s.querySelector('.endt'),nx=goes(c),fe=isForce(cur);et.className='endt '+({mix:'next',next:'next seq',stop:'stop'})[eff(c)];const eh=fe?'<b>■</b>FORCE END<small class="once">then '+({mix:'automix',next:'sequence',stop:'stop'})[am(c)]+'</small>':({mix:'<b>⤨</b>AUTOMIX',next:'<b>▸▸</b>SEQUENCE',stop:'<b>■</b>STOP AT END'})[eff(c)];if(et.innerHTML!==eh)et.innerHTML=eh;
@@ -674,7 +676,9 @@ const cutOn=c=>OPT.sk&&!(OPT.nocut||[]).includes(c.name);
 const skip=(q,c)=>(c?cutOn(c):OPT.sk)&&q.ain>q.in&&q.ain<q.out-.2;
 const leftOf=(q,c)=>skip(q,c)?q.out-q.ain:dur(q);
 // pad Speech: suona da ain (attacco − pre-roll) ad aend (ultimo suono + coda); pd = durata reale mostrata nel canale
-const spOut=p=>p.sp&&OPT.sk&&p.aend>(skip(p)?p.ain:p.in)+.2&&p.aend<p.out?p.aend:p.out,pd=p=>p.sp&&!p.loop?spOut(p)-(skip(p)?p.ain:p.in):dur(p),padGo=p=>{p.state=p.loop?'loop':'play';p.pe=p.sp?spOut(p):0;p.left=p.loop?0:pd(p)};
+const spOut=p=>p.sp&&OPT.sk&&p.aend>(skip(p)?p.ain:p.in)+.2&&p.aend<p.out?p.aend:p.out,pd=p=>p.sp&&!p.loop?spOut(p)-(skip(p)?p.ain:p.in):dur(p),qmode=(c,q)=>isForce(q)?'stop':c.playlist?am(c):(c.ov??am(c)),ecut=(q,c,lp)=>OPT.trim&&!lp&&qmode(c,q)==='next'&&q.sq>0?q.sq:0,
+ rd=(q,c,lp=!!q.loop)=>lp?dur(q):Math.max(.1,leftOf(q,c)-ecut(q,c,lp)),
+ padGo=p=>{p.state=p.loop?'loop':'play';p.pe=p.sp?spOut(p):0;p.left=p.loop?0:pd(p)};
 function start(k,auto){const c=ch[k],cur=c.cues[c.i];exclusive(k);c.state='play';c.left=leftOf(cur,c);if(auto)c.ov='next'}
 const seqM=c=>!isForce(c.cues[c.i])&&(c.playlist?am(c):(c.ov??am(c)))==='next';
 const am=c=>c.am||(c.playlist?'mix':'stop');
@@ -1163,8 +1167,9 @@ const fv=(f,v)=>f.k==='dkd'?'−'+Math.abs(v).toFixed(0)+' dB':f.k==='thr'?(v<0?
 let wr0=0,wr1=1,ev0=0,ev1=1,efoc=0,wdat=null,wtok=0,pvFrom=0,pvStop=0,pvRaf=0,pvKind='';
 const qd=q=>Engine.metaOf(q.fid)?.dur||q.d;
 function openEd(q,c){if(editOnce)setEdit(false);eq=q;ec=c;$('edel').hidden=!c.pads;$('sheet').style.setProperty('--c',c.c);$('en').value=nm(q);
- const m=Engine.metaOf(q.fid);$('ef').textContent=(m?m.name:'file not in the library')+' · file length '+fmt(qd(q))+' · channel '+dn(c.name)+(c.kind==='list'&&LU[q.fid]?' · '+LU[q.fid].lu+' LUFS, peak '+LU[q.fid].pk+' dB'+(OPT.al?' → auto '+(q.ag>0?'+':'')+(q.ag||0).toFixed(1)+' dB'+(q.agl?' (limited by peak)':''):''):'');
+ efTxt();
  ev0=0;ev1=qd(q);efoc=q.in;wdat=null;$('ed').classList.add('on');drawEd();loadWave()}
+function efTxt(){const q=eq,c=ec;if(!q)return;const m=Engine.metaOf(q.fid),real=c.kind==='list'?rd(q,c):pd(q),t=(m?m.name:'file not in the library')+' · plays '+fmt(real)+' of '+fmt(qd(q))+' total · channel '+dn(c.name)+(c.kind==='list'&&LU[q.fid]?' · '+LU[q.fid].lu+' LUFS, peak '+LU[q.fid].pk+' dB'+(OPT.al?' → auto '+(q.ag>0?'+':'')+(q.ag||0).toFixed(1)+' dB'+(q.agl?' (limited by peak)':''):''):'');if($('ef').textContent!==t)$('ef').textContent=t}
 function setView(a,b,keep){const D=qd(eq),sp=Math.min(D,Math.max(2,b-a));a=Math.max(0,Math.min(D-sp,a));ev0=a;ev1=a+sp;if(!keep)wdat=null;drawWave();if(!keep)loadWave()}
 function zoom(f){const sp=(ev1-ev0)*f;setView(efoc-sp/2,efoc+sp/2)}
 async function loadWave(){const t=++wtok,q=eq,W=$('wsv').clientWidth||800,N=Math.max(100,Math.floor((W-16)/3));
@@ -1192,7 +1197,7 @@ function alBox(q){const r=LU[q.fid],sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toF
  return `<div class="f lpd ${q.agl?'warn':''}"><span>Auto level (LUFS)</span><output>${o}</output><small>${t}</small></div>`}
 function drawBar(){const q=eq,on=Engine.previewOn(),b=(k,l)=>`<button class="kb pb${on&&pvKind===k?' pv':''}" data-pv="${k}">${on&&pvKind===k?'■ Stop':l}</button>`;
  $('wbar').innerHTML=b('io','▶ IN → OUT')+(q.loop?b('loop','▶ PLAY LOOP'):'')+b('end','▶ Last 5 s')+'<span class="wsp"></span><small id="wview"></small><small class="whint">drag to move</small><button class="kb" data-z="4">Zoom −</button><button class="kb" data-z=".25">Zoom +</button><button class="kb" data-z="0">All</button>'}
-function drawWave(){
+function drawWave(){efTxt();
  const sv=$('wsv'),W=sv.clientWidth,H=sv.clientHeight,q=eq;if(!W)return;
  const top=26,bot=H-26,mid=(top+bot)/2,sp=ev1-ev0,x=t=>8+(t-ev0)/sp*(W-16),a=(bot-top)/2,cl=v=>Math.max(-20,Math.min(W+20,v));
  let bars='';

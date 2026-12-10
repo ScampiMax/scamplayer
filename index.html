@@ -546,7 +546,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.7</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.8</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -739,7 +739,7 @@ $('ftp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 document.addEventListener('pointerdown',e=>{if($('ftp').classList.contains('on')&&!e.target.closest('#ftp,.excl,.nce')){$('ftp').classList.remove('on')}},true);
 let scrubbed=false;
 function scrub(e,k,pg){const c=ch[k],q=c.cues[c.i],D=dur(q);scrubbed=true;const mv=ev=>{const r=pg.getBoundingClientRect(),x=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width))*D;c.left=effL(c)?x:Math.max(.05,D-x);paint(k)};mv(e);
- const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);toast('Will restart from '+fmt(effL(c)?c.left:D-c.left))};
+ const up=()=>{stopS();document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);toast('Will restart from '+fmt(effL(c)?c.left:D-c.left))};
  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)}
 desk.addEventListener('click',e=>{
  if(press&&press.ft&&press.long){press=null;return}
@@ -789,6 +789,7 @@ function xTarget(x,y,k){const own=desk.querySelector(`.strip[data-k="${k}"]`)?.g
  const pd=els.map(e=>e.closest&&e.closest('.pad[data-slot]')).find(e=>e&&st.contains(e));return {tk,st,el:pd||null,slot:pd?+pd.dataset.slot:null}}
 function xMark(t){desk.querySelectorAll('.xdrop,.dropq,.drop').forEach(x=>x.classList.remove('xdrop','dropq','drop'));if(!t)return;t.st.classList.add('xdrop');if(t.el)t.el.classList.add(t.el.classList.contains('pad')?'drop':'dropq')}
 function xferTo(k,q,t){const c=ch[k],tc=ch[t.tk],cur=c.cues?c.cues[c.i]:null;let sl=null;
+ if(tc.kind==='list'&&t.j==null&&!t.asked&&tc.cues.length){const nx=tc.cues[tc.i];askChoice(`Move «${esc(nm(q))}» to ${esc(dn(tc.name))}`,'Where in the queue?',[{v:'top',l:'Top of the queue',d:nx?'next after «'+esc(nm(nx))+'»':'',go:1},{v:'end',l:'Bottom of the queue',d:'after the last one'}]).then(v=>{if(!v)return;xferTo(k,q,Object.assign({},t,{asked:1,j:v==='top'?Math.min(tc.i+1,tc.cues.length):tc.cues.length}));render()});return}
  if(tc.kind==='pads'){slots(tc);sl=t.slot??(tc.bank||0)*8;let n=0;while(tc.pads.some(x=>x.slot===sl)&&n<32){sl=(sl+1)%32;n++}if(n>=32){toast('Banks full in '+dn(tc.name));return}}
  const from=c.cues?c.cues.indexOf(q):c.pads.indexOf(q),oslot=q.slot,oloop=q.loop,tcur=tc.cues?tc.cues[tc.i]:null;
  const wasCur=q===cur;if(c.cues){c.cues.splice(from,1);c.i=wasCur?Math.max(0,Math.min(from,c.cues.length-1)):Math.max(0,c.cues.indexOf(cur))}else c.pads.splice(from,1);
@@ -806,24 +807,29 @@ function xferTo(k,q,t){const c=ch[k],tc=ch[t.tk],cur=c.cues?c.cues[c.i]:null;let
 function curDrag(e,k,b){const c=ch[k],q=c.cues[c.i],st=b.closest('.strip'),r0=b.getBoundingClientRect(),x0=e.clientX,y0=e.clientY;
  const g={armed:true,mode:null};dragging=g;navigator.vibrate?.(15);b.classList.add('ghosted');
  const gh=document.createElement('div');gh.className='qi qghost';gh.innerHTML=`<span class="t">${esc(nm(q))}</span>`;Object.assign(gh.style,{left:r0.left+'px',top:(e.clientY-26)+'px',width:Math.min(r0.width,260)+'px',height:'52px',margin:0,'--c':c.c});document.body.appendChild(gh);
- const mv=ev=>{gh.style.transform=`translate(${ev.clientX-x0}px,${ev.clientY-y0}px)`;g.mode=null;g.to=null;
+ const qs=st.querySelector('.q.sc'),stopS=autoScr(()=>qs,()=>g.ev,ev=>mv(ev));
+ const mv=ev=>{g.ev=ev;st.querySelectorAll('.dropq').forEach(x=>x.classList.remove('dropq'));gh.style.transform=`translate(${ev.clientX-x0}px,${ev.clientY-y0}px)`;g.mode=null;g.to=null;
   const xt=xTarget(ev.clientX,ev.clientY,k);xMark(xt);if(xt){g.mode='xfer';g.xt=xt;return}
   const tq=document.elementsFromPoint(ev.clientX,ev.clientY).map(x=>x.closest&&x.closest('.qi[data-j]')).find(x=>x&&!x.classList.contains('qghost')&&st.contains(x)&&+x.dataset.j>c.i);
-  if(tq){g.mode='move';g.to=+tq.dataset.j;tq.classList.add('dropq')}};
+  if(tq){g.mode='move';g.to=+tq.dataset.j;tq.classList.add('dropq');return}
+  const lq=[...qs?.querySelectorAll('.qi[data-j]')||[]].pop(),qr=qs?.getBoundingClientRect();if(lq&&+lq.dataset.j>c.i&&qr&&ev.clientX>=qr.left&&ev.clientX<=qr.right&&ev.clientY>lq.getBoundingClientRect().bottom&&ev.clientY<qr.bottom+60){g.mode='move';g.to=c.cues.length-1;lq.classList.add('dropq')}};
  const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);gh.remove();b.classList.remove('ghosted');xMark(null);dragging=null;
   if(g.mode==='xfer')xferTo(k,q,g.xt);
   else if(g.mode==='move'){const from=c.i;c.cues.splice(from,1);c.cues.splice(g.to,0,q);toast('"'+nm(q)+'" moved down the queue · "'+nm(c.cues[c.i])+'" is ready',()=>{const a=c.cues.indexOf(q);if(a<0)return;c.cues.splice(a,1);c.cues.splice(from,0,q);c.i=from})}
   render()};
  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)}
+/* trascinando vicino al bordo alto o basso di una coda, la coda scorre */
+const scrollPar=el=>{for(let x=el;x&&x!==document.body;x=x.parentElement){const cs=getComputedStyle(x);if(/(auto|scroll)/.test(cs.overflowY)&&x.scrollHeight>x.clientHeight+1)return x}return null};
+function autoScr(getSc,getEv,tick){let on=true;const mx=new Map();const f=()=>{if(!on)return;const ev=getEv(),sc=ev&&getSc(ev);if(sc){if(!mx.has(sc))mx.set(sc,sc.scrollHeight-sc.clientHeight);const r=sc.getBoundingClientRect(),Z=56;let v=0;if(ev.clientX>=r.left-30&&ev.clientX<=r.right+30){if(ev.clientY<r.top+Z)v=-Math.min(18,Math.ceil((r.top+Z-ev.clientY)/5));else if(ev.clientY>r.bottom-Z)v=Math.min(18,Math.ceil((ev.clientY-r.bottom+Z)/5))}if(v){const b=sc.scrollTop;sc.scrollTop=Math.max(0,Math.min(mx.get(sc),b+v));if(sc.scrollTop!==b)tick(ev)}}requestAnimationFrame(f)};requestAnimationFrame(f);return()=>{on=false}}
 /* gesti sulla coda: tieni premuto, poi su/giù sposta, sinistra disattiva, destra elimina */
 document.addEventListener('pointerdown',e=>{
  const it=e.target.closest('.qi[data-j]');if(!it||it.classList.contains('cur'))return;
  const k=+it.dataset.k,j=+it.dataset.j,x0=e.clientX,y0=e.clientY;
  const g={it,k,j,x0,y0,armed:false,mode:null,to:j};
  const spl=it.closest('.strip.split'),r0=it.getBoundingClientRect();
- g.h=setTimeout(()=>{g.armed=true;dragging=g;it.classList.add('lift');it.setPointerCapture(e.pointerId);navigator.vibrate?.(15)},380);
- const sibs=[...it.parentNode.querySelectorAll('.qi[data-j]:not(.cur)')],h=it.offsetHeight+5,pos=sibs.indexOf(it);
- const mv=ev=>{
+ g.h=setTimeout(()=>{g.armed=true;dragging=g;it.classList.add('lift');it.setPointerCapture(e.pointerId);navigator.vibrate?.(15);g.stopS=autoScr(ev=>spl?(document.elementsFromPoint(ev.clientX,ev.clientY).map(x=>x.closest&&x.closest('.q')).find(x=>x&&spl.contains(x))||it.parentNode):sc0,()=>g.ev,ev=>mv(ev))},380);
+ const sibs=[...it.parentNode.querySelectorAll('.qi[data-j]:not(.cur)')],h=it.offsetHeight+5,pos=sibs.indexOf(it),sc0=scrollPar(it),st0=sc0?sc0.scrollTop:0;
+ const mv=ev=>{g.ev=ev;
   const dx=ev.clientX-x0,dy=ev.clientY-y0;
   if(!g.armed){if(Math.hypot(dx,dy)>10)end(ev,true);return}
   const c=ch[k];it.classList.remove('m-del','m-off');delete it.dataset.hint;g.mode=null;
@@ -845,13 +851,13 @@ document.addEventListener('pointerdown',e=>{
    g.mode=dx>0?'del':'off';it.style.transform=`translateX(${dx}px)`;
    if(Math.abs(dx)>80){it.classList.add('m-'+g.mode);it.dataset.hint=g.mode==='del'?'Delete':c.cues[j].off?'Enable':'Disable'}else g.mode=null;
   }else{
-   g.mode='move';it.style.transform=`translateY(${dy}px)`;
-   const p=Math.max(0,Math.min(sibs.length-1,pos+Math.round(dy/h)));g.to=+sibs[p].dataset.j;
+   const dys=dy+(sc0?sc0.scrollTop-st0:0);g.mode='move';it.style.transform=`translateY(${dys}px)`;
+   const p=Math.max(0,Math.min(sibs.length-1,pos+Math.round(dys/h)));g.to=+sibs[p].dataset.j;
    sibs.forEach((s,i)=>{if(s===it)return;s.style.transform=(i>pos&&i<=p)?`translateY(${-h}px)`:(i<pos&&i>=p)?`translateY(${h}px)`:''});
   }
  };
  const end=(ev,cancel)=>{
-  clearTimeout(g.h);document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
+  clearTimeout(g.h);g.stopS?.();document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
   if(g.gh){g.gh.remove();it.classList.remove('ghosted')}xMark(null);
   if(!g.armed||cancel)return;
   dragging=null;const c=ch[k],cur=c.cues[c.i],q=c.cues[j];

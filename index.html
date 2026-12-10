@@ -235,6 +235,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .fi .x{font-size:9.4px;color:var(--dim);text-transform:uppercase}
 .fi .d{font-size:10.1px;color:var(--dim);font-variant-numeric:tabular-nums}
 .abar{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:12px}
+.ahd{margin-bottom:8px}.ahd .abar{margin:0 0 0 auto;width:min(340px,100%)}
 .abar .go{background:var(--c);color:#111;border-color:var(--c)}
 .abar .go:disabled{opacity:.4}
 .hint{font-size:9.4px;color:#6c6c78;text-align:center}
@@ -540,7 +541,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.4</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.5</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -552,7 +553,7 @@ body.focused.fbhide .fbar{display:none}
   <div class="fbar" id="fbar"></div><main class="desk" id="desk"></main>
 </div>
 <div class="pick" id="pick"><div class="box" id="pbox"></div></div>
-<div class="pick aw" id="addw"><div class="box" id="abox"><h3 id="at"></h3><p>Pick sounds from the folders of the project. You can select more than one: they go to the end of the queue or grid, in the order you tap them. With another project selected, the sounds are copied into this one. «Import» brings in a zip, sounds or a saved project (from Downloads, a USB stick, Synology Drive…).</p><div class="improw"><label class="kb">↓ Import<input id="aif" type="file" multiple hidden></label><span class="ihint">a zip, sounds or a saved project</span></div><div class="src prj" id="aprj" hidden></div><div class="src" id="asrc"></div><div class="path" id="apath"></div><div class="files" id="afiles"></div><div class="abar"><button class="kb" id="acancel">Cancel</button><button class="kb go" id="ago" disabled>Add</button></div></div></div></div>
+<div class="pick aw" id="addw"><div class="box" id="abox"><div class="sh ahd"><h3 id="at"></h3><div class="abar"><button class="kb" id="acancel">Cancel</button><button class="kb go" id="ago" disabled>Add</button></div></div><p>Pick sounds from the folders of the project. You can select more than one: they go to the end of the queue or grid, in the order you tap them. With another project selected, the sounds are copied into this one. «Import» brings in a zip, sounds or a saved project (from Downloads, a USB stick, Synology Drive…).</p><div class="improw"><label class="kb">↓ Import<input id="aif" type="file" multiple hidden></label><span class="ihint">a zip, sounds or a saved project</span></div><div class="src prj" id="aprj" hidden></div><div class="src" id="asrc"></div><div class="path" id="apath"></div><div class="files" id="afiles"></div></div></div></div>
 <div class="ed" id="ed"><div class="sheet" id="sheet">
  <div class="sh"><div class="enw"><input id="en" class="enm" maxlength="60" aria-label="Display name" placeholder="Sound name"><small id="ef"></small></div><button class="kb" id="edup" style="padding:0 18px">⧉ Duplicate</button><button class="kb" id="edel" style="padding:0 18px;color:#ff6b6b;border-color:#ff6b6b55">Remove</button><button class="kb" id="eclose" style="padding:0 24px;background:#fff;color:#111">Done</button></div>
  <div class="wave" id="wave"><svg id="wsv"></svg></div>

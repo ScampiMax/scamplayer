@@ -190,6 +190,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .mf .mdb{font:600 10.9px/1 'Barlow Condensed',sans-serif;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
 .mf.fading .t{color:var(--dim)}
 .mf.off{opacity:.45}
+.mf.bgf .t{color:var(--dim)}
+.mf.bgf .cap{background:linear-gradient(#c9cfdb,#7d8596)}
 .pad.ending{border-color:#fff;animation:blink .7s steps(1) infinite}
 .pad.ending .s{color:var(--ink)}
 .scale{display:flex;flex-direction:column;justify-content:space-between;font-size:9.4px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums;padding:10px 0}
@@ -543,7 +545,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.9.9</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.0</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -657,9 +659,10 @@ function paint(k){
    else st.innerHTML='<span>−'+fmt(p.left)+'</span>';
    bar.style.width=p.state==='idle'?'0':p.loop?(p.left/dur(p)*100)+'%':(Math.max(0,pd(p)-p.left)/pd(p)*100)+'%'});
  }
- if(c.kind==='pads'){const act=p=>p.state!=='idle'||p.hold>0,ms=c.ms||(c.ms=[]);for(let i=0;i<ms.length;i++)if(ms[i]&&(!act(ms[i])||!c.pads.includes(ms[i])))ms[i]=null;c.pads.forEach(p=>{if(act(p)&&!ms.includes(p)){const e=ms.indexOf(null);if(e>=0)ms[e]=p;else ms.push(p)}});while(ms.length&&!ms[ms.length-1])ms.pop();const sig=ms.map(p=>p?c.pads.indexOf(p):'-').join(',');if(sig!==c.sig){c.sig=sig;s.querySelector('.minis').innerHTML=sig?sig.split(',').map(j=>j==='-'?'<div class="mfe"></div>':`<div class="mf" data-p="${j}"><div class="track" data-a="fader" data-p="${j}"><div class="rail"></div><div class="lvl"></div><div class="cap"></div></div><span class="t">${esc(nm(c.pads[j]))}</span><span class="mdb"></span></div>`).join(''):'';cols()}
-  s.querySelectorAll('.mf').forEach(m=>{const st=c.pads[+m.dataset.p].state;m.classList.toggle('fading',st==='fading');m.classList.toggle('off',st==='idle')})}
- s.querySelectorAll('.track').forEach(tr=>{const pj=tr.dataset.p,v=pj!=null?c.pads[+pj].lv:c.vol,H=tr.clientHeight-24;
+ if(c.kind==='pads'){const act=p=>p.state!=='idle'||p.hold>0,ms=c.ms||(c.ms=[]);for(let i=0;i<ms.length;i++)if(ms[i]&&(!act(ms[i])||!c.pads.includes(ms[i])))ms[i]=null;c.pads.forEach(p=>{if(act(p)&&!ms.includes(p)){const e=ms.indexOf(null);if(e>=0)ms[e]=p;else ms.push(p)}});while(ms.length&&!ms[ms.length-1])ms.pop();let sg=ms.map(p=>p?c.pads.indexOf(p):'-');const dj=ms.findIndex(p=>p&&p.dk);if(dj>=0)sg.splice(dj+1,0,'bg');const sig=sg.join(',');if(sig!==c.sig){c.sig=sig;s.querySelector('.minis').innerHTML=sig?sig.split(',').map(j=>j==='-'?'<div class="mfe"></div>':j==='bg'?'<div class="mf bgf"><div class="track" data-a="fader" data-bg="1"><div class="rail"></div><div class="lvl"></div><div class="cap"></div></div><span class="t">Others</span><span class="mdb"></span></div>':`<div class="mf" data-p="${j}"><div class="track" data-a="fader" data-p="${j}"><div class="rail"></div><div class="lvl"></div><div class="cap"></div></div><span class="t">${esc(nm(c.pads[j]))}</span><span class="mdb"></span></div>`).join(''):'';cols()}
+  s.querySelectorAll('.mf[data-p]').forEach(m=>{const st=c.pads[+m.dataset.p].state;m.classList.toggle('fading',st==='fading');m.classList.toggle('off',st==='idle')})}
+ s.querySelectorAll('.track').forEach(tr=>{if(tr.dataset.bg){const g=DK.bg??-DK.depth,H=tr.clientHeight-24;tr.querySelector('.cap').style.top=(12+(1-vOf(g))*H)+'px';tr.parentNode.querySelector('.mdb').textContent=g<=-60?'−∞':g>-.5?'0':'−'+Math.abs(g).toFixed(0);return}
+  const pj=tr.dataset.p,v=pj!=null?c.pads[+pj].lv:c.vol,H=tr.clientHeight-24;
   tr.querySelector('.cap').style.top=(12+(1-v)*H)+'px';
   const out=pj!=null?tr.parentNode.querySelector('.mdb'):s.querySelector('.db');const z=pj!=null&&c.pads[+pj].zt>0;if(pj!=null)tr.parentNode.classList.toggle('zero',z);out.textContent=z?'stop '+Math.ceil(4-c.pads[+pj].zt)+' s':dbs(v)+(pj!=null?'':' dB')});
 }
@@ -778,7 +781,7 @@ function setFocus(f){focus=f&&f.length&&f.length<ch.length?f:null;render();fbSho
 $('vwb').onclick=()=>{if(focus){fbShow();return}const pk=ch.findIndex(c=>c.playlist);if(pk>=0)setFocus(ch.map((c,k)=>k).filter(k=>k!==pk))};
 function vwbDraw(){const b=$('vwb');if(!b)return;const pk=ch.findIndex(c=>c.playlist);b.textContent=focus?'▦ Channels':'Hide Playlist';b.classList.toggle('off',!focus&&(pk<0||ch.length<2))}$('fbar').addEventListener('pointerdown',fbShow);
 function cols(){desk.style.gridTemplateColumns=ch.map((c,k)=>{if(focus&&!focus.includes(k))return '';const n=c.sig?c.sig.split(',').length:0;return `minmax(0,${(1+.3*n).toFixed(2)}fr)`}).filter(Boolean).join(' ')}
-function drag(e,k,tr){tr.setPointerCapture(e.pointerId);const pj=tr.dataset.p;const mv=ev=>{const r=tr.getBoundingClientRect(),v=Math.min(1,Math.max(0,1-(ev.clientY-r.top-12)/(r.height-24)));if(pj!=null)ch[k].pads[+pj].lv=v;else ch[k].vol=v;paint(k)};mv(e);tr.onpointermove=mv;tr.onpointerup=()=>{tr.onpointermove=null}}
+function drag(e,k,tr){tr.setPointerCapture(e.pointerId);const pj=tr.dataset.p;const mv=ev=>{const r=tr.getBoundingClientRect(),v=Math.min(1,Math.max(0,1-(ev.clientY-r.top-12)/(r.height-24)));if(tr.dataset.bg){if(DK.depth>0||DK.db<0)DK.bg=Math.min(0,Math.round(vDb(v)))}else if(pj!=null)ch[k].pads[+pj].lv=v;else ch[k].vol=v;paint(k)};mv(e);tr.onpointermove=mv;tr.onpointerup=()=>{tr.onpointermove=null}}
 /* gesti sulla coda: tieni premuto, poi su/giù sposta, sinistra disattiva, destra elimina */
 document.addEventListener('pointerdown',e=>{
  const it=e.target.closest('.qi[data-j]');if(!it||it.classList.contains('cur'))return;
@@ -1112,10 +1115,12 @@ function step(o,dt){const D=o.len??dur(o);
  else if(o.state==='fading'){o.fadeLeft-=dt;if(o.loop)o.left=(o.left+dt)%D;else o.left-=dt;if(o.fadeLeft<=0||(!o.loop&&o.left<=0)){o.state='idle';return true}}
  return false;
 }
-const DK={db:0,depth:12,rel:2};
-function duckStep(dt){let act=null;ch.forEach(c=>c.kind==='pads'&&c.pads.forEach(p=>{if(p.dk&&p.state!=='idle'&&(!act||(p.dkd??-12)<(act.dkd??-12)))act=p}));
- if(act){DK.depth=-(act.dkd??-12);DK.rel=act.dkr??2;DK.db=Math.max(-DK.depth,DK.db-DK.depth/Math.max(.05,act.dka??1)*dt);if(DK.db<-DK.depth)DK.db=-DK.depth}
- else DK.db=Math.min(0,DK.db+DK.depth/Math.max(.1,DK.rel)*dt);
+const DK={db:0,depth:18,rel:2,bg:null};   // bg: livello degli «altri» scelto a mano col fader Others mentre parla lo speech (null = quello del pad)
+const vDb=v=>v<=0?-90:v>=.83?(v-.83)/.17*6:v>=.55?(v-.83)/.28*10:v>=.3?-10-(.55-v)/.25*10:-20-(.3-v)/.3*40;
+function duckStep(dt){let act=null;ch.forEach(c=>c.kind==='pads'&&c.pads.forEach(p=>{if(p.dk&&p.state!=='idle'&&(!act||(p.dkd??-18)<(act.dkd??-18)))act=p}));
+ if(act){DK.depth=-(act.dkd??-18);DK.rel=act.dkr??2;const tg=DK.bg??-DK.depth,man=DK.bg!=null;
+  if(DK.db>tg)DK.db=Math.max(tg,DK.db-(man?Math.max(60,DK.depth/Math.max(.05,act.dka??1)):DK.depth/Math.max(.05,act.dka??1))*dt);else if(DK.db<tg)DK.db=Math.min(tg,DK.db+(man?60:DK.depth/Math.max(.05,act.dka??1))*dt)}
+ else{DK.bg=null;DK.db=Math.min(0,DK.db+Math.max(DK.depth,-DK.db)/Math.max(.1,DK.rel)*dt)}
  Engine.setDuck(10**(DK.db/20))}
 let tPrev=performance.now();
 setInterval(()=>{
@@ -1179,7 +1184,7 @@ function loopSt(q){const L=q.lout-q.lin,long=qd(q)>Engine.SHORT_MAX,M=Engine.LOO
 function loopBox(q){if(!q.loop)return '<div></div>';const st=loopSt(q);
  return `<div class="f lpd ${st.cls}"><span>Loop length</span><output>${fmt(st.L)}</output><small>${!st.long?'short file: all in memory, no limit':st.cls==='red'?'over '+fmt(st.M)+': no crossfade, the loop jumps with a hard cut':st.cls==='warn'?'close to the '+fmt(st.M)+' limit':fmt(st.M)+' limit for the crossfade'}</small></div>`}
 function drawEd(){
- const q=eq,isList=ec.kind==='list';if(q.dk){q.dka??=1;q.dkw??=q.dka/2;q.dkd??=-12;q.dkr??=2}
+ const q=eq,isList=ec.kind==='list';if(q.dk){q.dka??=1;q.dkw??=q.dka/2;q.dkd??=-18;q.dkr??=2}
  const fld=f=>{const dis=(f.lp&&!q.loop)||(f.dk&&!q.dk);
   if(f.k==='gain')return `<label class="f"><span>${f.l}</span><input type="range" id="e-gain" min="-40" max="6" step=".5" value="${q.gain}"><div class="stp"><button data-k="gain" data-s="-.5">−</button><output>${fv(f,q.gain)}</output><button data-k="gain" data-s=".5">+</button></div></label>`;
   return `<div class="f ${dis?'dis':''}"><span>${f.l}</span><div class="stp"><button data-k="${f.k}" data-s="-${f.st}">−</button><output>${fv(f,q[f.k]||0)}</output><button data-k="${f.k}" data-s="${f.st}">+</button></div></div>`};
@@ -1233,7 +1238,7 @@ $('efl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(b.dataset.k){eq[b.dataset.k]=+(eq[b.dataset.k]||0)+ +b.dataset.s;efoc=b.dataset.k==='out'||b.dataset.k==='fo'?eq.out:b.dataset.k==='lin'?eq.lin:b.dataset.k==='lout'?eq.lout:eq.in}
  if(b.dataset.loop){eq.loop=b.dataset.loop==='1';if(eq.loop&&!eq.xf)eq.xf=2}
  if(b.dataset.sp){eq.sp=b.dataset.sp==='1';if(!eq.sp){eq.ag=0;eq.agl=false;delete eq.ain;delete eq.aend}else{eq.an=0;analyzePl().then(()=>{if(eq)drawEd()})}render();drawEd();return}
- if(b.dataset.dk){eq.dk=b.dataset.dk==='1';if(eq.dk){if(eq.sp==null){eq.sp=true;eq.an=0;analyzePl()}eq.dkd??=-12;eq.dkr??=2;eq.dka??=1;eq.dkw??=.5;dkPlace(ec,eq)}render()}
+ if(b.dataset.dk){eq.dk=b.dataset.dk==='1';if(eq.dk){if(eq.sp==null){eq.sp=true;eq.an=0;analyzePl()}eq.dkd??=-18;eq.dkr??=2;eq.dka??=1;eq.dkw??=.5;dkPlace(ec,eq)}render()}
  if(b.dataset.k==='dkd')eq.dkd=Math.max(-40,Math.min(-1,eq.dkd));if(b.dataset.k==='dka'){eq.dka=Math.round(Math.max(.1,Math.min(5,eq.dka))*10)/10;eq.dkw=Math.round(eq.dka/2*10)/10}if(b.dataset.k==='dkw')eq.dkw=Math.round(Math.max(0,Math.min(5,eq.dkw))*10)/10;if(b.dataset.k==='dkr')eq.dkr=Math.round(Math.max(.5,Math.min(10,eq.dkr))*10)/10;
  if(b.dataset.end){if(b.dataset.end==='force')eq.end='force';else delete eq.end;render()}
  clampQ(eq);if(b.dataset.k==='in'||b.dataset.k==='out')mixOf(eq);drawEd()});

@@ -259,6 +259,13 @@ const Engine = (() => {
   const buffer = id => { if (!bufs.has(id)) bufs.set(id, getBlob(id).then(async b => { try { return await AC.decodeAudioData(await b.arrayBuffer()); } catch (e) { const oi = IOS ? await opusOf(id, b) : null; if (!oi) throw e; return toBuf(await OPUS.range(b, oi, 0, oi.dur)); } }).catch(e => { bufs.delete(id); throw e; })); return bufs.get(id); };
   // iPad/iPhone: Safari non legge i nostri Ogg Opus (né decodeAudioData né <audio>), ma WebCodecs sì: i file lunghi in Opus
   // si decodificano a tratti di 20 s, messi in fila uno dopo l'altro
+  // brani lunghi decodificati interi (iOS, formati non WAV/Opus): ne teniamo in memoria pochi
+  const bigs = new Map();
+  const bigBuf = id => {
+    if (!bigs.has(id)) { if (bigs.size >= 2) bigs.delete(bigs.keys().next().value); bigs.set(id, getBlob(id).then(b => b.arrayBuffer()).then(a => AC.decodeAudioData(a)).catch(e => { bigs.delete(id); throw e; })); }
+    else { const v = bigs.get(id); bigs.delete(id); bigs.set(id, v); }
+    return bigs.get(id);
+  };
   // anche i WAV lunghi su iOS vanno a tratti: i tag <audio> partiti senza un tocco (automix) possono restare muti
   const iosOpus = async id => { if (!IOS) return false; if (await opusOf(id)) return true; try { const w = await wavInfo(await getBlob(id)); return !!w && w.ch <= 8; } catch (e) { return false; } };
   // file Opus (Ogg): indice dei pacchetti, per decodificare solo i tratti che servono; null se il file non è Opus
@@ -325,8 +332,12 @@ const Engine = (() => {
     async start(offset, loop, lin, lout) {
       const t = ++this.tok; this.loop = loop; this.lin = lin; this.lout = lout; this.fresh = offset <= lin + 0.01;
       try {
-        if (this.mode === 'buf') {
-          const b = await buffer(this.fid); if (t !== this.tok) return;
+        // iOS: i brani lunghi che non si leggono a tratti (MP3, M4A…) suonerebbero con un tag <audio>, che iOS tiene muto
+        // se parte senza un tocco (automix): si decodificano interi in memoria
+        if (IOS && this.mode === 'str' && !(await iosOpus(this.fid))) this.mode = 'big';
+        if (t !== this.tok) return;
+        if (this.mode !== 'str') {
+          const b = this.mode === 'big' ? await bigBuf(this.fid) : await buffer(this.fid); if (t !== this.tok) return;
           this.buf = b; this.lout = Math.min(lout, b.duration); this.xf = Math.max(0, Math.min(+this.q.xf || 0, (this.lout - this.lin) / 2));
           this.segs = [];
           if (this.xf > 0.01) this.seg(Math.min(offset, b.duration - 0.01), AC.currentTime, false);

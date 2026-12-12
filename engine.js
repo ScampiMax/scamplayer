@@ -9,6 +9,8 @@ const Engine = (() => {
   /* Sblocco dell'audio. Android/Chrome lo sblocca già al primo pointerdown; iPad/iPhone (Safari) vuole un tocco "completo"
      (touchend/click), parte anche "interrupted" (chiamate, Siri…) e lascia suonare i tag <audio> solo se sbloccati con un tocco. */
   const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Android|Edg/.test(navigator.userAgent);
+  // registro degli errori audio (ultimi 40), visibile in Options › Audio test: serve a capire i problemi sull'iPad
+  const note = (...a) => { console.warn(...a); try { const L = JSON.parse(localStorage.getItem('scamplayer-log') || '[]'); L.push(new Date().toLocaleTimeString() + ' ' + a.map(x => x instanceof Error || (x && x.name && x.message) ? x.name + ': ' + x.message : typeof x === 'string' ? x : JSON.stringify(x)).join(' ')); localStorage.setItem('scamplayer-log', JSON.stringify(L.slice(-40))); } catch (e) {} };
   const IOS = /iP(ad|hone|od)/.test(navigator.userAgent) || /[?&]ios=1/.test(location.search) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // iOS 16.4+: suona anche con l'iPad in silenzioso
   const SILENT = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAAAAA==';
@@ -257,7 +259,8 @@ const Engine = (() => {
   const buffer = id => { if (!bufs.has(id)) bufs.set(id, getBlob(id).then(async b => { try { return await AC.decodeAudioData(await b.arrayBuffer()); } catch (e) { const oi = IOS ? await opusOf(id, b) : null; if (!oi) throw e; return toBuf(await OPUS.range(b, oi, 0, oi.dur)); } }).catch(e => { bufs.delete(id); throw e; })); return bufs.get(id); };
   // iPad/iPhone: Safari non legge i nostri Ogg Opus (né decodeAudioData né <audio>), ma WebCodecs sì: i file lunghi in Opus
   // si decodificano a tratti di 20 s, messi in fila uno dopo l'altro
-  const iosOpus = async id => IOS && !!(await opusOf(id));
+  // anche i WAV lunghi su iOS vanno a tratti: i tag <audio> partiti senza un tocco (automix) possono restare muti
+  const iosOpus = async id => { if (!IOS) return false; if (await opusOf(id)) return true; try { const w = await wavInfo(await getBlob(id)); return !!w && w.ch <= 8; } catch (e) { return false; } };
   // file Opus (Ogg): indice dei pacchetti, per decodificare solo i tratti che servono; null se il file non è Opus
   const oidx = new Map();
   const opusOf = (id, blob) => {
@@ -280,6 +283,18 @@ const Engine = (() => {
   const urlOf = async id => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(await getBlob(id))); return urls.get(id); };
   const metaDur = q => (META.get(q.fid) || {}).dur || q.d || 0;
 
+  // tratto di un WAV letto direttamente dal file: {buf, base}
+  async function wavRange(blob, w, r0, r1) {
+    const fb = w.ch * w.bits / 8, bs = w.bits / 8, f0 = Math.floor(r0 * w.sr + 1e-6), nf = Math.max(1, Math.min(Math.ceil((r1 - r0) * w.sr), Math.floor(w.size / fb) - f0));
+    const dv = new DataView(await blob.slice(w.off + f0 * fb, w.off + (f0 + nf) * fb).arrayBuffer());
+    const ab = AC.createBuffer(w.ch, nf, w.sr), chs = []; for (let c = 0; c < w.ch; c++) chs.push(ab.getChannelData(c));
+    for (let i = 0; i < nf; i++) for (let c = 0; c < w.ch; c++) { const o = i * fb + c * bs; let v;
+      if (w.f === 3) v = bs === 8 ? dv.getFloat64(o, true) : dv.getFloat32(o, true);
+      else if (bs === 2) v = dv.getInt16(o, true) / 32768; else if (bs === 3) v = ((dv.getUint8(o) | dv.getUint8(o + 1) << 8 | dv.getInt8(o + 2) << 16)) / 8388608;
+      else if (bs === 4) v = dv.getInt32(o, true) / 2147483648; else v = (dv.getUint8(o) - 128) / 128;
+      chs[c][i] = v; }
+    return { buf: ab, base: f0 / w.sr };
+  }
   // file lunghi con loop: si carica in memoria solo il tratto dall'inizio del loop all'OUT
   const REG_MAX = 240, regs = new Map();
   function region(fid, r0, r1) {
@@ -290,17 +305,7 @@ const Engine = (() => {
         const blob = await getBlob(fid), oi = await opusOf(fid, blob);
         if (oi) { const r = await OPUS.range(blob, oi, r0, r1); return { buf: toBuf(r), base: r.t0 }; }
         const w = await wavInfo(blob);
-        if (w) {
-          const fb = w.ch * w.bits / 8, bs = w.bits / 8, f0 = Math.floor(r0 * w.sr), nf = Math.min(Math.ceil((r1 - r0) * w.sr), Math.floor(w.size / fb) - f0);
-          const dv = new DataView(await blob.slice(w.off + f0 * fb, w.off + (f0 + nf) * fb).arrayBuffer());
-          const ab = AC.createBuffer(w.ch, nf, w.sr), chs = []; for (let c = 0; c < w.ch; c++) chs.push(ab.getChannelData(c));
-          for (let i = 0; i < nf; i++) for (let c = 0; c < w.ch; c++) { const o = i * fb + c * bs; let v;
-            if (w.f === 3) v = bs === 8 ? dv.getFloat64(o, true) : dv.getFloat32(o, true);
-            else if (bs === 2) v = dv.getInt16(o, true) / 32768; else if (bs === 3) v = ((dv.getUint8(o) | dv.getUint8(o + 1) << 8 | dv.getInt8(o + 2) << 16)) / 8388608;
-            else if (bs === 4) v = dv.getInt32(o, true) / 2147483648; else v = (dv.getUint8(o) - 128) / 128;
-            chs[c][i] = v; }
-          return { buf: ab, base: f0 / w.sr };
-        }
+        if (w) return wavRange(blob, w, r0, r1);
         const m = META.get(fid), bps = blob.size / (m.dur || 1), a = Math.max(0, Math.floor((r0 - 0.5) * bps));
         const ab = await AC.decodeAudioData(await blob.slice(a, Math.ceil((r1 + 0.5) * bps)).arrayBuffer());
         return { buf: ab, base: a / bps };
@@ -333,9 +338,9 @@ const Engine = (() => {
         } else {
           const q = this.q, rEnd = Math.min(q.out, q.lout + 30), useReg = q.loop && q.lout - q.lin <= REG_MAX - 30 && q.lout > q.lin + 0.5;
           let R = null; const rp = useReg ? region(this.fid, q.lin, rEnd) : null;
-          if (rp && offset >= lin - 0.01) { try { R = await rp; } catch (e) { console.warn('regione', e); } if (t !== this.tok) return; }
+          if (rp && offset >= lin - 0.01) { try { R = await rp; } catch (e) { note('regione', e); } if (t !== this.tok) return; }
           if (R) { this.regOn(R, lout); this.seg(Math.max(0, offset - R.base), AC.currentTime, 0); }
-          else if (await iosOpus(this.fid) && await this.chunks(offset, AC.currentTime + 0.03, t).then(() => true, e => { console.warn('opus a tratti', e); this.ck = null; return false; })) { if (t !== this.tok) return; }
+          else if (await iosOpus(this.fid) && await this.chunks(offset, AC.currentTime + 0.03, t).then(() => true, e => { note('opus chunks', this.fid, e); this.ck = null; return false; })) { if (t !== this.tok) return; }
           else {
             if (t !== this.tok) return;
             const u = await urlOf(this.fid); if (t !== this.tok) return;
@@ -343,22 +348,25 @@ const Engine = (() => {
             this.mes = AC.createMediaElementSource(el); this.eg = AC.createGain(); this.mes.connect(this.eg); this.eg.connect(this.g);
             el.currentTime = offset; await el.play(); if (t !== this.tok) { el.pause(); return; }
             this.el = el;
-            if (rp) rp.then(R2 => { if (t === this.tok) this.handoff(R2, t, lout); }).catch(e => console.warn('regione', e));
+            if (rp) rp.then(R2 => { if (t === this.tok) this.handoff(R2, t, lout); }).catch(e => note('regione', e));
           }
         }
         this.t0 = AC.currentTime; this.running = true;
-      } catch (e) { console.warn('audio', this.fid, e); this.failed = e; }
+        if (IOS) note('start', this.fid, this.mode, this.ck ? 'chunks' : this.el ? 'audio-el' : this.src ? 'buffer' : 'region', 'at ' + offset.toFixed(1), 'ctx ' + AC.state, 'pool ' + elPool.length);
+      } catch (e) { note('audio', this.fid, e); this.failed = e; }
     }
     // streaming a tratti decodificati (iOS + Opus): pos dal punto del file, at dal tempo di AC
     async chunks(pos, at, t) {
-      const C = 20, blob = await getBlob(this.fid), oi = await opusOf(this.fid, blob);
+      const C = 20, blob = await getBlob(this.fid), oi = await opusOf(this.fid, blob), w = oi ? null : await wavInfo(blob);
+      const fdur = oi ? oi.dur : w.size / (w.ch * w.bits / 8) / w.sr;
+      const get = async (a, z) => { if (oi) { const r = await OPUS.range(blob, oi, a, z); return { buf: toBuf(r), base: r.t0 }; } return wavRange(blob, w, a, z); };
       const ck = this.ck = this.ck || []; let next = pos;
       const one = async () => {
-        const end = this.loop && next < this.lout ? Math.min(this.lout, oi.dur) : oi.dur;
+        const end = this.loop && next < this.lout ? Math.min(this.lout, fdur) : fdur;
         if (next >= end - 0.005) { if (this.loop && this.lout > this.lin + 0.5) next = this.lin; else return false; }
-        const t1 = Math.min(next + C, this.loop && next < this.lout ? Math.min(this.lout, oi.dur) : oi.dur);
-        const r = await OPUS.range(blob, oi, next, t1); if (t !== this.tok) return false;
-        const b = toBuf(r), src = AC.createBufferSource(); src.buffer = b; src.connect(this.g);
+        const t1 = Math.min(next + C, end);
+        const R = await get(next, t1); if (t !== this.tok) return false;
+        const r = { t0: R.base }, b = R.buf, src = AC.createBufferSource(); src.buffer = b; src.connect(this.g);
         const st = Math.max(at, AC.currentTime + 0.01), skip = st - at; src.start(st, Math.min(skip + (next - r.t0), b.duration));
         ck.push({ s: src, at: st, off: next + skip }); while (ck.length > 4) ck.shift();
         at = st + b.duration - (next - r.t0) - skip; next = r.t0 + b.duration; return true;
@@ -366,7 +374,7 @@ const Engine = (() => {
       if (!(await one())) return;
       const pump = async () => {
         if (t !== this.tok) return;
-        if (at - AC.currentTime < 8) { try { if (!(await one())) return; } catch (e) { console.warn('audio', this.fid, e); return; } }
+        if (at - AC.currentTime < 8) { try { if (!(await one())) return; } catch (e) { note('audio', this.fid, e); return; } }
         this.ctm = setTimeout(pump, 500);
       };
       this.ctm = setTimeout(pump, 500);
@@ -586,7 +594,7 @@ const Engine = (() => {
           h = env(peaks(ha), ha.sampleRate); t = env(peaks(ta), ta.sampleRate); t0 = Math.max(0, dur - ta.duration);
         }
       }
-    } catch (e) { console.warn('analisi non riuscita', id, e); ANC[key] = { fail: 1 }; try { localStorage.setItem(AN_KEY, JSON.stringify(ANC)); } catch (x) {} return null; }
+    } catch (e) { note('analysis', id, e); ANC[key] = { fail: 1 }; try { localStorage.setItem(AN_KEY, JSON.stringify(ANC)); } catch (x) {} return null; }
     ANC[key] = { dur, h: pack(h), t: pack(t), t0 }; try { localStorage.setItem(AN_KEY, JSON.stringify(ANC)); } catch (e) {}
     return { dur, h, t, t0, blk: BLK };
   }
@@ -633,7 +641,7 @@ const Engine = (() => {
             else if (bs === 4) v = dv.getInt32(o, true) / 2147483648; else v = (dv.getUint8(o) - 128) / 128; chs[c][i] = v; }
           M.push(chs, nf); await new Promise(res => setTimeout(res, 0)); }
         r = M.result(); } }
-    } catch (e) { console.warn('loudness failed', id, e); }
+    } catch (e) { note('loudness', id, e); }
     ANC[key] = r || { fail: 1 }; try { localStorage.setItem(AN_KEY, JSON.stringify(ANC)); } catch (e) {}
     return r;
   }

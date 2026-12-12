@@ -24,6 +24,8 @@ button.go{background:#2a6;border-color:#3b7}
   <button id="b3">3 · &lt;audio&gt; through Web Audio</button>
   <button id="b4">4 · First sound of the project</button>
   <button id="b5">5 · Web Audio beep with the iPad fix</button>
+  <button id="plog">Player log</button>
+  <button id="pclr">Clear player log</button>
   <a class="k" href="./">Back to the player</a>
 </div>
 <div id="log"></div>
@@ -121,6 +123,8 @@ document.getElementById('b2').onclick = t2;
 document.getElementById('b3').onclick = t3;
 document.getElementById('b4').onclick = t4;
 document.getElementById('b5').onclick = t5;
+document.getElementById('plog').onclick = () => { L.textContent = ''; const x = JSON.parse(localStorage.getItem('scamplayer-log') || '[]'); log('Player log (' + x.length + '):'); x.forEach(t => log(t, /start/.test(t) ? '' : 'ko')); };
+document.getElementById('pclr').onclick = () => { localStorage.removeItem('scamplayer-log'); L.textContent = ''; log('Player log cleared'); };
 document.getElementById('all').onclick = async () => {
   L.textContent = ''; env(); t1(); const p2 = t2(); await wait(1000); await p2; await t3(); await wait(1000);
   try { await t4(); } catch (e) { log('4 · error: ' + err(e), 'ko'); }

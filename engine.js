@@ -8,6 +8,7 @@ const Engine = (() => {
   const master = AC.createGain(); master.connect(AC.destination);
   /* Sblocco dell'audio. Android/Chrome lo sblocca già al primo pointerdown; iPad/iPhone (Safari) vuole un tocco "completo"
      (touchend/click), parte anche "interrupted" (chiamate, Siri…) e lascia suonare i tag <audio> solo se sbloccati con un tocco. */
+  const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Android|Edg/.test(navigator.userAgent);
   const IOS = /iP(ad|hone|od)/.test(navigator.userAgent) || /[?&]ios=1/.test(location.search) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // iOS 16.4+: suona anche con l'iPad in silenzioso
   const SILENT = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAAAAA==';
@@ -113,6 +114,7 @@ const Engine = (() => {
       const prj = prjOf(it); if (prj === false) continue;
       let id = (prj ? prj + '/' : '') + cat + '/' + file; const lg = META.get(cat + '/' + file); if (prj && !META.has(id) && lg && lg.prj === prj) id = lg.id; seen.push(id); ids[e.path] = id; if (prj) prjs.add(prj);
       const old = META.get(id);
+      if (old && old.size === e.size && WEBKIT && await zipJunk(id)) old.size = -1;   // salvato rotto da una versione vecchia: si rifà
       if (old && old.size === e.size) { skip++; done += e.size; if (old.tab && !tab) { const v = await tx('readonly', s => s.get(id)); v.tab = false; delete v.src; await tx('readwrite', s => s.put(v)); old.tab = false; } onProgress(`${n}/${items.length}: ${file} (già presente)`, done / tot); continue; }
       onProgress(`${n}/${items.length}: ${file}`, done / tot);
       let blob = await e.blob(), src = null;
@@ -134,6 +136,7 @@ const Engine = (() => {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
     return { added, updated, skipped: skip, total: items.length, seen, prjs: [...prjs], failed, ids };
   }
+  const zipJunk = async id => { try { const h = new Uint8Array(await (await getBlob(id)).slice(0, 4).arrayBuffer()); return h[0] === 80 && h[1] === 75 && h[2] === 3 && h[3] === 4; } catch (e) { return false; } };
   // prima di cancellare o sovrascrivere un record, le copie che puntano a lui prendono il file
   async function detach(ids) {
     const gone = new Set(ids);
@@ -240,7 +243,9 @@ const Engine = (() => {
       out.push({ path: name, size, blob: async () => {
         const lh = await rd(off, 30); if (lh.getUint32(0, true) !== 0x04034b50) throw new Error('damaged zip: ' + name);
         const start = off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true), data = file.slice(start, start + comp);
-        if (method === 0) return new Blob([data]);
+        // Safari: un pezzo (slice) di file salvato in IndexedDB viene riletto dall'inizio del file intero (lo zip, "PK…"):
+        // si copia in memoria, così si salva un file vero
+        if (method === 0) return WEBKIT ? new Blob([await data.arrayBuffer()]) : new Blob([data]);
         return await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
       } });
     }
@@ -249,7 +254,7 @@ const Engine = (() => {
 
   /* ---------------- voci ---------------- */
   const bufs = new Map(), urls = new Map();
-  const buffer = id => { if (!bufs.has(id)) bufs.set(id, getBlob(id).then(async b => { const oi = IOS ? await opusOf(id, b) : null; return oi ? toBuf(await OPUS.range(b, oi, 0, oi.dur)) : AC.decodeAudioData(await b.arrayBuffer()); }).catch(e => { bufs.delete(id); throw e; })); return bufs.get(id); };
+  const buffer = id => { if (!bufs.has(id)) bufs.set(id, getBlob(id).then(async b => { try { return await AC.decodeAudioData(await b.arrayBuffer()); } catch (e) { const oi = IOS ? await opusOf(id, b) : null; if (!oi) throw e; return toBuf(await OPUS.range(b, oi, 0, oi.dur)); } }).catch(e => { bufs.delete(id); throw e; })); return bufs.get(id); };
   // iPad/iPhone: Safari non legge i nostri Ogg Opus (né decodeAudioData né <audio>), ma WebCodecs sì: i file lunghi in Opus
   // si decodificano a tratti di 20 s, messi in fila uno dopo l'altro
   const iosOpus = async id => IOS && !!(await opusOf(id));
@@ -330,8 +335,9 @@ const Engine = (() => {
           let R = null; const rp = useReg ? region(this.fid, q.lin, rEnd) : null;
           if (rp && offset >= lin - 0.01) { try { R = await rp; } catch (e) { console.warn('regione', e); } if (t !== this.tok) return; }
           if (R) { this.regOn(R, lout); this.seg(Math.max(0, offset - R.base), AC.currentTime, 0); }
-          else if (await iosOpus(this.fid)) { if (t !== this.tok) return; await this.chunks(offset, AC.currentTime + 0.03, t); if (t !== this.tok) return; }
+          else if (await iosOpus(this.fid) && await this.chunks(offset, AC.currentTime + 0.03, t).then(() => true, e => { console.warn('opus a tratti', e); this.ck = null; return false; })) { if (t !== this.tok) return; }
           else {
+            if (t !== this.tok) return;
             const u = await urlOf(this.fid); if (t !== this.tok) return;
             const el = audioEl(u);
             this.mes = AC.createMediaElementSource(el); this.eg = AC.createGain(); this.mes.connect(this.eg); this.eg.connect(this.g);
@@ -527,6 +533,7 @@ const Engine = (() => {
   /* ---------------- analisi per l'automix: inizio e fine a −40 dB ---------------- */
   const AN_KEY = 'scamplayer-analisi'; let ANC = {};
   try { ANC = JSON.parse(localStorage.getItem(AN_KEY) || '{}'); } catch (e) {}
+  if (IOS) for (const k in ANC) if (ANC[k] && ANC[k].fail) delete ANC[k];   // iPad: analisi fallite con le versioni vecchie, si riprovano
   const THR = Math.pow(10, -40 / 20);
   const firstAbove = (x, sr) => { for (let i = 0; i < x.length; i++) if (x[i] > THR) return i / sr; return null; };
   const lastAbove = (x, sr) => { for (let i = x.length - 1; i >= 0; i--) if (x[i] > THR) return i / sr; return null; };

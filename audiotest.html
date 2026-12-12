@@ -23,6 +23,7 @@ button.go{background:#2a6;border-color:#3b7}
   <button id="b2">2 · &lt;audio&gt; beep</button>
   <button id="b3">3 · &lt;audio&gt; through Web Audio</button>
   <button id="b4">4 · First sound of the project</button>
+  <button id="b5">5 · Web Audio beep with the iPad fix</button>
   <a class="k" href="./">Back to the player</a>
 </div>
 <div id="log"></div>
@@ -92,11 +93,19 @@ async function t4() {
     await el.play().then(() => { log('4 · but <audio> plays it', 'ok'); setTimeout(() => el.pause(), 4000); }, e2 => log('4 · <audio> also failed: ' + err(e2), 'ko'));
   }
 }
+let keep = null;
+function t5() {
+  if (!keep) { keep = new Audio(URL.createObjectURL(wav(0.5, 0))); keep.loop = true; }
+  keep.play().then(() => log('5 · silent loop playing', 'ok'), e => log('5 · silent loop failed: ' + err(e), 'ko'));
+  const c = ac(); log('5 · Web Audio beep with silent loop (state ' + c.state + ')');
+  const o = c.createOscillator(), g = c.createGain(); g.gain.value = 0.3; o.frequency.value = 330; o.connect(g); g.connect(c.destination); o.start(c.currentTime + 0.3); o.stop(c.currentTime + 0.9);
+}
 const wait = ms => new Promise(r => setTimeout(r, ms));
 document.getElementById('b1').onclick = t1;
 document.getElementById('b2').onclick = t2;
 document.getElementById('b3').onclick = t3;
 document.getElementById('b4').onclick = t4;
+document.getElementById('b5').onclick = t5;
 document.getElementById('all').onclick = async () => {
   L.textContent = ''; env(); t1(); const p2 = t2(); await wait(1000); await p2; await t3(); await wait(1000);
   try { await t4(); } catch (e) { log('4 · error: ' + err(e), 'ko'); }

@@ -142,6 +142,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .qi.m-del::after{right:calc(100% + 10px)}
 .qi.m-off::after{left:calc(100% + 10px)}
 .row{display:grid;grid-template-columns:54px minmax(0,1fr) 54px 54px;gap:8px}
+.row.r5{grid-template-columns:54px minmax(0,1fr) 54px 54px 54px}
+.kb.rnd{display:grid;place-items:center;align-content:center;gap:2px;font-size:19px;line-height:1}
+.kb.rnd small{font:700 7.8px/1 Inter,sans-serif;text-transform:uppercase}
+.kb.rnd[aria-pressed=true]{background:var(--c);color:#111;border-color:var(--c)}
 .kb.bk2{display:grid;place-items:center;align-content:center;gap:2px;color:var(--dim);font-size:18px}
 .kb.bk2 small{font:700 7.8px/1 Inter,sans-serif;text-transform:uppercase}
 .kb.lp svg{width:24px;height:24px}
@@ -546,7 +550,7 @@ body.focused.fbhide .fbar{display:none}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.11</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.12</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -625,8 +629,8 @@ function stripHTML(c,k){
   if(split){const nx=[],past=[];for(let j=c.i+1;j<c.cues.length;j++)nx.push(qi(c,k,j,j===nj?(goes(c)?'chain':'wait'):''));for(let j=0;j<c.i;j++)past.push(qi(c,k,j,'past'));
    qL=nx.slice(0,4).join('');q.length=0;q.push(...nx.slice(4));if(c.seqLoop)q.push('<div class="qi wrap">↻ then starts again from the first</div>');q.push('<button class="qi addq" data-a="addq">+ Add to queue</button>');if(past.length)q.push('<div class="qsep">Already played</div>',...past)}
   body=`<div class="pgw" data-a="scrub"><span class="pg"><i></i></span><span class="el"><span class="e1"></span><span class="e2"></span></span></div><div class="top2"><div class="actw"><button class="cue act" data-a="act"><span class="nm"></span><span class="lb"></span><span class="meta"></span></button><button class="endt" data-a="endt"></button><button class="pz" data-a="pause" aria-label="Pause"></button><button class="pz rw" data-a="rewind" aria-label="Stop and rewind"><b>■</b><small>rewind</small></button></div>${fsm}</div>
-  <div class="qh"><span>${c.playlist&&c.seqLoop?'<b class="rep">↻ Repeat all</b>':'Queue'}${(()=>{const n=c.cues.filter(q=>q.played).length;return n?` <button class="rst" data-a="rst">↺ Restore ${n}</button>`:''})()}</span><span>${after} next${after>3?' ↓':''}</span></div><div class="q sc">${q.join('')}</div>${split?`<div class="q ql">${qL||'<div class="qsep">No more tracks</div>'}</div>`:''}
-  <div class="row"><button class="kb bk2" data-a="back" aria-label="Back one position"><b>◂</b><small>back</small></button><button class="kb nxt" data-a="next">Next ▸</button>${c.playlist?`<button class="kb lp seq" data-a="loop" aria-label="Repeat the sequence" aria-pressed="${!!c.seqLoop}">${LOOP}<small>all</small></button>`:`<button class="kb lp" data-a="loop" aria-label="Loop" aria-pressed="${effL(c)}">${LOOP}</button>`}<button class="kb" data-a="list" aria-label="All">☰</button></div>`;
+  <div class="qh"><span>${c.playlist&&c.seqLoop?'<b class="rep">↻ Repeat all</b>':'Queue'}${c.playlist&&c.rnd?' <b class="rep">⤮ Random</b>':''}${(()=>{const n=c.cues.filter(q=>q.played).length;return n?` <button class="rst" data-a="rst">↺ Restore ${n}</button>`:''})()}</span><span>${after} next${after>3?' ↓':''}</span></div><div class="q sc">${q.join('')}</div>${split?`<div class="q ql">${qL||'<div class="qsep">No more tracks</div>'}</div>`:''}
+  <div class="row${c.playlist&&am(c)==='mix'?' r5':''}"><button class="kb bk2" data-a="back" aria-label="Back one position"><b>◂</b><small>back</small></button><button class="kb nxt" data-a="next">Next ▸</button>${c.playlist?`<button class="kb lp seq" data-a="loop" aria-label="Repeat the sequence" aria-pressed="${!!c.seqLoop}">${LOOP}<small>all</small></button>${am(c)==='mix'?`<button class="kb rnd" data-a="rnd" aria-label="Random order" aria-pressed="${!!c.rnd}">⤮<small>random</small></button>`:''}`:`<button class="kb lp" data-a="loop" aria-label="Loop" aria-pressed="${effL(c)}">${LOOP}</button>`}<button class="kb" data-a="list" aria-label="All">☰</button></div>`;
  }else{
   slots(c);const big=focus&&focus.includes(k)&&focus.length<=2,half=big&&focus.length===2,b0=half?(c.bp||0)*16:big?0:(c.bank||0)*8,cells=[];
   for(let sl=b0;sl<b0+(half?16:big?32:8);sl++){if(big&&sl%8===0)cells.push(`<span class="bl">${'ABCD'[sl/8]}</span>`);{const j=c.pads.findIndex(p=>p.slot===sl);cells.push(j>=0?`<button class="pad" data-a="pad" data-j="${j}" data-slot="${sl}"><span class="t">${esc(nm(c.pads[j]))}</span><span class="s"></span><span class="bar"></span></button>`:`<button class="pad empty" data-a="padadd" data-slot="${sl}">+</button>`)}}
@@ -690,7 +694,12 @@ const isForce=q=>q?.end==='force'; const eff=c=>isForce(c.cues[c.i])?'stop':c.pl
 const goes=c=>{const e=eff(c);return e==='next'||e==='mix'};
 const effL=c=>c.lov??!!c.cues[c.i]?.loop;
 const leave=c=>{c.ov=null;c.lov=null;const q=c.cues[c.i];q.played=true;q.off=true};
-function wrap(k){const c=ch[k];leave(c);c.cues.forEach(q=>{if(q.played){q.played=false;q.off=false}});const f=c.cues.findIndex(q=>!q.off);if(f<0)return;c.i=f;start(k);render();toast('↻ Playlist starts again from «'+nm(c.cues[f])+'»')}
+// «Random» (solo Playlist in automix): mescola i brani ancora da suonare; a ogni giro ↻ rimescola tutto. Spento: torna l'ordine di prima
+const shuf=(a,b,c)=>{const cur=c.cues[c.i],part=c.cues.slice(a,b);for(let j=part.length-1;j>0;j--){const r=Math.floor(Math.random()*(j+1));[part[j],part[r]]=[part[r],part[j]]}c.cues.splice(a,b-a,...part);c.i=c.cues.indexOf(cur)};
+function setRnd(k,on){const c=ch[k];if(!!c.rnd===on)return;c.rnd=on;
+ if(on){c.cues.forEach((q,j)=>q.ro=j);shuf(c.i+1,c.cues.length,c)}
+ else{const cur=c.cues[c.i],n=c.cues.length;c.cues.sort((a,b)=>(a.ro??n)-(b.ro??n));c.cues.forEach(q=>delete q.ro);c.i=c.cues.indexOf(cur)}}
+function wrap(k){const c=ch[k];leave(c);c.cues.forEach(q=>{if(q.played){q.played=false;q.off=false}});if(c.rnd)shuf(0,c.cues.length,c);const f=c.cues.findIndex(q=>!q.off);if(f<0)return;c.i=f;start(k);render();toast('↻ Playlist starts again from «'+nm(c.cues[f])+'»')}
 function next(k){const c=ch[k],n=nextOn(c);if(n<0&&c.playlist&&c.seqLoop){wrap(k);return}if(n<0){toast(dn(c.name)+': end of playlist');return}const was=c.state!=='idle';leave(c);c.i=n;if(was)start(k);render();if(was)toast(dn(c.name)+': fading the current one, starting "'+nm(c.cues[n])+'"')}
 // «◂ Back»: torna alla posizione precedente della coda (anche più volte); se sta suonando, sfuma in 0,3 s e poi torna
 const prevOn=(c,from)=>{for(let j=from-1;j>=0;j--)if(!c.cues[j].off||c.cues[j].played)return j;return -1};
@@ -698,7 +707,7 @@ function backTo(k,j){const c=ch[k];c.bk=null;c.ov=null;c.lov=null;c.adv=false;fo
 function back(k){const c=ch[k],j=prevOn(c,c.bk??c.i);if(j<0){toast(dn(c.name)+': already at the first');return}
  if(c.state==='idle'||c.state==='paused'){backTo(k,j);return}
  if(c.state!=='fading'){fadeCh(c,.3)}c.adv=false;c.bk=j;paint(k);toast('◂ Stopping, then «'+nm(c.cues[j])+'» ready ('+(j+1)+')')}
-function setEnd(k,m){const c=ch[k],q=c.cues[c.i];if(!q)return;c.am=m;c.ov=null;render();navigator.vibrate?.(m==='next'?40:0);
+function setEnd(k,m){const c=ch[k],q=c.cues[c.i];if(!q)return;if(m!=='mix'&&c.rnd)setRnd(k,false);c.am=m;c.ov=null;render();navigator.vibrate?.(m==='next'?40:0);
  const who=dn(c.name);toast(who+': '+{mix:'automix, the next one comes in when this one drops below '+OPT.out+' dB and starts at its first sound above '+OPT.st+' dB',next:'sequence, the next one starts exactly at the end, files untouched',stop:'stops at the end'}[m]+(m!=='next'?' (hold for Sequence)':'')+(isForce(q)?' · this sound has Force end':''))}
 let press=null,last={k:-1,t:0},tapH=null;
 desk.addEventListener('pointerdown',e=>{
@@ -754,6 +763,7 @@ desk.addEventListener('click',e=>{
  if(a==='pause'){const q=c.cues[c.i];c.pzT=0;if(c.state==='paused'||c.state==='pausing'){c.state='resuming';c.pz=q.rf||.01;toast('Resume with fade '+q.rf.toFixed(1)+' s')}else if(['play','loop','resuming'].includes(c.state)){c.state='pausing';c.pz=q.pf||.01;toast('Pause with fade '+q.pf.toFixed(1)+' s')}paint(k);return}
  if(a==='rst'){const pl=c.cues.filter(q=>q.played);if(pl.length)restoreQ(k,[pl[pl.length-1]]);return}
  if(a==='endt'){setEnd(k,am(c)==='mix'?'stop':'mix');return}
+ if(a==='rnd'){setRnd(k,!c.rnd);render();toast(c.rnd?'Random: the next tracks of the Playlist are in random order (reshuffled at every ↻ repeat)':'Random off: the Playlist is back in its order');return}
  if(a==='loop'&&c.playlist){c.seqLoop=!c.seqLoop;render();toast(c.seqLoop?'Playlist loops: after the last track it starts again from the first':'Playlist without loop: stops after the last track');return}
  if(a==='loop'){const q=c.cues[c.i];c.lov=!effL(c);syncLoop(c);b.setAttribute('aria-pressed',c.lov);paint(k);toast(c.lov?'"'+nm(q)+'" loops for this play only: stays here until you press Next':'"'+nm(q)+'" leaves the loop and plays to the end');return}
  if(a==='list'){openPick(k);return}

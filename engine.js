@@ -12,9 +12,20 @@ const Engine = (() => {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // iOS 16.4+: suona anche con l'iPad in silenzioso
   const SILENT = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAAAAA==';
   const elPool = []; let blessing = 0, kicked = false;
+  // iOS mette Web Audio nella categoria "ambient" (muta) finché non suona un vero tag <audio>: un <audio> muto in loop
+  // tiene la sessione su "playback" e così suonano anche i buffer (stesso trucco di unmute.js)
+  let keep = null;
+  const silentLoop = () => {
+    if (!keep) { const sr = 8000, n = sr / 2, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+      keep = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); keep.loop = true; keep.setAttribute('playsinline', ''); keep.setAttribute('x-webkit-airplay', 'deny'); }
+    if (keep.paused) keep.play().catch(() => {});
+  };
   const unlock = () => {
     if (AC.state !== 'running') AC.resume().catch(() => {});
     if (IOS) {
+      silentLoop();
       // Safari: un buffer muto suonato dentro il tocco tiene sveglia la scheda audio
       if (!kicked || AC.state !== 'running') { try { const s = AC.createBufferSource(); s.buffer = AC.createBuffer(1, 1, 22050); s.connect(AC.destination); s.start(0); kicked = true; } catch (e) {} }
       // tag <audio> "benedetti" da un tocco: servono per i file lunghi, che suonano in streaming

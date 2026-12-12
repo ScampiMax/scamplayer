@@ -93,7 +93,12 @@ async function t4() {
     log('4 · decodeAudioData FAILED: ' + err(e), 'ko');
     try {
       if (typeof AudioDecoder !== 'undefined' && await OPUS.isOpus(pick.blob)) {
-        const oi = await OPUS.index(pick.blob), r = await OPUS.range(pick.blob, oi, 0, Math.min(4, oi.dur));
+        const oi = await OPUS.index(pick.blob);
+        log(`4 · Opus file: ${oi.ch} ch, ${oi.dur.toFixed(1)} s, pre-skip ${oi.pre}, head ${oi.head ? oi.head.length : 0} bytes`);
+        try { const cs = await AudioDecoder.isConfigSupported({ codec: 'opus', sampleRate: 48000, numberOfChannels: oi.ch }); log('4 · AudioDecoder opus supported: ' + cs.supported); } catch (x) { log('4 · isConfigSupported error: ' + err(x), 'ko'); }
+        const r = await OPUS.range(pick.blob, oi, 0, Math.min(4, oi.dur));
+        let pk = 0; for (const d of r.ch) for (const v of d) if (Math.abs(v) > pk) pk = Math.abs(v);
+        log(`4 · decoded ${r.ch[0].length} samples, peak ${pk.toFixed(3)}`, pk > 0 ? 'ok' : 'ko');
         const ab = c.createBuffer(r.ch.length, r.ch[0].length, r.sr); r.ch.forEach((d, i) => ab.copyToChannel(d, i));
         const s = c.createBufferSource(); s.buffer = ab; s.connect(c.destination); s.start();
         log('4 · Opus decoded with WebCodecs (the iPad fix): playing 4 s…', 'ok'); return;

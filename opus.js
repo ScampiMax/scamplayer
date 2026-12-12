@@ -133,7 +133,7 @@ const OPUS = (() => {
   // {ch, pre, n, off, len, s (campione di inizio, pre-skip compreso), parts (pacchetti divisi tra due pagine), total, dur}
   async function index(blob) {
     const b = new Uint8Array(await blob.arrayBuffer());
-    let p = 0, ch = 0, pre = 0, fam = 0, np = 0, s = 0, last = 0, pend = null;
+    let p = 0, ch = 0, pre = 0, fam = 0, np = 0, s = 0, last = 0, pend = null, head = null;
     const off = [], len = [], st = [], parts = new Map();
     while (p + 27 <= b.length) {
       if (b[p] !== 79 || b[p + 1] !== 103 || b[p + 2] !== 103 || b[p + 3] !== 83) { p++; continue; }
@@ -147,7 +147,7 @@ const OPUS = (() => {
         pend[pend.length - 1][1] += L; o += L;
         if (L < 255) {                                      // pacchetto completo
           const segs = pend; pend = null;
-          if (np === 0) { ch = b[segs[0][0] + 9]; pre = b[segs[0][0] + 10] | b[segs[0][0] + 11] << 8; fam = b[segs[0][0] + 18]; }
+          if (np === 0) { head = b.slice(segs[0][0], segs[0][0] + segs[0][1]); ch = b[segs[0][0] + 9]; pre = b[segs[0][0] + 10] | b[segs[0][0] + 11] << 8; fam = b[segs[0][0] + 18]; }
           else if (np > 1) {
             const k = off.length, first = b.subarray(segs[0][0], segs[0][0] + Math.min(2, segs[0][1]));
             off.push(segs[0][0]); len.push(segs.reduce((a, x) => a + x[1], 0)); st.push(s);
@@ -164,23 +164,37 @@ const OPUS = (() => {
     if (np < 2 || !ch) throw new Error('not an Opus file');
     if (fam !== 0 || ch > 2) throw new Error('Opus with more than 2 channels is not supported');
     const total = Math.max(0, Math.min(last || s, s) - pre);
-    return { ch, pre, n: off.length, off, len, s: st, parts, total, dur: total / SR };
+    return { ch, pre, n: off.length, off, len, s: st, parts, total, dur: total / SR, head };
   }
 
   /* ---------------- decodifica di tratti ---------------- */
+  // campioni float per canale da un AudioData; Safari può non saper convertire il formato: si legge quello nativo
+  function pcm(ad, a, n, ch) {
+    try { const out = []; for (let c = 0; c < ch; c++) { const d = new Float32Array(n); ad.copyTo(d, { planeIndex: c, frameOffset: a, frameCount: n, format: 'f32-planar' }); out.push(d); } return out; }
+    catch (x) {
+      const f = ad.format, nc = ad.numberOfChannels, planar = /planar/.test(f), T = /^s16/.test(f) ? Int16Array : /^s32/.test(f) ? Int32Array : /^u8/.test(f) ? Uint8Array : Float32Array;
+      const k = T === Int16Array ? 1 / 32768 : T === Int32Array ? 1 / 2147483648 : 1, z = T === Uint8Array ? 128 : 0, sc = T === Uint8Array ? 1 / 128 : k;
+      const out = Array.from({ length: ch }, () => new Float32Array(n));
+      if (planar) for (let c = 0; c < ch; c++) { const src = new T(ad.numberOfFrames); ad.copyTo(src, { planeIndex: Math.min(c, nc - 1) }); for (let i = 0; i < n; i++) out[c][i] = (src[a + i] - z) * sc; }
+      else { const src = new T(ad.numberOfFrames * nc); ad.copyTo(src, { planeIndex: 0 }); for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) out[c][i] = (src[(a + i) * nc + Math.min(c, nc - 1)] - z) * sc; }
+      return out;
+    }
+  }
+  const SAFARI = typeof navigator !== 'undefined' && /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent);
   // ranges: [[t0, t1], …] in secondi; onData(i, canali Float32Array[], campione di partenza dentro il tratto i)
   // Chrome rifà i tempi in uscita come una linea continua dal primo pacchetto: per questo ogni tratto ha il suo giro (flush + reset)
   async function decode(blob, idx, ranges, onData) {
     let err = null, m = null;
     const cfg = { codec: 'opus', sampleRate: SR, numberOfChannels: idx.ch };
+    // Safari: se non accetta la configurazione nuda, le si dà l'intestazione OpusHead del file
+    if (SAFARI && idx.head) { try { if (!(await AudioDecoder.isConfigSupported(cfg)).supported) cfg.description = idx.head; } catch (x) { cfg.description = idx.head; } }
     const dec = new AudioDecoder({
       output: ad => {
         try {
           if (!m) return;
           const raw = Math.round(ad.timestamp * SR / 1e6), a = Math.max(0, m.s0 - raw), e = Math.min(ad.numberOfFrames, m.s1 - raw);
           if (e > a) {
-            const chs = []; for (let c = 0; c < idx.ch; c++) { const d = new Float32Array(e - a); ad.copyTo(d, { planeIndex: c, frameOffset: a, frameCount: e - a, format: 'f32-planar' }); chs.push(d); }
-            onData(m.ri, chs, raw + a - m.s0);
+            onData(m.ri, pcm(ad, a, e - a, idx.ch), raw + a - m.s0);
           }
         } catch (x) { err = x; } finally { ad.close(); }
       },

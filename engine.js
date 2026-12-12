@@ -6,8 +6,25 @@ const Engine = (() => {
   const SHORT_MAX = 120;                       // s: sotto questa durata il file va decodificato in memoria
   const AC = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
   const master = AC.createGain(); master.connect(AC.destination);
-  const unlock = () => { if (AC.state !== 'running') AC.resume(); wake(); };
-  document.addEventListener('pointerdown', unlock, true);
+  /* Sblocco dell'audio. Android/Chrome lo sblocca già al primo pointerdown; iPad/iPhone (Safari) vuole un tocco "completo"
+     (touchend/click), parte anche "interrupted" (chiamate, Siri…) e lascia suonare i tag <audio> solo se sbloccati con un tocco. */
+  const IOS = /iP(ad|hone|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // iOS 16.4+: suona anche con l'iPad in silenzioso
+  const SILENT = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAAAAA==';
+  const elPool = []; let blessing = 0, kicked = false;
+  const unlock = () => {
+    if (AC.state !== 'running') AC.resume().catch(() => {});
+    if (IOS) {
+      // Safari: un buffer muto suonato dentro il tocco tiene sveglia la scheda audio
+      if (!kicked || AC.state !== 'running') { try { const s = AC.createBufferSource(); s.buffer = AC.createBuffer(1, 1, 22050); s.connect(AC.destination); s.start(0); kicked = true; } catch (e) {} }
+      // tag <audio> "benedetti" da un tocco: servono per i file lunghi, che suonano in streaming
+      while (elPool.length + blessing < 6) { blessing++; const el = new Audio(SILENT); el.play().then(() => { el.pause(); elPool.push(el); }, () => {}).finally(() => blessing--); }
+    }
+    wake();
+  };
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(t => document.addEventListener(t, unlock, true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && AC.state !== 'running') AC.resume().catch(() => {}); });
+  const audioEl = u => { const el = IOS && elPool.length ? elPool.shift() : new Audio(); el.preload = 'auto'; el.src = u; return el; };
 
   /* ---------------- libreria (IndexedDB) ---------------- */
   let db = null, META = new Map();
@@ -301,7 +318,7 @@ const Engine = (() => {
           if (R) { this.regOn(R, lout); this.seg(Math.max(0, offset - R.base), AC.currentTime, 0); }
           else {
             const u = await urlOf(this.fid); if (t !== this.tok) return;
-            const el = new Audio(u); el.preload = 'auto';
+            const el = audioEl(u);
             this.mes = AC.createMediaElementSource(el); this.eg = AC.createGain(); this.mes.connect(this.eg); this.eg.connect(this.g);
             el.currentTime = offset; await el.play(); if (t !== this.tok) { el.pause(); return; }
             this.el = el;
@@ -343,7 +360,7 @@ const Engine = (() => {
       clearTimeout(this.ttm);
       this.ttm = setTimeout(async () => {
         if (tok !== this.tok || this.loop || this.segs[this.segs.length - 1] !== cur) return;
-        const u = await urlOf(this.fid), el = new Audio(u); el.preload = 'auto';
+        const u = await urlOf(this.fid), el = audioEl(u);
         const mes = AC.createMediaElementSource(el), eg = AC.createGain(); eg.gain.value = 0; mes.connect(eg); eg.connect(this.g);
         el.currentTime = this.pos() + 0.15; await el.play().catch(() => {});
         if (tok !== this.tok) { el.pause(); return; }

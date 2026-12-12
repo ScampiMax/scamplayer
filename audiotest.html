@@ -27,6 +27,7 @@ button.go{background:#2a6;border-color:#3b7}
   <a class="k" href="./">Back to the player</a>
 </div>
 <div id="log"></div>
+<script src="opus.js"></script>
 <script>
 'use strict';
 const L = document.getElementById('log');
@@ -81,7 +82,8 @@ async function t4() {
   const pick = real.filter(v => v.dur && v.dur <= 120).sort((a, b) => a.dur - b.dur)[0] || real[0];
   if (!pick) { log('4 · no file data found', 'ko'); return; }
   const head = new Uint8Array(await pick.blob.slice(0, 4).arrayBuffer()), kind = String.fromCharCode(...head);
-  log(`4 · "${pick.name}" · ${pick.cat} · ${(pick.blob.size / 1e6).toFixed(1)} MB · ${Math.round(pick.dur || 0)} s · starts with "${kind}" · type "${pick.blob.type}"`);
+  log(`4 · "${pick.name}" · ${pick.cat} · ${(pick.blob.size / 1e6).toFixed(1)} MB · ${Math.round(pick.dur || 0)} s`);
+  log(`4 · file starts with "${kind}" · type "${pick.blob.type}"`);
   try {
     const t = performance.now(), ab = await c.decodeAudioData(await pick.blob.arrayBuffer());
     log(`4 · decodeAudioData ok: ${ab.duration.toFixed(1)} s, ${ab.numberOfChannels} ch, ${Math.round(performance.now() - t)} ms`, 'ok');
@@ -89,6 +91,14 @@ async function t4() {
     log('4 · playing 4 s of it through Web Audio…');
   } catch (e) {
     log('4 · decodeAudioData FAILED: ' + err(e), 'ko');
+    try {
+      if (typeof AudioDecoder !== 'undefined' && await OPUS.isOpus(pick.blob)) {
+        const oi = await OPUS.index(pick.blob), r = await OPUS.range(pick.blob, oi, 0, Math.min(4, oi.dur));
+        const ab = c.createBuffer(r.ch.length, r.ch[0].length, r.sr); r.ch.forEach((d, i) => ab.copyToChannel(d, i));
+        const s = c.createBufferSource(); s.buffer = ab; s.connect(c.destination); s.start();
+        log('4 · Opus decoded with WebCodecs (the iPad fix): playing 4 s…', 'ok'); return;
+      }
+    } catch (e3) { log('4 · WebCodecs decode failed too: ' + err(e3), 'ko'); }
     const el = new Audio(URL.createObjectURL(pick.blob));
     await el.play().then(() => { log('4 · but <audio> plays it', 'ok'); setTimeout(() => el.pause(), 4000); }, e2 => log('4 · <audio> also failed: ' + err(e2), 'ko'));
   }

@@ -8,7 +8,7 @@ const Engine = (() => {
   const master = AC.createGain(); master.connect(AC.destination);
   /* Sblocco dell'audio. Android/Chrome lo sblocca già al primo pointerdown; iPad/iPhone (Safari) vuole un tocco "completo"
      (touchend/click), parte anche "interrupted" (chiamate, Siri…) e lascia suonare i tag <audio> solo se sbloccati con un tocco. */
-  const IOS = /iP(ad|hone|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const IOS = /iP(ad|hone|od)/.test(navigator.userAgent) || /[?&]ios=1/.test(location.search) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // iOS 16.4+: suona anche con l'iPad in silenzioso
   const SILENT = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAAAAA==';
   const elPool = []; let blessing = 0, kicked = false;
@@ -249,7 +249,10 @@ const Engine = (() => {
 
   /* ---------------- voci ---------------- */
   const bufs = new Map(), urls = new Map();
-  const buffer = id => { if (!bufs.has(id)) bufs.set(id, getBlob(id).then(b => b.arrayBuffer()).then(a => AC.decodeAudioData(a)).catch(e => { bufs.delete(id); throw e; })); return bufs.get(id); };
+  const buffer = id => { if (!bufs.has(id)) bufs.set(id, getBlob(id).then(async b => { const oi = IOS ? await opusOf(id, b) : null; return oi ? toBuf(await OPUS.range(b, oi, 0, oi.dur)) : AC.decodeAudioData(await b.arrayBuffer()); }).catch(e => { bufs.delete(id); throw e; })); return bufs.get(id); };
+  // iPad/iPhone: Safari non legge i nostri Ogg Opus (né decodeAudioData né <audio>), ma WebCodecs sì: i file lunghi in Opus
+  // si decodificano a tratti di 20 s, messi in fila uno dopo l'altro
+  const iosOpus = async id => IOS && !!(await opusOf(id));
   // file Opus (Ogg): indice dei pacchetti, per decodificare solo i tratti che servono; null se il file non è Opus
   const oidx = new Map();
   const opusOf = (id, blob) => {
@@ -327,6 +330,7 @@ const Engine = (() => {
           let R = null; const rp = useReg ? region(this.fid, q.lin, rEnd) : null;
           if (rp && offset >= lin - 0.01) { try { R = await rp; } catch (e) { console.warn('regione', e); } if (t !== this.tok) return; }
           if (R) { this.regOn(R, lout); this.seg(Math.max(0, offset - R.base), AC.currentTime, 0); }
+          else if (await iosOpus(this.fid)) { if (t !== this.tok) return; await this.chunks(offset, AC.currentTime + 0.03, t); if (t !== this.tok) return; }
           else {
             const u = await urlOf(this.fid); if (t !== this.tok) return;
             const el = audioEl(u);
@@ -338,6 +342,28 @@ const Engine = (() => {
         }
         this.t0 = AC.currentTime; this.running = true;
       } catch (e) { console.warn('audio', this.fid, e); this.failed = e; }
+    }
+    // streaming a tratti decodificati (iOS + Opus): pos dal punto del file, at dal tempo di AC
+    async chunks(pos, at, t) {
+      const C = 20, blob = await getBlob(this.fid), oi = await opusOf(this.fid, blob);
+      const ck = this.ck = this.ck || []; let next = pos;
+      const one = async () => {
+        const end = this.loop && next < this.lout ? Math.min(this.lout, oi.dur) : oi.dur;
+        if (next >= end - 0.005) { if (this.loop && this.lout > this.lin + 0.5) next = this.lin; else return false; }
+        const t1 = Math.min(next + C, this.loop && next < this.lout ? Math.min(this.lout, oi.dur) : oi.dur);
+        const r = await OPUS.range(blob, oi, next, t1); if (t !== this.tok) return false;
+        const b = toBuf(r), src = AC.createBufferSource(); src.buffer = b; src.connect(this.g);
+        const st = Math.max(at, AC.currentTime + 0.01), skip = st - at; src.start(st, Math.min(skip + (next - r.t0), b.duration));
+        ck.push({ s: src, at: st, off: next + skip }); while (ck.length > 4) ck.shift();
+        at = st + b.duration - (next - r.t0) - skip; next = r.t0 + b.duration; return true;
+      };
+      if (!(await one())) return;
+      const pump = async () => {
+        if (t !== this.tok) return;
+        if (at - AC.currentTime < 8) { try { if (!(await one())) return; } catch (e) { console.warn('audio', this.fid, e); return; } }
+        this.ctm = setTimeout(pump, 500);
+      };
+      this.ctm = setTimeout(pump, 500);
     }
     // loop con crossfade: ogni giro è una sorgente nuova che entra mentre la precedente sfuma (potenza costante)
     seg(off, at, fadeIn) {
@@ -371,6 +397,7 @@ const Engine = (() => {
       clearTimeout(this.ttm);
       this.ttm = setTimeout(async () => {
         if (tok !== this.tok || this.loop || this.segs[this.segs.length - 1] !== cur) return;
+        if (await iosOpus(this.fid)) { this.chunks(regEnd, endAt, tok); return; }
         const u = await urlOf(this.fid), el = audioEl(u);
         const mes = AC.createMediaElementSource(el), eg = AC.createGain(); eg.gain.value = 0; mes.connect(eg); eg.connect(this.g);
         el.currentTime = this.pos() + 0.15; await el.play().catch(() => {});
@@ -403,6 +430,7 @@ const Engine = (() => {
     }
     pos() {
       const now = AC.currentTime;
+      if (this.ck && this.ck.length && this.ck[0].at <= now) { let g = this.ck[0]; for (const x of this.ck) if (x.at <= now) g = x; return g.off + now - g.at; }
       if (this.segs && this.segs.length) { let g = null; for (const x of this.segs) if (x.at <= now) g = x; if (g || !this.el) { g = g || this.segs[0]; return (this.base || 0) + g.off + now - g.at; } }
       if (this.el) return this.el.currentTime;
       let t = this.startOff + AC.currentTime - this.startAt;
@@ -432,7 +460,7 @@ const Engine = (() => {
     stop(fade = 0.05) {
       this.tok++; const g = this.g.gain, now = AC.currentTime;
       g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + fade);
-      const src = this.src, el = this.el, mes = this.mes, segs = this.segs || []; this.running = false; this.src = this.el = null; this.segs = null; clearTimeout(this.ptm); clearTimeout(this.ttm); clearInterval(this.hot);
+      const src = this.src, el = this.el, mes = this.mes, segs = (this.segs || []).concat(this.ck || []); this.ck = null; clearTimeout(this.ctm); this.running = false; this.src = this.el = null; this.segs = null; clearTimeout(this.ptm); clearTimeout(this.ttm); clearInterval(this.hot);
       setTimeout(() => {
         try { src && src.stop(); } catch (e) {}
         segs.forEach(x => { try { x.s.stop(); } catch (e) {} });

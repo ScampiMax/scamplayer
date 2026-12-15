@@ -477,10 +477,15 @@ body:not(.phone) .ptabs{display:none}
 .ptabs button{min-height:52px;border-radius:12px;border:2px solid var(--c);background:transparent;color:var(--c);font:700 21px/1 'Barlow Condensed',sans-serif}
 .ptabs button[aria-pressed=true]{background:var(--c);color:#111}
 .app>.ptabs{grid-row:2}
-body.phone .fbar,body.phone #vwb,body.phone .tbtn:not(.opt),body.phone .clock,body.phone .show span,body.phone .stabs{display:none!important}
-body.phone .tbtn.opt{display:inline-block}
-body.phone .desk{grid-auto-columns:1fr;padding:8px}
-body.phone .fadeall .go,body.phone .stopall{white-space:nowrap;padding:0 14px}
+body.phone .fbar,body.phone #vwb,body.phone .tbtn:not(.opt):not(#edit1),body.phone .clock,body.phone .show span,body.phone .stabs{display:none!important}
+body.phone .tbtn.opt,body.phone #edit1{display:inline-block}
+body.phone #edit1{min-width:0;padding:0 10px;white-space:nowrap}
+body.phone .desk{grid-auto-columns:1fr;padding:8px;overflow-y:auto}
+@media(max-height:560px){body.phone .desk{grid-template-rows:auto}body.phone .strip{min-height:620px}}
+body.phone .fadeall .go,body.phone .stopall{white-space:nowrap;padding:0 10px;font-size:16px}
+body.phone .top{gap:6px}body.phone .logo{width:38px;height:38px}
+body.phone .show{flex:1 1 0;min-width:0;max-width:none;overflow:hidden}body.phone .show b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.phone .tbtn.opt{min-width:0;padding:0 8px}
 #vwb.on{background:#fff;color:#111;border-color:#fff}
 @media(max-width:820px){#vwb{display:inline-block}#vwb.off{display:none}}
 .chdd{position:fixed;z-index:61;display:none;width:min(380px,calc(100vw - 16px));max-height:calc(100vh - 90px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 12px 40px #000c;gap:8px}
@@ -577,7 +582,7 @@ body.phone .fadeall .go,body.phone .stopall{white-space:nowrap;padding:0 14px}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.24</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.25</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">

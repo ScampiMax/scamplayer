@@ -232,7 +232,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .improw .kb.tts{color:#8fd3ff}
 .ttw textarea{width:100%;min-height:110px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:inherit;padding:10px 12px;font:inherit;font-size:14px;line-height:1.4;resize:vertical}
 .ttl{font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
-.ttg{display:grid;gap:4px}.ttg>small{font-size:10px;color:var(--dim)}
 .ttp{display:flex;flex-wrap:wrap;gap:6px}.ttp .kb{min-height:38px;padding:6px 10px;font-size:12px}
 .ttp .kb[aria-pressed=true]{background:#fff;color:#111;border-color:#fff}
 .ttr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
@@ -593,7 +592,7 @@ body.phone .tbtn.opt{min-width:0;padding:0 8px}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.26</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.27</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -1106,28 +1105,49 @@ const GM_VOICES=[['Kore','F','firm'],['Zephyr','F','bright'],['Aoede','F','breez
  ['Charon','M','informative'],['Puck','M','upbeat'],['Fenrir','M','excitable'],['Orus','M','firm'],['Enceladus','M','breathy'],['Iapetus','M','clear'],['Umbriel','M','easy-going'],['Algieba','M','smooth'],['Algenib','M','gravelly'],['Rasalgethi','M','informative'],['Alnilam','M','firm'],['Schedar','M','even'],['Achird','M','friendly'],['Zubenelgenubi','M','casual'],['Sadachbia','M','lively'],['Sadaltager','M','knowledgeable']];
 // intenzioni pronte: s = indicazione di lettura per la voce, t = testo d'esempio (si usa solo se il riquadro è vuoto)
 const GM_PRE=[
- {id:'start',l:'Show about to start',g:'Theatre',s:'warm, polite front-of-house announcer, welcoming and calm, clear diction, unhurried',t:'Gentile pubblico, buonasera e benvenuti. Lo spettacolo sta per avere inizio: vi preghiamo di prendere posto in sala.'},
- {id:'phones',l:'Switch off phones',g:'Theatre',s:'polite but firm theatre announcement, friendly, clear and unhurried',t:'Vi ricordiamo di spegnere i telefoni cellulari e di non effettuare fotografie né riprese durante lo spettacolo. Grazie.'},
- {id:'bell',l:'Last call · take your seats',g:'Theatre',s:'courteous with a gentle sense of urgency, clear and inviting',t:'Lo spettacolo inizierà tra pochi minuti. Il pubblico è pregato di prendere posto.'},
- {id:'interval',l:'Intermission',g:'Theatre',s:'relaxed, friendly and warm announcement',t:'Lo spettacolo riprenderà dopo un intervallo di quindici minuti. Il bar del foyer è aperto.'},
- {id:'back',l:'End of intermission',g:'Theatre',s:'warm and inviting with light urgency, clear',t:'Gentile pubblico, l\'intervallo sta per terminare. Vi preghiamo di tornare ai vostri posti.'},
- {id:'thanks',l:'End of show · thanks',g:'Theatre',s:'warm, grateful and smiling, heartfelt',t:'Lo spettacolo è terminato. Grazie di essere stati con noi questa sera, e buon rientro a casa.'},
- {id:'safety',l:'Safety · emergency exits',g:'Theatre',s:'calm, reassuring and authoritative, slow and very clear, never alarming',t:'Per la vostra sicurezza, vi indichiamo che le uscite di emergenza sono segnalate dalle luci verdi. In caso di necessità seguite le indicazioni del personale di sala.'},
- {id:'evac',l:'Calm evacuation',g:'Theatre',s:'very calm, steady and authoritative, slow, reassuring, no panic in the voice',t:'Gentile pubblico, vi preghiamo di lasciare la sala con calma, senza correre, seguendo le indicazioni del personale verso le uscite più vicine.'},
- {id:'delay',l:'Delay · technical stop',g:'Theatre',s:'apologetic, calm and reassuring, polite',t:'Ci scusiamo per il breve ritardo dovuto a un problema tecnico. Lo spettacolo riprenderà a breve. Grazie per la pazienza.'},
- {id:'service',l:'Service message',g:'Theatre',s:'neutral, clear and informative, polite',t:'Il proprietario dell\'automobile targata … è pregato di rivolgersi alla biglietteria.'},
- {id:'call',l:'Backstage call',g:'Theatre',s:'brisk, clear stage manager call, matter-of-fact',t:'Chiamata per tutti gli attori: cinque minuti all\'inizio. Primo atto, in posizione.'},
- {id:'solemn',l:'Solemn · theatrical',g:'Theatre',s:'solemn and theatrical, deep and resonant, with dramatic pauses',t:'E in quella notte senza luna, il silenzio cadde sulla città.'},
- {id:'story',l:'Narrator · storytelling',g:'Theatre',s:'warm storyteller, intimate and expressive, gentle pace',t:'C\'era una volta, in un piccolo paese tra le colline, un vecchio teatro che nessuno ricordava più.'},
- {id:'kids',l:'Children\'s show',g:'Theatre',s:'playful, cheerful and animated, speaking to children',t:'Ciao bambini! Siete pronti? Lo spettacolo sta per cominciare!'},
- {id:'whisper',l:'Whisper',g:'Theatre',s:'whispered, intimate, very close to the microphone',t:'Ascolta… qualcuno sta arrivando.'},
- {id:'radio',l:'Radio announcer · ident',g:'Radio',s:'energetic professional radio host, bright, punchy and smiling',t:'Siete in ascolto della vostra radio: la musica più bella, ventiquattro ore su ventiquattro.'},
- {id:'news',l:'News reading',g:'Radio',s:'neutral, authoritative newsreader, steady pace, clear diction',t:'Buonasera, ecco le notizie principali di oggi.'},
- {id:'promo',l:'Sponsor spot · promo',g:'Radio',s:'cheerful, enthusiastic commercial voice-over, upbeat and persuasive',t:'Questa trasmissione vi è offerta da … Vi aspettiamo!'},
- {id:'event',l:'Event promo',g:'Radio',s:'exciting, dynamic trailer voice, building energy',t:'Sabato sera, un evento da non perdere! Prenotate subito il vostro posto.'},
- {id:'night',l:'Late-night radio',g:'Radio',s:'low, smooth and relaxed late-night radio host, intimate',t:'È notte fonda, e noi siamo ancora qui con voi, con la musica giusta per accompagnarvi.'},
- {id:'traffic',l:'Weather · traffic',g:'Radio',s:'bright, brisk and friendly, informative',t:'Ed ora uno sguardo al meteo di domani: cielo sereno al mattino, qualche nuvola nel pomeriggio.'},
- {id:'none',l:'Neutral reading',g:'',s:'',t:''}];
+ {id:'start',g:'Teatro',l:'Inizio spettacolo',d:'Annuncio di sala caldo e cortese, senza fretta',s:'warm, polite front-of-house announcer, welcoming and calm, clear diction, unhurried',t:'Gentile pubblico, buonasera e benvenuti. Lo spettacolo sta per avere inizio: vi preghiamo di prendere posto in sala.'},
+ {id:'phones',g:'Teatro',l:'Spegnere i telefoni',d:'Cortese ma deciso',s:'polite but firm theatre announcement, friendly, clear and unhurried',t:'Vi ricordiamo di spegnere i telefoni cellulari e di non effettuare fotografie né riprese durante lo spettacolo. Grazie.'},
+ {id:'bell',g:'Teatro',l:'Ultima chiamata in sala',d:'Cortese, con un filo di urgenza',s:'courteous with a gentle sense of urgency, clear and inviting',t:'Lo spettacolo inizierà tra pochi minuti. Il pubblico è pregato di prendere posto.'},
+ {id:'interval',g:'Teatro',l:'Intervallo',d:'Rilassato e amichevole',s:'relaxed, friendly and warm announcement',t:'Lo spettacolo riprenderà dopo un intervallo di quindici minuti. Il bar del foyer è aperto.'},
+ {id:'back',g:'Teatro',l:'Fine intervallo',d:'Invitante, con leggera urgenza',s:'warm and inviting with light urgency, clear',t:'Gentile pubblico, l\'intervallo sta per terminare. Vi preghiamo di tornare ai vostri posti.'},
+ {id:'thanks',g:'Teatro',l:'Fine spettacolo · grazie',d:'Caldo, riconoscente, sorridente',s:'warm, grateful and smiling, heartfelt',t:'Lo spettacolo è terminato. Grazie di essere stati con noi questa sera, e buon rientro a casa.'},
+ {id:'safety',g:'Teatro',l:'Uscite di sicurezza',d:'Calmo, rassicurante, molto chiaro',s:'calm, reassuring and authoritative, slow and very clear, never alarming',t:'Per la vostra sicurezza, vi indichiamo che le uscite di emergenza sono segnalate dalle luci verdi. In caso di necessità seguite le indicazioni del personale di sala.'},
+ {id:'evac',g:'Teatro',l:'Evacuazione calma',d:'Fermo e tranquillo, senza allarmare',s:'very calm, steady and authoritative, slow, reassuring, no panic in the voice',t:'Gentile pubblico, vi preghiamo di lasciare la sala con calma, senza correre, seguendo le indicazioni del personale verso le uscite più vicine.'},
+ {id:'delay',g:'Teatro',l:'Ritardo · problema tecnico',d:'Si scusa, calmo e rassicurante',s:'apologetic, calm and reassuring, polite',t:'Ci scusiamo per il breve ritardo dovuto a un problema tecnico. Lo spettacolo riprenderà a breve. Grazie per la pazienza.'},
+ {id:'service',g:'Teatro',l:'Messaggio di servizio',d:'Neutro e informativo',s:'neutral, clear and informative, polite',t:'Il proprietario dell\'automobile targata … è pregato di rivolgersi alla biglietteria.'},
+ {id:'call',g:'Teatro',l:'Chiamata in quinta',d:'Rapido e pratico, da direttore di scena',s:'brisk, clear stage manager call, matter-of-fact',t:'Chiamata per tutti gli attori: cinque minuti all\'inizio. Primo atto, in posizione.'},
+ {id:'solemn',g:'Teatro',l:'Solenne · teatrale',d:'Profondo e risonante, con pause drammatiche',s:'solemn and theatrical, deep and resonant, with dramatic pauses',t:'E in quella notte senza luna, il silenzio cadde sulla città.'},
+ {id:'story',g:'Teatro',l:'Narratore',d:'Racconto intimo ed espressivo',s:'warm storyteller, intimate and expressive, gentle pace',t:'C\'era una volta, in un piccolo paese tra le colline, un vecchio teatro che nessuno ricordava più.'},
+ {id:'kids',g:'Teatro',l:'Spettacolo per bambini',d:'Giocoso e animato',s:'playful, cheerful and animated, speaking to children',t:'Ciao bambini! Siete pronti? Lo spettacolo sta per cominciare!'},
+ {id:'whisper',g:'Teatro',l:'Sussurro',d:'Sussurrato, vicinissimo al microfono',s:'whispered, intimate, very close to the microphone',t:'Ascolta… qualcuno sta arrivando.'},
+ {id:'offstage',g:'Teatro',l:'Voce fuori campo',d:'Voce interiore, sospesa, un po\' distante',s:'dreamy inner voice, suspended and slightly distant, soft and reflective',t:'Forse, pensò, era tutto già scritto.'},
+ {id:'radio',g:'Radio',l:'Speaker · identificativo',d:'Energico e sorridente',s:'energetic professional radio host, bright, punchy and smiling',t:'Siete in ascolto della vostra radio: la musica più bella, ventiquattro ore su ventiquattro.'},
+ {id:'news',g:'Radio',l:'Giornale radio',d:'Neutro e autorevole, ritmo costante',s:'neutral, authoritative newsreader, steady pace, clear diction',t:'Buonasera, ecco le notizie principali di oggi.'},
+ {id:'promo',g:'Radio',l:'Spot sponsor',d:'Entusiasta e persuasivo',s:'cheerful, enthusiastic commercial voice-over, upbeat and persuasive',t:'Questa trasmissione vi è offerta da … Vi aspettiamo!'},
+ {id:'event',g:'Radio',l:'Promo evento',d:'Trailer dinamico, energia in crescendo',s:'exciting, dynamic trailer voice, building energy',t:'Sabato sera, un evento da non perdere! Prenotate subito il vostro posto.'},
+ {id:'night',g:'Radio',l:'Radio notturna',d:'Basso, morbido e rilassato',s:'low, smooth and relaxed late-night radio host, intimate',t:'È notte fonda, e noi siamo ancora qui con voi, con la musica giusta per accompagnarvi.'},
+ {id:'traffic',g:'Radio',l:'Meteo · traffico',d:'Brillante e informativo',s:'bright, brisk and friendly, informative',t:'Ed ora uno sguardo al meteo di domani: cielo sereno al mattino, qualche nuvola nel pomeriggio.'},
+ {id:'dedic',g:'Radio',l:'Dediche · saluti',d:'Affettuoso e vicino',s:'warm, affectionate and close, friendly radio host',t:'Questa canzone è per Giulia, da parte di Marco, che le manda un abbraccio grande.'},
+ {id:'welcome',g:'Eventi e cerimonie',l:'Benvenuto ospiti',d:'Elegante e accogliente',s:'elegant, warm and welcoming master of ceremonies',t:'Buonasera e benvenuti. Siamo felici di avervi con noi per questa serata speciale.'},
+ {id:'award',g:'Eventi e cerimonie',l:'Premiazione',d:'Festoso, con suspense prima del nome',s:'festive presenter, building suspense before the name, then celebratory',t:'E il premio di quest\'anno va a…'},
+ {id:'wedding',g:'Eventi e cerimonie',l:'Matrimonio',d:'Emozionato e affettuoso',s:'warm, emotional and affectionate, gentle',t:'Diamo il benvenuto agli sposi! Un grande applauso per loro!'},
+ {id:'memorial',g:'Eventi e cerimonie',l:'Commemorazione',d:'Sobrio, lento e rispettoso',s:'sober, respectful and slow, soft and dignified',t:'Ci raccogliamo ora in un minuto di silenzio.'},
+ {id:'countdown',g:'Eventi e cerimonie',l:'Conto alla rovescia',d:'Carico di energia, sempre più forte',s:'excited, building energy and volume with each number',t:'Dieci, nove, otto, sette, sei, cinque, quattro, tre, due, uno… Buon anno!'},
+ {id:'arena',g:'Sport',l:'Speaker palazzetto',d:'Potente, da arena, vocali allungate',s:'powerful arena announcer, big and booming, stretching the vowels',t:'Signore e signori, diamo il benvenuto in campo alla squadra di casa!'},
+ {id:'lineup',g:'Sport',l:'Formazioni',d:'Scandito e incalzante',s:'punchy, rhythmic sports announcer reading a lineup, energetic',t:'Con il numero dieci… il capitano!'},
+ {id:'score',g:'Sport',l:'Gol · punto',d:'Esultante',s:'ecstatic, shouting with joy, sports celebration',t:'Goool! Rete della squadra di casa!'},
+ {id:'halftime',g:'Sport',l:'Intervallo partita',d:'Informativo e cordiale',s:'friendly, clear stadium announcement',t:'Fine del primo tempo. Il secondo tempo inizierà tra quindici minuti.'},
+ {id:'shop',g:'Fiere e negozi',l:'Annuncio negozio',d:'Cordiale e invitante',s:'friendly, inviting in-store announcement, smiling',t:'Gentili clienti, approfittate delle offerte speciali del reparto … valide solo oggi!'},
+ {id:'closing',g:'Fiere e negozi',l:'Chiusura',d:'Cortese, senza fretta',s:'polite and warm closing announcement, unhurried',t:'Gentili clienti, vi informiamo che il negozio chiuderà tra quindici minuti. Grazie per la visita.'},
+ {id:'stand',g:'Fiere e negozi',l:'Stand in fiera',d:'Vivace e coinvolgente',s:'lively, engaging trade show presenter',t:'Venite a trovarci allo stand numero dodici: vi aspetta una dimostrazione dal vivo!'},
+ {id:'school',g:'Scuola e recite',l:'Recita scolastica',d:'Caloroso, per famiglie',s:'warm, friendly presenter speaking to families, cheerful',t:'Cari genitori, benvenuti alla recita di fine anno. Ecco a voi i nostri piccoli attori!'},
+ {id:'podintro',g:'Podcast e video',l:'Intro podcast',d:'Naturale e coinvolgente',s:'natural, engaging podcast host, conversational',t:'Ciao e benvenuti a una nuova puntata. Oggi parliamo di…'},
+ {id:'docu',g:'Podcast e video',l:'Documentario',d:'Narrazione calda e misurata',s:'calm, warm documentary narrator, measured pace',t:'Nel cuore della città, un vecchio teatro custodisce cent\'anni di storie.'},
+ {id:'tutorial',g:'Podcast e video',l:'Tutorial · spiegazione',d:'Chiaro, paziente, amichevole',s:'clear, patient and friendly explainer',t:'Primo passo: aprite le impostazioni e toccate Opzioni.'},
+ {id:'phone',g:'Segreteria telefonica',l:'Benvenuto al telefono',d:'Professionale e cortese',s:'professional, polite phone system voice, clear',t:'Grazie per aver chiamato. Per la biglietteria premete uno, per informazioni premete due.'},
+ {id:'closed',g:'Segreteria telefonica',l:'Fuori orario',d:'Cortese e informativo',s:'polite, clear and informative phone message',t:'I nostri uffici sono chiusi. Siamo aperti dal martedì al sabato, dalle dieci alle diciotto.'},
+ {id:'none',g:'',l:'Lettura neutra',d:'Senza indicazioni',s:'',t:''}];
+const GM_CATS=[...new Set(GM_PRE.map(p=>p.g).filter(Boolean))];
 const GM_PACE=[['slower','Slower','slower pace'],['','Normal',''],['faster','Faster','faster pace']];
 let TT=null;   // {k, slot, cat, name, text, st, job, wav, url, msg, model}
 function ttsStyle(){const p=GM_PRE.find(x=>x.id===GM.p),pc=GM_PACE.find(x=>x[0]===GM.pc);return [p&&p.s,pc&&pc[2],(GM.d||'').trim()].filter(Boolean).join('; ')}
@@ -1135,7 +1155,7 @@ function ttsUI(){const T=TT;if(!T)return;const c=ch[T.k],key=!!GM.k.trim();let h
  if(T.st==='edit'){
   if(!key)h+=`<p class="ttkey">To use a voice, paste your free Gemini key in Options (get it on <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>).</p><div class="chs"><button class="kb go" data-tt="opt">Open Options</button></div>`;
   h+=`<input id="ttn" value="${esc(T.name)}" maxlength="60" placeholder="Name of the sound"><textarea id="ttx" maxlength="4000" placeholder="Type what the voice should say…">${esc(T.text)}</textarea>
-<div class="ttl">Intention</div>${['Theatre','Radio'].map(g=>`<div class="ttg"><small>${g}</small><div class="ttp">${GM_PRE.filter(p=>p.g===g).map(p=>`<button class="kb" data-tp="${p.id}" aria-pressed="${GM.p===p.id}">${esc(p.l)}</button>`).join('')}</div></div>`).join('')}<div class="ttp"><button class="kb" data-tp="none" aria-pressed="${GM.p==='none'}">Neutral reading</button></div>
+${(()=>{const g=GM.cat&&GM_CATS.includes(GM.cat)?GM.cat:(GM_PRE.find(x=>x.id===GM.p)?.g||GM_CATS[0]),sel=GM_PRE.find(x=>x.id===GM.p);return `<div class="ttr"><span class="ttl">Intention</span><select id="ttc">${GM_CATS.map(c=>`<option${c===g?' selected':''}>${esc(c)}</option>`).join('')}</select></div><div class="ttp">${GM_PRE.filter(p=>p.g===g||p.id==='none').map(p=>`<button class="kb" data-tp="${p.id}" aria-pressed="${GM.p===p.id}">${esc(p.l)}</button>`).join('')}</div>${sel?`<p class="tth">${esc(sel.l)}: ${esc(sel.d)}</p>`:''}`})()}
 <input id="ttd" value="${esc(GM.d)}" maxlength="200" placeholder="Your own direction (optional): e.g. like an old-time radio host, smiling">
 <div class="ttr"><label>Voice <select id="ttv">${['F','M'].map(g=>`<optgroup label="${g==='F'?'Female':'Male'}">${GM_VOICES.filter(v=>v[1]===g).map(v=>`<option value="${v[0]}"${GM.v===v[0]?' selected':''}>${v[0]} · ${v[2]}</option>`).join('')}</optgroup>`).join('')}</select></label>
 <span class="ttp">${GM_PACE.map(([v,l])=>`<button class="kb" data-tpc="${v}" aria-pressed="${GM.pc===v}">${l}</button>`).join('')}</span></div>
@@ -1193,7 +1213,7 @@ async function ttsAdd(){const T=TT;T.st='work';T.msg='Adding to '+dn(ch[T.k].nam
  try{await recAdd(T.wav,'wav',false,T,ttsUI,ttsClose,' read by '+T.voice+' and')}catch(e){iwBusy=false;T.st='err';T.msg='The sound could not be added: '+e.message;ttsUI()}}
 $('atts').onclick=()=>ttsOpen(addK,addSlot);
 $('iwb').addEventListener('click',e=>{if(!TT)return;const T=TT;
- const p=e.target.closest('[data-tp]');if(p){ttsRead();const was=GM.p;GM.p=p.dataset.tp;gmSave();const pr=GM_PRE.find(x=>x.id===GM.p);
+ const p=e.target.closest('[data-tp]');if(p){ttsRead();const was=GM.p;GM.p=p.dataset.tp;if(GM.p!=='none')GM.cat=GM_PRE.find(x=>x.id===GM.p)?.g||GM.cat;gmSave();const pr=GM_PRE.find(x=>x.id===GM.p);
   // il testo d'esempio entra solo se il riquadro è vuoto o contiene ancora l'esempio dell'intenzione di prima
   const old=GM_PRE.find(x=>x.id===was);if(pr&&pr.t&&(!T.text.trim()||(old&&T.text.trim()===old.t))){T.text=pr.t;T.name=T.name&&T.name!==old?.l?T.name:pr.l}ttsUI();return}
  const pc=e.target.closest('[data-tpc]');if(pc){ttsRead();GM.pc=pc.dataset.tpc;gmSave();ttsUI();return}
@@ -1203,7 +1223,7 @@ $('iwb').addEventListener('click',e=>{if(!TT)return;const T=TT;
  else if(v==='opt'){ttsRead();ttsClose();drawOpt();$('ow').classList.add('on');setTimeout(()=>{$('gmk')?.scrollIntoView({block:'center'});$('gmk')?.focus()},50)}});
 $('iw').addEventListener('click',e=>{if(e.target.id==='iw'&&TT&&!iwBusy)ttsClose()});
 $('iwb').addEventListener('input',e=>{if(!TT)return;if(e.target.id==='ttx')TT.text=e.target.value;else if(e.target.id==='ttn')TT.name=e.target.value.trim()});
-$('iwb').addEventListener('change',e=>{if(TT&&e.target.id==='ttv'){GM.v=e.target.value;gmSave()}});
+$('iwb').addEventListener('change',e=>{if(TT&&e.target.id==='ttv'){GM.v=e.target.value;gmSave()}if(TT&&e.target.id==='ttc'){ttsRead();GM.cat=e.target.value;gmSave();ttsUI()}});
 
 /* aggiungere un canale */
 const TYPES=[

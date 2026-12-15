@@ -330,7 +330,7 @@ const Engine = (() => {
       this.g.connect(this.an); this.g.connect(master);
     }
     async start(offset, loop, lin, lout) {
-      const t = ++this.tok; this.loop = loop; this.lin = lin; this.lout = lout; this.fresh = offset <= lin + 0.01;
+      const t = ++this.tok; this.startOff = offset; this.loop = loop; this.lin = lin; this.lout = lout; this.fresh = offset <= lin + 0.01;
       try {
         // iOS: i brani lunghi che non si leggono a tratti (MP3, M4A…) suonerebbero con un tag <audio>, che iOS tiene muto
         // se parte senza un tocco (automix): si decodificano interi in memoria
@@ -454,8 +454,14 @@ const Engine = (() => {
       }, 40);
     }
     pos() {
+      const t = this.rawPos();
+      return Number.isFinite(t) ? t : (this.startOff ?? this.q.in ?? 0);
+    }
+    rawPos() {
       const now = AC.currentTime;
       if (this.ck && this.ck.length && this.ck[0].at <= now) { let g = this.ck[0]; for (const x of this.ck) if (x.at <= now) g = x; return g.off + now - g.at; }
+      if (this.ck && this.ck.length && !(this.segs && this.segs.length)) return this.ck[0].off;   // primo tratto non ancora partito
+      if (this.segs && !this.segs.length && !this.src && !this.el && this.buf) return this.q.out;    // giri con crossfade finiti: il brano è finito
       if (this.segs && this.segs.length) { let g = null; for (const x of this.segs) if (x.at <= now) g = x; if (g || !this.el) { g = g || this.segs[0]; return (this.base || 0) + g.off + now - g.at; } }
       if (this.el) return this.el.currentTime;
       let t = this.startOff + AC.currentTime - this.startAt;
@@ -509,11 +515,25 @@ const Engine = (() => {
       else (c.pads || []).forEach(p => { if (p.fid && SOUND.has(p.state)) want.set(p, { c, o: p }); });
     });
     for (const [q, v] of voices) if (!want.has(q)) {
-      if (v.tail) { if (!v.running || v.pos() >= q.out - 0.03) { v.stop(0.05); voices.delete(q); } continue; }   // coda dell'automix
-      const c = v.c, swap = v.list && SOUND.has(c.state) && c.cues[c.i] !== q;   // «Prossimo» mentre suona: sfuma il vecchio
-      v.stop(swap ? 1.0 : 0.05); voices.delete(q);
+      try {
+        if (v.tail) {   // coda dell'automix: finisce all'OUT, alla scadenza fissata quando è partito il brano dopo, o se il canale non suona più
+          const c = v.c, off = c && (c.kind === 'list' ? !SOUND.has(c.state) || c.state === 'pausing' : false);
+          if (!v.running || off || AC.currentTime >= v.tailEnd || !(v.pos() < q.out - 0.03)) { v.stop(off ? 0.3 : 0.05); voices.delete(q); }
+          continue;
+        }
+        const c = v.c, swap = v.list && SOUND.has(c.state) && c.cues[c.i] !== q;   // «Prossimo» mentre suona: sfuma il vecchio
+        v.stop(swap ? 1.0 : 0.05);
+      } catch (e) { note('sync stop', e); try { v.stop(0.05); } catch (x) {} }
+      voices.delete(q);
     }
-    for (const [q, w] of want) {
+    // sicurezza: un canale lista non suona mai più di un brano più una coda d'automix
+    const per = new Map();
+    for (const [q, v] of voices) if (v.list) { const a = per.get(v.c) || []; a.push([q, v]); per.set(v.c, a); }
+    for (const [c, a] of per) {
+      const tails = a.filter(([, v]) => v.tail), mains = a.filter(([q, v]) => !v.tail && q !== c.cues[c.i]);
+      tails.sort((x, y) => (y[1].tailAt || 0) - (x[1].tailAt || 0)).slice(1).concat(mains).forEach(([q, v]) => { note('extra voice stopped', q.fid, v.tail ? 'tail' : 'main'); v.stop(0.3); voices.delete(q); });
+    }
+    for (const [q, w] of want) try {
       const o = w.o, D = q.out - q.in, el = elapsedMode(o), E = !w.list && q.pe > q.in && q.pe < q.out ? q.pe : q.out;   // pad Speech: fine reale (pe)
       const loop = w.list ? (effL(w.c) && o.state !== 'ending') : (o.state === 'loop' || (o.loop && ['fading', 'pausing', 'resuming'].includes(o.state)));
       let v = voices.get(q);
@@ -540,10 +560,18 @@ const Engine = (() => {
       // pad: il livello del suono parte già sul suo faderino (lv), quindi non si moltiplica due volte
       const g = lin(dbOf(w.c.vol)) * (w.list ? lin((q.gain || 0) + (q.ag || 0)) : lin(dbOf(o.lv ?? .83)) * lin(q.ag || 0)) * env * (q.dk ? 1 : DUCK);
       v.gain(Math.max(0, g));
-    }
+    } catch (e) { note('sync', q && q.fid, e); }
   }
   let DUCK = 1; const setDuck = g => { DUCK = g; };
-  const tail = q => { const v = voices.get(q); if (v && v.running) v.tail = true; };
+  // coda dell'automix: il brano vecchio finisce sotto il nuovo, ma con una scadenza (al massimo il tratto d'automix + 1,5 s,
+  // mai oltre 35 s) e sfumando fino a zero, così due brani non possono restare sovrapposti; una sola coda per canale
+  const tail = q => {
+    const v = voices.get(q); if (!v || !v.running) return;
+    const now = AC.currentTime, left = Math.max(0, Math.min(q.out - v.pos(), (+q.mix || 0) + 1.5, 35));
+    for (const [q2, v2] of voices) if (v2 !== v && v2.tail && v2.c === v.c) { v2.stop(0.3); voices.delete(q2); }
+    v.tail = true; v.tailAt = now; v.tailEnd = now + left;
+    const g = v.g.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + Math.max(0.05, left));
+  };
   const killTails = (fade = 0.05, c = null) => { for (const [q, v] of voices) if (v.tail && (!c || v.c === c)) { v.stop(fade); voices.delete(q); } };
   const voiceLevel = q => { const v = voices.get(q); return v ? v.level() : 0; };
   const chLevel = c => { let m = 0; for (const v of voices.values()) if (v.c === c) m = Math.max(m, v.level()); return m; };
@@ -711,5 +739,5 @@ const Engine = (() => {
   const previewGain = g => pv && pv.gain(g);
   const previewOn = () => !!pv;
 
-  return { LOOP_MAX: REG_MAX - 30, SHORT_MAX, warm, wavList, toOpus, remove, setPrj, setCat, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, loudness, setDuck, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, classify, folderCat, AUD, FOLDERS, copyTo, exportBlob, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
+  return { note, LOOP_MAX: REG_MAX - 30, SHORT_MAX, warm, wavList, toOpus, remove, setPrj, setCat, getBlob, wave, preview, stopPreview, previewPos, previewGain, previewOn, analyze, loudness, setDuck, tail, killTails, ready, meta: () => [...META.values()], metaOf: id => META.get(id), importEntries, classify, folderCat, AUD, FOLDERS, copyTo, exportBlob, fromFiles, zipEntries, sync, voiceLevel, chLevel, failed, CATS, ctx: AC };
 })();

@@ -229,6 +229,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .improw{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .improw .kb{display:inline-flex;align-items:center;cursor:pointer}
 .improw .kb.rec{color:#ff6b6b}
+.improw .kb.tts{color:#8fd3ff}
+.ttw textarea{width:100%;min-height:110px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:inherit;padding:10px 12px;font:inherit;font-size:14px;line-height:1.4;resize:vertical}
+.ttl{font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.ttg{display:grid;gap:4px}.ttg>small{font-size:10px;color:var(--dim)}
+.ttp{display:flex;flex-wrap:wrap;gap:6px}.ttp .kb{min-height:38px;padding:6px 10px;font-size:12px}
+.ttp .kb[aria-pressed=true]{background:#fff;color:#111;border-color:#fff}
+.ttr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.ttr label{display:flex;gap:8px;align-items:center;font-size:12px}
+.ttr select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:#111;color:inherit;padding:0 8px;font:inherit;font-size:13px}
+.tth{font-size:10.5px;color:var(--dim);margin:0}
+.ttkey{margin:0}.ttw a,.orow small a{color:#fff}
 .rcw{display:grid;gap:10px}.rcw input{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:inherit;padding:0 12px;font:inherit;font-size:13px}
 .rct{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center}
 .rcm{height:10px;border-radius:5px;background:#2a2a33;overflow:hidden}.rcm i{display:block;height:100%;width:0;background:#ff6b6b;transition:width .06s}
@@ -582,7 +593,7 @@ body.phone .tbtn.opt{min-width:0;padding:0 8px}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.25</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.26</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -594,7 +605,7 @@ body.phone .tbtn.opt{min-width:0;padding:0 8px}
   <div class="ptabs" id="ptabs"></div><div class="fbar" id="fbar"></div><div class="chdd" id="chdd"></div><main class="desk" id="desk"></main>
 </div>
 <div class="pick" id="pick"><div class="box" id="pbox"></div></div>
-<div class="pick aw" id="addw"><div class="box" id="abox"><div class="sh ahd stk"><h3 id="at"></h3><div class="abar"><button class="kb" id="acancel">Cancel</button><button class="kb go" id="ago" disabled>Add</button></div></div><p>Pick sounds from the folders of the project. You can select more than one: they go to the end of the queue or grid, in the order you tap them. With another project selected, the sounds are copied into this one. «Import» brings in a zip, sounds or a saved project (from Downloads, a USB stick, Synology Drive…).</p><div class="improw"><label class="kb">↓ Import<input id="aif" type="file" multiple hidden></label><button class="kb rec" id="arec">● Record</button><span class="ihint">a zip, sounds or a saved project, or record your voice</span></div><div class="src prj" id="aprj" hidden></div><div class="src" id="asrc"></div><div class="path" id="apath"></div><div class="files" id="afiles"></div></div></div></div>
+<div class="pick aw" id="addw"><div class="box" id="abox"><div class="sh ahd stk"><h3 id="at"></h3><div class="abar"><button class="kb" id="acancel">Cancel</button><button class="kb go" id="ago" disabled>Add</button></div></div><p>Pick sounds from the folders of the project. You can select more than one: they go to the end of the queue or grid, in the order you tap them. With another project selected, the sounds are copied into this one. «Import» brings in a zip, sounds or a saved project (from Downloads, a USB stick, Synology Drive…).</p><div class="improw"><label class="kb">↓ Import<input id="aif" type="file" multiple hidden></label><button class="kb rec" id="arec">● Record</button><button class="kb tts" id="atts">✎ Text to speech</button><span class="ihint">a zip, sounds or a saved project, record your voice, or have a voice read your text</span></div><div class="src prj" id="aprj" hidden></div><div class="src" id="asrc"></div><div class="path" id="apath"></div><div class="files" id="afiles"></div></div></div></div>
 <div class="ed" id="ed"><div class="sheet" id="sheet">
  <div class="sh"><div class="enw"><input id="en" class="enm" maxlength="60" aria-label="Display name" placeholder="Sound name"><small id="ef"></small></div><button class="kb" id="edup" style="padding:0 18px">⧉ Duplicate</button><button class="kb" id="edel" style="padding:0 18px;color:#ff6b6b;border-color:#ff6b6b55">Remove</button><button class="kb" id="eclose" style="padding:0 24px;background:#fff;color:#111">Done</button></div>
  <div class="wave" id="wave"><svg id="wsv"></svg></div>
@@ -1067,15 +1078,15 @@ async function recClean(){const R=RC,job={};R.job=job;R.link=null;R.st='work';R.
   R.link=url;try{await recAdd(blob,ext,true)}catch(e){iwBusy=false;throw new Error('The voice was cleaned, but the file could not be added ('+e.message+').')}}
  catch(e){if(!alive())return;R.st='err';R.msg=e.message;recUI()}}
 // mette il file nella cartella del canale (nome libero, senza sovrascrivere) e lo aggiunge al canale come Speech
-async function recAdd(blob,ext,clean){const R=RC,c=ch[R.k],cur=projects[curP];iwBusy=true;recProg('Adding to '+dn(c.name)+'…',.95);
+async function recAdd(blob,ext,clean,R=RC,ui=recUI,close=recClose,how){const c=ch[R.k],cur=projects[curP];iwBusy=true;recProg('Adding to '+dn(c.name)+'…',.95);
  const base=R.name.replace(/[\/\\:*?"<>|]+/g,' ').trim()||'Voice';let fname=base+'.'+ext,k=2;while(Engine.metaOf(cur.id+'/'+R.cat+'/'+fname))fname=base+' ('+(k++)+').'+ext;
  let kb=0;try{if(await OPUS.supported())kb=+(localStorage.getItem(CONV_KEY)||'192')}catch(e){}
  const f=new File([blob],fname,{type:blob.type||'audio/wav'});
  const r=await Engine.importEntries([{e:Engine.fromFiles([f])[0],parts:[fname],cat:R.cat,ci:-1}],()=>{},()=>cur.id,true,ext==='wav'?kb:0);
- const id=r.added[0]||r.updated[0];iwBusy=false;if(!id){R.st='err';R.msg='The sound could not be saved: '+(r.failed.join(', ')||'unknown error');recUI();return}
+ const id=r.added[0]||r.updated[0];iwBusy=false;if(!id){R.st='err';R.msg='The sound could not be saved: '+(r.failed.join(', ')||'unknown error');ui();return}
  const it=cueOf(id,c);it.n=R.name;it.nc=true;if(!c.multi)it.sp=true;
- if(c.kind==='list')c.cues.push(it);else{slots(c);let sl=R.slot??(c.bank||0)*8,n=0;while(c.pads.some(p=>p.slot===sl)&&n<32){sl=(sl+1)%32;n++}if(n>=32){toast('Banks full: the sound is in the folder '+FOLD(R.cat)+' but not on a pad');recClose();return}it.slot=sl;c.pads.push(it)}
- if(it.sp)spNow(it);persist();recClose();$('addw').classList.remove('on');render();head();toast('«'+R.name+'»'+(clean?' cleaned and':'')+' added to '+dn(c.name))}
+ if(c.kind==='list')c.cues.push(it);else{slots(c);let sl=R.slot??(c.bank||0)*8,n=0;while(c.pads.some(p=>p.slot===sl)&&n<32){sl=(sl+1)%32;n++}if(n>=32){toast('Banks full: the sound is in the folder '+FOLD(R.cat)+' but not on a pad');close();return}it.slot=sl;c.pads.push(it)}
+ if(it.sp)spNow(it);persist();close();$('addw').classList.remove('on');render();head();toast('«'+R.name+'»'+(how||(clean?' cleaned and':''))+' added to '+dn(c.name))}
 function recClose(){const R=RC;RC=null;iwBusy=false;if(R){cancelAnimationFrame(R.raf);try{if(R.mr&&R.mr.state!=='inactive'){R.mr.onstop=null;R.mr.stop()}}catch(e){}R.stream?.getTracks().forEach(t=>t.stop());if(R.url)URL.revokeObjectURL(R.url)}$('iw').classList.remove('on')}
 $('arec').onclick=()=>recOpen(addK,addSlot);
 $('iwb').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b||!RC)return;const v=b.dataset.rv,R=RC;
@@ -1085,6 +1096,114 @@ $('iwb').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!
  else if(v==='stopjob'){R.job=null;R.st='done';recUI();toast('Stopped: the recording is still here')}});
 $('iw').addEventListener('click',e=>{if(e.target.id==='iw'&&RC&&!iwBusy)recClose()});
 $('iwb').addEventListener('input',e=>{if(e.target.id==='rcn'&&RC)RC.name=e.target.value.trim()||RC.name});
+
+/* sintesi vocale (✎ Text to speech nel dialogo Aggiungi): un testo letto da una voce di Gemini (Google AI Studio),
+   con un'intenzione (annuncio di sala, radio, spot…). Chiamata diretta dal browser; la chiave resta su questo dispositivo. */
+const GM_KEY='scamplayer-gemini';let GM={k:'',q:'best',v:'Kore',p:'start',pc:'',d:''};try{Object.assign(GM,JSON.parse(localStorage.getItem(GM_KEY)||'{}'))}catch(e){}
+const gmSave=()=>{try{localStorage.setItem(GM_KEY,JSON.stringify(GM))}catch(e){}};
+const GMA='https://generativelanguage.googleapis.com/v1beta/';
+const GM_VOICES=[['Kore','F','firm'],['Zephyr','F','bright'],['Aoede','F','breezy'],['Leda','F','youthful'],['Callirrhoe','F','easy-going'],['Autonoe','F','bright'],['Despina','F','smooth'],['Erinome','F','clear'],['Laomedeia','F','upbeat'],['Achernar','F','soft'],['Gacrux','F','mature'],['Pulcherrima','F','forward'],['Vindemiatrix','F','gentle'],['Sulafat','F','warm'],
+ ['Charon','M','informative'],['Puck','M','upbeat'],['Fenrir','M','excitable'],['Orus','M','firm'],['Enceladus','M','breathy'],['Iapetus','M','clear'],['Umbriel','M','easy-going'],['Algieba','M','smooth'],['Algenib','M','gravelly'],['Rasalgethi','M','informative'],['Alnilam','M','firm'],['Schedar','M','even'],['Achird','M','friendly'],['Zubenelgenubi','M','casual'],['Sadachbia','M','lively'],['Sadaltager','M','knowledgeable']];
+// intenzioni pronte: s = indicazione di lettura per la voce, t = testo d'esempio (si usa solo se il riquadro è vuoto)
+const GM_PRE=[
+ {id:'start',l:'Show about to start',g:'Theatre',s:'warm, polite front-of-house announcer, welcoming and calm, clear diction, unhurried',t:'Gentile pubblico, buonasera e benvenuti. Lo spettacolo sta per avere inizio: vi preghiamo di prendere posto in sala.'},
+ {id:'phones',l:'Switch off phones',g:'Theatre',s:'polite but firm theatre announcement, friendly, clear and unhurried',t:'Vi ricordiamo di spegnere i telefoni cellulari e di non effettuare fotografie né riprese durante lo spettacolo. Grazie.'},
+ {id:'bell',l:'Last call · take your seats',g:'Theatre',s:'courteous with a gentle sense of urgency, clear and inviting',t:'Lo spettacolo inizierà tra pochi minuti. Il pubblico è pregato di prendere posto.'},
+ {id:'interval',l:'Intermission',g:'Theatre',s:'relaxed, friendly and warm announcement',t:'Lo spettacolo riprenderà dopo un intervallo di quindici minuti. Il bar del foyer è aperto.'},
+ {id:'back',l:'End of intermission',g:'Theatre',s:'warm and inviting with light urgency, clear',t:'Gentile pubblico, l\'intervallo sta per terminare. Vi preghiamo di tornare ai vostri posti.'},
+ {id:'thanks',l:'End of show · thanks',g:'Theatre',s:'warm, grateful and smiling, heartfelt',t:'Lo spettacolo è terminato. Grazie di essere stati con noi questa sera, e buon rientro a casa.'},
+ {id:'safety',l:'Safety · emergency exits',g:'Theatre',s:'calm, reassuring and authoritative, slow and very clear, never alarming',t:'Per la vostra sicurezza, vi indichiamo che le uscite di emergenza sono segnalate dalle luci verdi. In caso di necessità seguite le indicazioni del personale di sala.'},
+ {id:'evac',l:'Calm evacuation',g:'Theatre',s:'very calm, steady and authoritative, slow, reassuring, no panic in the voice',t:'Gentile pubblico, vi preghiamo di lasciare la sala con calma, senza correre, seguendo le indicazioni del personale verso le uscite più vicine.'},
+ {id:'delay',l:'Delay · technical stop',g:'Theatre',s:'apologetic, calm and reassuring, polite',t:'Ci scusiamo per il breve ritardo dovuto a un problema tecnico. Lo spettacolo riprenderà a breve. Grazie per la pazienza.'},
+ {id:'service',l:'Service message',g:'Theatre',s:'neutral, clear and informative, polite',t:'Il proprietario dell\'automobile targata … è pregato di rivolgersi alla biglietteria.'},
+ {id:'call',l:'Backstage call',g:'Theatre',s:'brisk, clear stage manager call, matter-of-fact',t:'Chiamata per tutti gli attori: cinque minuti all\'inizio. Primo atto, in posizione.'},
+ {id:'solemn',l:'Solemn · theatrical',g:'Theatre',s:'solemn and theatrical, deep and resonant, with dramatic pauses',t:'E in quella notte senza luna, il silenzio cadde sulla città.'},
+ {id:'story',l:'Narrator · storytelling',g:'Theatre',s:'warm storyteller, intimate and expressive, gentle pace',t:'C\'era una volta, in un piccolo paese tra le colline, un vecchio teatro che nessuno ricordava più.'},
+ {id:'kids',l:'Children\'s show',g:'Theatre',s:'playful, cheerful and animated, speaking to children',t:'Ciao bambini! Siete pronti? Lo spettacolo sta per cominciare!'},
+ {id:'whisper',l:'Whisper',g:'Theatre',s:'whispered, intimate, very close to the microphone',t:'Ascolta… qualcuno sta arrivando.'},
+ {id:'radio',l:'Radio announcer · ident',g:'Radio',s:'energetic professional radio host, bright, punchy and smiling',t:'Siete in ascolto della vostra radio: la musica più bella, ventiquattro ore su ventiquattro.'},
+ {id:'news',l:'News reading',g:'Radio',s:'neutral, authoritative newsreader, steady pace, clear diction',t:'Buonasera, ecco le notizie principali di oggi.'},
+ {id:'promo',l:'Sponsor spot · promo',g:'Radio',s:'cheerful, enthusiastic commercial voice-over, upbeat and persuasive',t:'Questa trasmissione vi è offerta da … Vi aspettiamo!'},
+ {id:'event',l:'Event promo',g:'Radio',s:'exciting, dynamic trailer voice, building energy',t:'Sabato sera, un evento da non perdere! Prenotate subito il vostro posto.'},
+ {id:'night',l:'Late-night radio',g:'Radio',s:'low, smooth and relaxed late-night radio host, intimate',t:'È notte fonda, e noi siamo ancora qui con voi, con la musica giusta per accompagnarvi.'},
+ {id:'traffic',l:'Weather · traffic',g:'Radio',s:'bright, brisk and friendly, informative',t:'Ed ora uno sguardo al meteo di domani: cielo sereno al mattino, qualche nuvola nel pomeriggio.'},
+ {id:'none',l:'Neutral reading',g:'',s:'',t:''}];
+const GM_PACE=[['slower','Slower','slower pace'],['','Normal',''],['faster','Faster','faster pace']];
+let TT=null;   // {k, slot, cat, name, text, st, job, wav, url, msg, model}
+function ttsStyle(){const p=GM_PRE.find(x=>x.id===GM.p),pc=GM_PACE.find(x=>x[0]===GM.pc);return [p&&p.s,pc&&pc[2],(GM.d||'').trim()].filter(Boolean).join('; ')}
+function ttsUI(){const T=TT;if(!T)return;const c=ch[T.k],key=!!GM.k.trim();let h=`<div class="rcw ttw"><h3>Text to speech for ${esc(dn(c.name))}</h3>`;
+ if(T.st==='edit'){
+  if(!key)h+=`<p class="ttkey">To use a voice, paste your free Gemini key in Options (get it on <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>).</p><div class="chs"><button class="kb go" data-tt="opt">Open Options</button></div>`;
+  h+=`<input id="ttn" value="${esc(T.name)}" maxlength="60" placeholder="Name of the sound"><textarea id="ttx" maxlength="4000" placeholder="Type what the voice should say…">${esc(T.text)}</textarea>
+<div class="ttl">Intention</div>${['Theatre','Radio'].map(g=>`<div class="ttg"><small>${g}</small><div class="ttp">${GM_PRE.filter(p=>p.g===g).map(p=>`<button class="kb" data-tp="${p.id}" aria-pressed="${GM.p===p.id}">${esc(p.l)}</button>`).join('')}</div></div>`).join('')}<div class="ttp"><button class="kb" data-tp="none" aria-pressed="${GM.p==='none'}">Neutral reading</button></div>
+<input id="ttd" value="${esc(GM.d)}" maxlength="200" placeholder="Your own direction (optional): e.g. like an old-time radio host, smiling">
+<div class="ttr"><label>Voice <select id="ttv">${['F','M'].map(g=>`<optgroup label="${g==='F'?'Female':'Male'}">${GM_VOICES.filter(v=>v[1]===g).map(v=>`<option value="${v[0]}"${GM.v===v[0]?' selected':''}>${v[0]} · ${v[2]}</option>`).join('')}</optgroup>`).join('')}</select></label>
+<span class="ttp">${GM_PACE.map(([v,l])=>`<button class="kb" data-tpc="${v}" aria-pressed="${GM.pc===v}">${l}</button>`).join('')}</span></div>
+<p class="tth">The voices speak Italian and many other languages: the language follows your text. The sound goes into the folder ${esc(FOLD(T.cat))} and is marked Speech, so its level is evened out.</p>
+<div class="chs"><button class="kb go rcbig" data-tt="gen"${key?'':' disabled'}>▶ Create the voice and listen</button><button class="kb" data-tt="close">Cancel</button></div>`}
+ else if(T.st==='work')h+=`<div class="prog"><i id="ttp" style="width:40%"></i></div><p>${esc(T.msg||'')}</p><div class="chs"><button class="kb" data-tt="stop">Stop</button></div>`;
+ else if(T.st==='done')h+=`<p><b>«${esc(T.name)}»</b> · ${fmt(T.dur)}${T.dur<60?' s':''} · ${esc(T.voice)}</p><audio controls autoplay src="${T.url}" style="width:100%"></audio><div class="chs"><button class="kb go" data-tt="add">Add to ${esc(dn(c.name))}<small>as a Speech sound, level evened out</small></button><button class="kb" data-tt="gen">↻ Create it again<small>each take comes out a little different</small></button><button class="kb" data-tt="edit">✎ Change text, voice or intention</button><button class="kb" data-tt="close">Cancel</button></div>`;
+ else if(T.st==='err')h+=`<p>${esc(T.msg)}</p><div class="chs"><button class="kb go" data-tt="gen">Try again</button><button class="kb" data-tt="edit">✎ Back to the text</button>${/Options/.test(T.msg)?'<button class="kb" data-tt="opt">Open Options</button>':''}<button class="kb" data-tt="close">Close</button></div>`;
+ iwBusy=T.st==='work';iwShow(h+'</div>')}
+function ttsOpen(k,slot){const c=ch[k],own=ownCat(c);TT={k,slot,st:'edit',cat:Engine.CATS.includes(own)?own:'Suoni',name:'',text:''};ttsUI();$('ttx')?.focus()}
+function ttsClose(){const T=TT;TT=null;iwBusy=false;if(T){T.job?.abort?.();if(T.url)URL.revokeObjectURL(T.url)}$('iw').classList.remove('on')}
+function ttsRead(){const T=TT;if(!T)return;const n=$('ttn'),x=$('ttx'),d=$('ttd'),v=$('ttv');if(x)T.text=x.value;if(n)T.name=n.value.trim();if(d)GM.d=d.value;if(v)GM.v=v.value;gmSave()}
+// chiamate a Gemini: errori tradotti in frasi chiare
+async function gmFetch(url,opt,sig){let r;try{r=await fetch(url,Object.assign({signal:sig},opt,{headers:Object.assign({'x-goog-api-key':GM.k.trim()},opt&&opt.headers||{})}))}catch(e){if(e.name==='AbortError')throw e;throw new Error('No connection to Gemini. Check the internet and try again.')}
+ let j=null;try{j=await r.json()}catch(e){}if(r.ok&&j)return j;
+ const m=String(j?.error?.message||('error '+r.status)),st=j?.error?.status||'';const e=new Error(m);e.code=r.status;e.st=st;
+ if(r.status===401||r.status===403||/API_KEY|API key/i.test(m+JSON.stringify(j?.error?.details||''))){e.message='Gemini did not accept the key. Check it in Options (copy it again from aistudio.google.com/apikey).';e.key=true}
+ throw e}
+// i modelli di sintesi vocale disponibili con questa chiave, dal migliore (i nomi cambiano spesso: si leggono dall'elenco di Google)
+let gmModels=null;
+async function gmList(sig){if(gmModels&&gmModels.k===GM.k)return gmModels.l;let l=[];
+ try{const j=await gmFetch(GMA+'models?pageSize=1000',{},sig);l=(j.models||[]).map(m=>m.name.replace(/^models\//,'')).filter(n=>/tts/i.test(n)&&!/live|native-audio/i.test(n))}catch(e){if(e.key||e.name==='AbortError')throw e}
+ if(!l.length)l=['gemini-3.8-flash-tts','gemini-3.8-flash-lite-tts','gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts'];
+ const ver=n=>+((n.match(/gemini-(\d+(?:\.\d+)?)/)||[,0])[1]),sc=n=>ver(n)*10-(/pro/.test(n)?50:0)+(/lite/.test(n)?(GM.q==='fast'?3:-3):0)-(/preview|exp/.test(n)?1:0);
+ l.sort((a,b)=>sc(b)-sc(a));gmModels={k:GM.k,l};return l}
+const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+function pcmWav(u,sr){const ab=new ArrayBuffer(44),v=new DataView(ab),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))},n=u.length-(u.length&1);
+ w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n,true);
+ return new Blob([ab,u.subarray(0,n)],{type:'audio/wav'})}
+async function gmSpeak(text,style,voice,sig,step){const models=await gmList(sig);let last=null;
+ for(const m of models){const ver=+((m.match(/gemini-(\d+(?:\.\d+)?)/)||[,0])[1]);
+  // modelli nuovi: stile in speech_metadata e voce in voiceConfig.voice; modelli precedenti: indicazione nel testo e prebuiltVoiceConfig
+  const bodies=[];if(ver>=3.5)bodies.push({contents:[{role:'user',parts:[Object.assign({text},style?{speech_metadata:{style}}:{})]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice}}}});
+  bodies.push({contents:[{role:'user',parts:[{text:style?'Read the following text aloud, '+style+':\n\n'+text:text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}});
+  for(const body of bodies){step(m);
+   try{const j=await gmFetch(GMA+'models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},sig);
+    const p=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData||x.inline_data),d=p&&(p.inlineData||p.inline_data);
+    if(!d||!d.data){const why=j.candidates?.[0]?.finishReason||j.promptFeedback?.blockReason||'';last=new Error('Gemini gave back no voice'+(why?' ('+why+')':'')+'. Change the text a little and try again.');continue}
+    const u=b64(d.data),mt=String(d.mimeType||d.mime_type||'');
+    const wav=u[0]===82&&u[1]===73&&u[2]===70&&u[3]===70?new Blob([u],{type:'audio/wav'}):pcmWav(u,+((mt.match(/rate=(\d+)/)||[,24000])[1]));
+    return {wav,model:m}}
+   catch(e){if(e.key||e.name==='AbortError')throw e;last=e;
+    if(e.code===429){last=new Error(/quota|free/i.test(e.message)?'The free Gemini quota for this voice model is used up for now. Wait a minute (or until tomorrow) and try again.':'Gemini is busy: wait a minute and try again.');continue}
+    if(e.code===400&&!/Unknown name|Invalid JSON|Cannot find field|speech_metadata|voice/i.test(e.message)){last=new Error('Gemini: '+e.message);break}
+   }}}
+ throw last||new Error('No voice model available with this key.')}
+async function ttsGen(){const T=TT;ttsRead();const text=(T.text||'').trim();if(!text){toast('Type the text first');return}if(!GM.k.trim()){toast('Paste your Gemini key in Options first');return}
+ if(!T.name)T.name=text.replace(/\s+/g,' ').split(' ').slice(0,5).join(' ').replace(/[.,;:!?…]+$/,'').slice(0,40)||'Voice';
+ const job=new AbortController();T.job=job;T.voice=GM.v;T.st='work';T.msg='Creating the voice ('+GM.v+')…';ttsUI();
+ try{const r=await gmSpeak(text,ttsStyle(),GM.v,job.signal,m=>{const p=$('ttp');if(p)p.style.width=Math.min(90,parseFloat(p.style.width)+15)+'%'});if(TT!==T||T.job!==job)return;
+  T.wav=r.wav;T.model=r.model;T.dur=(T.wav.size-44)/2/new DataView(await T.wav.slice(24,28).arrayBuffer()).getUint32(0,true);
+  if(T.url)URL.revokeObjectURL(T.url);T.url=URL.createObjectURL(T.wav);T.st='done';ttsUI()}
+ catch(e){if(TT!==T||T.job!==job)return;if(e.name==='AbortError'){T.st='edit';ttsUI();return}T.st='err';T.msg=e.message;ttsUI()}}
+async function ttsAdd(){const T=TT;T.st='work';T.msg='Adding to '+dn(ch[T.k].name)+'…';ttsUI();
+ try{await recAdd(T.wav,'wav',false,T,ttsUI,ttsClose,' read by '+T.voice+' and')}catch(e){iwBusy=false;T.st='err';T.msg='The sound could not be added: '+e.message;ttsUI()}}
+$('atts').onclick=()=>ttsOpen(addK,addSlot);
+$('iwb').addEventListener('click',e=>{if(!TT)return;const T=TT;
+ const p=e.target.closest('[data-tp]');if(p){ttsRead();const was=GM.p;GM.p=p.dataset.tp;gmSave();const pr=GM_PRE.find(x=>x.id===GM.p);
+  // il testo d'esempio entra solo se il riquadro è vuoto o contiene ancora l'esempio dell'intenzione di prima
+  const old=GM_PRE.find(x=>x.id===was);if(pr&&pr.t&&(!T.text.trim()||(old&&T.text.trim()===old.t))){T.text=pr.t;T.name=T.name&&T.name!==old?.l?T.name:pr.l}ttsUI();return}
+ const pc=e.target.closest('[data-tpc]');if(pc){ttsRead();GM.pc=pc.dataset.tpc;gmSave();ttsUI();return}
+ const b=e.target.closest('[data-tt]');if(!b)return;const v=b.dataset.tt;
+ if(v==='gen')ttsGen();else if(v==='close')ttsClose();else if(v==='stop'){T.job?.abort();T.job=null;T.st=T.wav?'done':'edit';ttsUI()}
+ else if(v==='edit'){T.st='edit';ttsUI()}else if(v==='add')ttsAdd();
+ else if(v==='opt'){ttsRead();ttsClose();drawOpt();$('ow').classList.add('on');setTimeout(()=>{$('gmk')?.scrollIntoView({block:'center'});$('gmk')?.focus()},50)}});
+$('iw').addEventListener('click',e=>{if(e.target.id==='iw'&&TT&&!iwBusy)ttsClose()});
+$('iwb').addEventListener('input',e=>{if(!TT)return;if(e.target.id==='ttx')TT.text=e.target.value;else if(e.target.id==='ttn')TT.name=e.target.value.trim()});
+$('iwb').addEventListener('change',e=>{if(TT&&e.target.id==='ttv'){GM.v=e.target.value;gmSave()}});
 
 /* aggiungere un canale */
 const TYPES=[
@@ -1620,13 +1739,20 @@ const OROWS=[{k:'phone',l:'Phone layout',d:'Shows only the Playlist, or the Soun
  {k:'seq',l:'Clean up · keep sequence numbers',d:'When several files in the same folder start with a running number or letter (01. 02. 03., c1. c2., x1. x2.), that number stays at the start of the name, so you can see the order. The rest of the name is still cleaned. Only applies when Clean up file names is on.',b:1},
  {k:'tail',l:'Let the outgoing track\'s tail finish',d:'On: the outgoing track keeps playing to its end, under the new one. Off: it fades out in 1 s.',b:1}];
 const cutChs=()=>[...new Set(ch.filter(c=>c.kind==='list').map(c=>c.name).concat(OPT.nocut||[]))];
-function drawOpt(){$('orows').innerHTML=OROWS.map(o=>o.ch?`<div class="orow"><span><b>${o.l}</b><small>${o.d}</small></span><span class="ochs">${o.ch.map(([v,l])=>`<button class="kb" data-o="${o.k}" data-v="${v}" aria-pressed="${OPT[o.k]===v}">${l}</button>`).join('')}</span></div>`:o.b?`<button class="kp" data-o="${o.k}" aria-pressed="${!!OPT[o.k]}"><i></i><span><b>${o.l}</b><small>${o.d}</small></span></button>`+(o.k==='sk'&&OPT.sk?`<div class="orow"><span><b>Cut the silence in</b><small>Tap a channel to leave it out: its tracks then play from the IN point, silence included.</small></span><span class="ochs">${cutChs().map(n=>`<button class="kb" data-cut="${esc(n)}" aria-pressed="${!(OPT.nocut||[]).includes(n)}">${esc(dn(n))}</button>`).join('')}</span></div>`:''):`<div class="orow"><span><b>${o.l}</b><small>${o.d}</small></span><span class="ostep"><button data-o="${o.k}" data-d="-1">−</button><output>${OPT[o.k]}${o.u}</output><button data-o="${o.k}" data-d="1">+</button></span></div>`).join('')+lxHTML()}
+function drawOpt(){$('orows').innerHTML=OROWS.map(o=>o.ch?`<div class="orow"><span><b>${o.l}</b><small>${o.d}</small></span><span class="ochs">${o.ch.map(([v,l])=>`<button class="kb" data-o="${o.k}" data-v="${v}" aria-pressed="${OPT[o.k]===v}">${l}</button>`).join('')}</span></div>`:o.b?`<button class="kp" data-o="${o.k}" aria-pressed="${!!OPT[o.k]}"><i></i><span><b>${o.l}</b><small>${o.d}</small></span></button>`+(o.k==='sk'&&OPT.sk?`<div class="orow"><span><b>Cut the silence in</b><small>Tap a channel to leave it out: its tracks then play from the IN point, silence included.</small></span><span class="ochs">${cutChs().map(n=>`<button class="kb" data-cut="${esc(n)}" aria-pressed="${!(OPT.nocut||[]).includes(n)}">${esc(dn(n))}</button>`).join('')}</span></div>`:''):`<div class="orow"><span><b>${o.l}</b><small>${o.d}</small></span><span class="ostep"><button data-o="${o.k}" data-d="-1">−</button><output>${OPT[o.k]}${o.u}</output><button data-o="${o.k}" data-d="1">+</button></span></div>`).join('')+lxHTML()+gmHTML()}
 // LALAL.AI: chiave (solo su questo dispositivo, fuori dalle Opzioni salvate e dai progetti) e preferenze della pulizia
 function lxHTML(){return `<div class="orow"><span><b>LALAL.AI key · voice cleaning</b><small>With ● Record (in the Add window of a channel) you can record a voice and have LALAL.AI clean it from background noise and echo. Paste the activation key from your LALAL.AI profile: it stays on this device only and each cleaning uses your LALAL.AI minutes.</small></span><span class="lxk"><input id="lxk" type="password" autocomplete="off" spellcheck="false" placeholder="activation key" value="${esc(LX.k)}"><button class="kb" data-lx="show">Show</button></span></div>
 <div class="orow"><span><b>Voice cleaning · noise removal</b><small>Mild and Normal keep the voice as it is. Aggressive also compresses it, so quiet words come up.</small></span><span class="ochs">${[['0','Mild'],['1','Normal'],['2','Aggressive']].map(([v,l])=>`<button class="kb" data-lx="nl" data-v2="${v}" aria-pressed="${String(LX.nl)===v}">${l}</button>`).join('')}</span></div>
 <button class="kp" data-lx="ns" aria-pressed="${!!LX.ns}"><i></i><span><b>Record · noise reduction of the browser</b><small>While recording with ● Record, the browser lowers steady background noise (fans, hum). Leave it off if you then clean with LALAL.AI: it works better on the untouched sound.</small></span></button>
 <button class="kp" data-lx="dr" aria-pressed="${!!LX.dr}"><i></i><span><b>Voice cleaning · remove echo</b><small>Takes away the room's reverb too. It can change the voice a little.</small></span></button>`}
 $('ow').addEventListener('input',e=>{if(e.target.id==='lxk'){LX.k=e.target.value.trim();lxSave()}});
+// Gemini: chiave per ✎ Text to speech (solo su questo dispositivo) e qualità
+function gmHTML(){return `<div class="orow"><span><b>Gemini key · text to speech</b><small>With ✎ Text to speech (in the Add window of a channel) a voice reads your text, with the intention you choose (announcement, radio, promo…). Get a free key on <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (Create API key) and paste it here: it stays on this device only.</small></span><span class="lxk"><input id="gmk" type="password" autocomplete="off" spellcheck="false" placeholder="API key (AIza…)" value="${esc(GM.k)}"><button class="kb" data-gm="show">Show</button></span></div>
+<div class="orow"><span><b>Text to speech · model</b><small>Best: the most expressive voice. Fast: quicker and lighter on the free daily quota.</small></span><span class="ochs">${[['best','Best'],['fast','Fast']].map(([v,l])=>`<button class="kb" data-gm="q" data-v2="${v}" aria-pressed="${GM.q===v}">${l}</button>`).join('')}</span></div>`}
+$('ow').addEventListener('input',e=>{if(e.target.id==='gmk'){GM.k=e.target.value.trim();gmModels=null;gmSave()}});
+$('ow').addEventListener('click',e=>{const b=e.target.closest('[data-gm]');if(!b)return;
+ if(b.dataset.gm==='show'){const i=$('gmk');i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'Show':'Hide';return}
+ if(b.dataset.gm==='q'){GM.q=b.dataset.v2;gmModels=null;gmSave();drawOpt()}});
 $('ow').addEventListener('click',e=>{const b=e.target.closest('[data-lx]');if(!b)return;const a=b.dataset.lx;
  if(a==='show'){const i=$('lxk');i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'Show':'Hide';return}
  if(a==='nl')LX.nl=+b.dataset.v2;else if(a==='dr')LX.dr=!LX.dr;else if(a==='ns')LX.ns=!LX.ns;lxSave();drawOpt()});

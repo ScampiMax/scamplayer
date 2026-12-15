@@ -228,6 +228,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .aw .src small{opacity:.7;margin-left:4px}
 .improw{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .improw .kb{display:inline-flex;align-items:center;cursor:pointer}
+.improw .kb.rec{color:#ff6b6b}
+.rcw{display:grid;gap:10px}.rcw input{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:inherit;padding:0 12px;font:inherit;font-size:13px}
+.rct{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center}
+.rcm{height:10px;border-radius:5px;background:#2a2a33;overflow:hidden}.rcm i{display:block;height:100%;width:0;background:#ff6b6b;transition:width .06s}
+.rcbig{min-height:64px!important;font-size:16px!important;align-content:center;justify-content:center!important;text-align:center!important}
+.rcbig.on{background:#ff4d4d!important;color:#fff!important;border-color:#ff4d4d!important}
+.rcw a{color:#fff}
+.lxk{display:flex;gap:6px;align-items:center}.lxk input{width:min(240px,40vw);min-height:40px;border-radius:8px;border:1px solid var(--line);background:#111;color:inherit;padding:0 10px;font:inherit}
 .fi i{font-size:10.1px}
 .src button{min-height:48px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-weight:600}
 .src button[aria-pressed=true]{background:var(--c);color:#111;border-color:var(--c)}
@@ -569,7 +577,7 @@ body.phone .fadeall .go,body.phone .stopall{white-space:nowrap;padding:0 14px}
     <img class="logo" src="icons/icon-192-v4.png" alt="">
     <button class="show" id="showb"><b id="pjn">The Cherry Orchard</b><span><span id="scn">Act II</span> <span id="dirty"></span> ▾</span></button>
     <div class="stabs" id="stabs"></div><button class="tbtn ur" id="undob" aria-label="Undo" disabled>↶</button><button class="tbtn ur" id="redob" aria-label="Redo" disabled>↷</button><button class="tbtn sv" id="save" disabled>Save</button>
-    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.23</small>
+    <div class="clock" id="clock">--:--:--</div><small class="ver" id="ver">v0.10.24</small>
     <button class="tbtn opt" id="optb" aria-label="Options">⚙</button><button class="tbtn" id="edit1">Edit one</button><button class="tbtn" id="edit">Edit</button>
     <button class="tbtn" id="vwb">▦ Channels</button>
     <div class="fadeall">
@@ -581,7 +589,7 @@ body.phone .fadeall .go,body.phone .stopall{white-space:nowrap;padding:0 14px}
   <div class="ptabs" id="ptabs"></div><div class="fbar" id="fbar"></div><div class="chdd" id="chdd"></div><main class="desk" id="desk"></main>
 </div>
 <div class="pick" id="pick"><div class="box" id="pbox"></div></div>
-<div class="pick aw" id="addw"><div class="box" id="abox"><div class="sh ahd stk"><h3 id="at"></h3><div class="abar"><button class="kb" id="acancel">Cancel</button><button class="kb go" id="ago" disabled>Add</button></div></div><p>Pick sounds from the folders of the project. You can select more than one: they go to the end of the queue or grid, in the order you tap them. With another project selected, the sounds are copied into this one. «Import» brings in a zip, sounds or a saved project (from Downloads, a USB stick, Synology Drive…).</p><div class="improw"><label class="kb">↓ Import<input id="aif" type="file" multiple hidden></label><span class="ihint">a zip, sounds or a saved project</span></div><div class="src prj" id="aprj" hidden></div><div class="src" id="asrc"></div><div class="path" id="apath"></div><div class="files" id="afiles"></div></div></div></div>
+<div class="pick aw" id="addw"><div class="box" id="abox"><div class="sh ahd stk"><h3 id="at"></h3><div class="abar"><button class="kb" id="acancel">Cancel</button><button class="kb go" id="ago" disabled>Add</button></div></div><p>Pick sounds from the folders of the project. You can select more than one: they go to the end of the queue or grid, in the order you tap them. With another project selected, the sounds are copied into this one. «Import» brings in a zip, sounds or a saved project (from Downloads, a USB stick, Synology Drive…).</p><div class="improw"><label class="kb">↓ Import<input id="aif" type="file" multiple hidden></label><button class="kb rec" id="arec">● Record</button><span class="ihint">a zip, sounds or a saved project, or record your voice</span></div><div class="src prj" id="aprj" hidden></div><div class="src" id="asrc"></div><div class="path" id="apath"></div><div class="files" id="afiles"></div></div></div></div>
 <div class="ed" id="ed"><div class="sheet" id="sheet">
  <div class="sh"><div class="enw"><input id="en" class="enm" maxlength="60" aria-label="Display name" placeholder="Sound name"><small id="ef"></small></div><button class="kb" id="edup" style="padding:0 18px">⧉ Duplicate</button><button class="kb" id="edel" style="padding:0 18px;color:#ff6b6b;border-color:#ff6b6b55">Remove</button><button class="kb" id="eclose" style="padding:0 24px;background:#fff;color:#111">Done</button></div>
  <div class="wave" id="wave"><svg id="wsv"></svg></div>
@@ -991,6 +999,87 @@ $('ago').onclick=async()=>{const c=ch[addK];let ids=picked.slice();
  if(c.kind==='list')c.cues.push(...items);else{slots(c);let sl=addSlot??(c.bank||0)*8,lost=0;items.forEach(it=>{let n=0;while(c.pads.some(p=>p.slot===sl)&&n<32){sl=(sl+1)%32;n++}if(n>=32){lost++;return}it.slot=sl;c.pads.push(it)});if(lost)setTimeout(()=>toast('Banks full: '+lost+' sounds not added'),1700)}
  $('addw').classList.remove('on');render();toast(items.length+(items.length>1?' sounds':' sound')+(addPrj?' copied into this project and added to ':' added to ')+dn(c.name));
  const g=desk.children[addK].querySelector('.q.sc');if(c.kind==='list'&&g)g.scrollTop=g.scrollHeight};
+
+/* registrare la voce (● Record nel dialogo Aggiungi) e, con la chiave LALAL.AI nelle Opzioni, pulirla da rumore ed eco.
+   API v0 di LALAL.AI: è quella che accetta richieste dal browser (la v1 no). La chiave resta solo su questo dispositivo. */
+const LX_KEY='scamplayer-lalal';let LX={k:'',nl:1,dr:true,ns:false};try{Object.assign(LX,JSON.parse(localStorage.getItem(LX_KEY)||'{}'))}catch(e){}
+const lxSave=()=>{try{localStorage.setItem(LX_KEY,JSON.stringify(LX))}catch(e){}};
+const LXA='https://www.lalal.ai/api/';
+async function lxCall(path,body,extra){let r;try{r=await fetch(LXA+path,{method:'POST',headers:Object.assign({Authorization:'license '+LX.k.trim()},extra||{}),body})}catch(e){throw new Error('No connection to LALAL.AI. Check the internet and try again.')}
+ let j=null;try{j=await r.json()}catch(e){}if(!j)throw new Error('LALAL.AI answered with an error ('+r.status+'). Try again in a minute.');
+ if(j.status!=='success'){const m=String(j.error||'unknown error');throw new Error(/credential|licen[sc]e|lisence/i.test(m)?'LALAL.AI did not accept the key. Check it in Options (copy it again from your LALAL.AI profile).':/minute|duration|limit|exceed/i.test(m)?'Not enough LALAL.AI minutes left for this recording ('+m+').':'LALAL.AI: '+m)}return j}
+// una registrazione (webm/opus su Android, mp4/aac su iPad) diventa un WAV mono 16 bit, che LALAL.AI e il player leggono di sicuro
+async function toWav(blob){const b=await Engine.ctx.decodeAudioData(await blob.arrayBuffer()),n=b.length,sr=b.sampleRate,nc=b.numberOfChannels,m=new Float32Array(n);
+ for(let c=0;c<nc;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)m[i]+=d[i]/nc}
+ const ab=new ArrayBuffer(44+n*2),v=new DataView(ab),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,m[i]));v.setInt16(44+i*2,x<0?x*32768:x*32767,true)}return new Blob([ab],{type:'audio/wav'})}
+let RC=null;   // {k, slot, st, mr, stream, chunks, t0, raf, blob, wav, url, name, job}
+function recUI(){const R=RC;if(!R)return;const c=ch[R.k],key=!!LX.k.trim();let h=`<div class="rcw"><h3>Record a voice for ${esc(dn(c.name))}</h3>`;
+ if(R.st==='ready'||R.st==='rec')h+=`<input id="rcn" value="${esc(R.name)}" maxlength="60" placeholder="Name of the sound"${R.st==='rec'?' disabled':''}>`;
+ if(R.st==='ready')h+=`<p>Speak close to the microphone. ${key?'When you stop, you can add it as it is, or first have LALAL.AI clean it (noise and echo removed).':'To clean the recording from noise and echo, paste your LALAL.AI key in Options.'} It goes into the folder ${esc(FOLD(R.cat))} and is marked Speech, so its level is evened out.</p><div class="chs"><button class="kb go rcbig" data-rv="start">● Start recording</button><button class="kb" data-rv="close">Cancel</button></div>`;
+ else if(R.st==='rec')h+=`<div class="rct" id="rct">0:00</div><div class="rcm"><i id="rcm"></i></div><div class="chs"><button class="kb rcbig on" data-rv="stop">■ Stop</button></div>`;
+ else if(R.st==='done')h+=`<p><b>«${esc(R.name)}»</b> · ${fmt(R.dur)}${R.dur<60?' s':''}</p><audio controls src="${R.url}" style="width:100%"></audio><div class="chs">${key?`<button class="kb go" data-rv="clean">✦ Clean with LALAL.AI and add<small>noise${LX.dr?' and echo':''} removed · uses about ${Math.max(1,Math.ceil(R.dur/60))} min of your LALAL.AI minutes</small></button>`:''}<button class="kb${key?'':' go'}" data-rv="raw">Add as recorded${key?'':'<small>to clean it, paste your LALAL.AI key in Options first</small>'}</button><button class="kb" data-rv="again">● Record again</button><button class="kb" data-rv="close">Cancel</button></div>`;
+ else if(R.st==='work')h+=`<div class="prog"><i id="rcp"></i></div><p id="rcs">${esc(R.msg||'')}</p><div class="chs"><button class="kb" data-rv="stopjob">Stop</button></div>`;
+ else if(R.st==='err')h+=`<p>${esc(R.msg)}</p>${R.link?`<p><a href="${esc(R.link)}" target="_blank" rel="noopener">Open the cleaned file</a>: save it, then bring it in with ↓ Import.</p>`:''}<div class="chs"><button class="kb go" data-rv="clean">Try again</button><button class="kb" data-rv="raw">Add as recorded</button><button class="kb" data-rv="close">Close</button></div>`;
+ iwBusy=R.st==='rec'||R.st==='work';iwShow(h+'</div>')}
+function recProg(t,f){const R=RC;if(!R)return;R.msg=t;const a=$('rcp'),b=$('rcs');if(a&&f!=null)a.style.width=Math.round(f*100)+'%';if(b)b.textContent=t}
+function recOpen(k,slot){const c=ch[k],own=ownCat(c),d=new Date();
+ RC={k,slot,st:'ready',cat:Engine.CATS.includes(own)?own:'Suoni',name:'Voice '+String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0')};recUI()}
+async function recStart(){const R=RC;R.name=($('rcn')?.value||'').trim()||R.name;
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){R.st='err';R.msg='This browser can\'t record audio.';recUI();return}
+ try{R.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:!!LX.ns,autoGainControl:false}})}catch(e){R.st='ready';recUI();toast(/denied|allowed|permission/i.test(e.message+e.name)?'The microphone is blocked: allow it for this app in the browser settings':'Microphone not available: '+e.message);return}
+ const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported?.(t));
+ R.chunks=[];R.mr=new MediaRecorder(R.stream,mt?{mimeType:mt}:{});R.mr.ondataavailable=e=>{if(e.data.size)R.chunks.push(e.data)};R.mr.onstop=recStopped;
+ try{const src=Engine.ctx.createMediaStreamSource(R.stream),an=Engine.ctx.createAnalyser();an.fftSize=1024;const z=Engine.ctx.createGain();z.gain.value=0;src.connect(an);an.connect(z);z.connect(Engine.ctx.destination);R.src=src;R.z=z;if(Engine.ctx.state!=='running')Engine.ctx.resume().catch(()=>{});const buf=new Float32Array(an.fftSize);
+  const tick=()=>{if(RC!==R||R.st!=='rec')return;an.getFloatTimeDomainData(buf);let pk=0;for(const x of buf)pk=Math.max(pk,Math.abs(x));const db=20*Math.log10(pk||1e-6);const m=$('rcm');if(m){m.style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';m.style.background=db>-1?'#fff':'#ff6b6b'}const t=$('rct');if(t){const x=Math.floor((performance.now()-R.t0)/1000);t.textContent=Math.floor(x/60)+':'+String(x%60).padStart(2,'0')}R.raf=requestAnimationFrame(tick)};R.tick=tick}catch(e){}
+ R.mr.start(250);R.t0=performance.now();R.st='rec';recUI();if(R.tick)R.tick()}
+function recStop(){const R=RC;if(!R||!R.mr||R.mr.state==='inactive')return;R.mr.stop()}
+async function recStopped(){const R=RC;if(!R)return;cancelAnimationFrame(R.raf);try{R.src?.disconnect();R.z?.disconnect()}catch(e){}R.stream?.getTracks().forEach(t=>t.stop());
+ const blob=new Blob(R.chunks,{type:R.mr.mimeType||'audio/webm'});
+ try{R.wav=await toWav(blob)}catch(e){R.st='err';R.msg='The recording could not be read: '+e.message;recUI();return}
+ R.dur=(R.wav.size-44)/2/new DataView(await R.wav.slice(24,28).arrayBuffer()).getUint32(0,true);
+ if(R.dur<.3){R.st='ready';recUI();toast('Too short: record again');return}
+ if(R.url)URL.revokeObjectURL(R.url);R.url=URL.createObjectURL(R.wav);R.st='done';recUI()}
+async function recClean(){const R=RC,job={};R.job=job;R.link=null;R.st='work';R.msg='Sending to LALAL.AI…';recUI();recProg('Sending to LALAL.AI…',.05);
+ const alive=()=>RC===R&&R.job===job;
+ try{const fn='scamplayer-voice-'+Date.now()+'.wav';
+  const up=await lxCall('upload/',R.wav,{'Content-Disposition':'attachment; filename='+fn});if(!alive())return;
+  recProg('Cleaning the voice…',.15);
+  await lxCall('split/',new URLSearchParams({params:JSON.stringify([{id:up.id,stem:'voice',noise_cancelling_level:LX.nl,dereverb_enabled:!!LX.dr}])}));
+  let url=null;const t0=Date.now();
+  while(!url){await new Promise(r=>setTimeout(r,2000));if(!alive())return;if(Date.now()-t0>15*60e3)throw new Error('LALAL.AI is taking too long. Try again later.');
+   const j=await lxCall('check/',new URLSearchParams({id:up.id}));if(!alive())return;const x=(j.result||{})[up.id]||{},t=x.task||{};
+   if(x.status==='error')throw new Error('LALAL.AI: '+(x.error||'error'));
+   if(t.state==='error')throw new Error('LALAL.AI could not clean it: '+(t.error||'error'));
+   if(t.state==='cancelled')throw new Error('The cleaning was cancelled on LALAL.AI.');
+   if(t.state==='success'&&x.split&&x.split.stem_track)url=x.split.stem_track;
+   else recProg(t.state==='progress'&&t.progress?'Cleaning the voice… '+t.progress+'%':'Waiting for LALAL.AI…',.15+.7*((t.progress||0)/100))}
+  recProg('Downloading the clean voice…',.9);
+  let blob;try{const r=await fetch(url);if(!r.ok)throw new Error(r.status);blob=await r.blob()}catch(e){R.link=url;throw new Error('The voice was cleaned, but this app could not download it.')}
+  if(!alive())return;
+  const ext=(url.split('?')[0].match(/\.(wav|mp3|flac|ogg|m4a|aac)$/i)||[,'wav'])[1].toLowerCase();
+  R.link=url;try{await recAdd(blob,ext,true)}catch(e){iwBusy=false;throw new Error('The voice was cleaned, but the file could not be added ('+e.message+').')}}
+ catch(e){if(!alive())return;R.st='err';R.msg=e.message;recUI()}}
+// mette il file nella cartella del canale (nome libero, senza sovrascrivere) e lo aggiunge al canale come Speech
+async function recAdd(blob,ext,clean){const R=RC,c=ch[R.k],cur=projects[curP];iwBusy=true;recProg('Adding to '+dn(c.name)+'…',.95);
+ const base=R.name.replace(/[\/\\:*?"<>|]+/g,' ').trim()||'Voice';let fname=base+'.'+ext,k=2;while(Engine.metaOf(cur.id+'/'+R.cat+'/'+fname))fname=base+' ('+(k++)+').'+ext;
+ let kb=0;try{if(await OPUS.supported())kb=+(localStorage.getItem(CONV_KEY)||'192')}catch(e){}
+ const f=new File([blob],fname,{type:blob.type||'audio/wav'});
+ const r=await Engine.importEntries([{e:Engine.fromFiles([f])[0],parts:[fname],cat:R.cat,ci:-1}],()=>{},()=>cur.id,true,ext==='wav'?kb:0);
+ const id=r.added[0]||r.updated[0];iwBusy=false;if(!id){R.st='err';R.msg='The sound could not be saved: '+(r.failed.join(', ')||'unknown error');recUI();return}
+ const it=cueOf(id,c);it.n=R.name;it.nc=true;if(!c.multi)it.sp=true;
+ if(c.kind==='list')c.cues.push(it);else{slots(c);let sl=R.slot??(c.bank||0)*8,n=0;while(c.pads.some(p=>p.slot===sl)&&n<32){sl=(sl+1)%32;n++}if(n>=32){toast('Banks full: the sound is in the folder '+FOLD(R.cat)+' but not on a pad');recClose();return}it.slot=sl;c.pads.push(it)}
+ if(it.sp)spNow(it);persist();recClose();$('addw').classList.remove('on');render();head();toast('«'+R.name+'»'+(clean?' cleaned and':'')+' added to '+dn(c.name))}
+function recClose(){const R=RC;RC=null;iwBusy=false;if(R){cancelAnimationFrame(R.raf);try{if(R.mr&&R.mr.state!=='inactive'){R.mr.onstop=null;R.mr.stop()}}catch(e){}R.stream?.getTracks().forEach(t=>t.stop());if(R.url)URL.revokeObjectURL(R.url)}$('iw').classList.remove('on')}
+$('arec').onclick=()=>recOpen(addK,addSlot);
+$('iwb').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b||!RC)return;const v=b.dataset.rv,R=RC;
+ if(v==='start')recStart();else if(v==='stop')recStop();else if(v==='close')recClose();
+ else if(v==='again'){R.st='ready';recUI()}else if(v==='clean'){if(!LX.k.trim()){toast('Paste your LALAL.AI key in Options first');return}recClean()}
+ else if(v==='raw'){R.job=null;recAdd(R.wav,'wav',false).catch(x=>{R.st='err';R.msg=x.message;recUI()})}
+ else if(v==='stopjob'){R.job=null;R.st='done';recUI();toast('Stopped: the recording is still here')}});
+$('iw').addEventListener('click',e=>{if(e.target.id==='iw'&&RC&&!iwBusy)recClose()});
+$('iwb').addEventListener('input',e=>{if(e.target.id==='rcn'&&RC)RC.name=e.target.value.trim()||RC.name});
 
 /* aggiungere un canale */
 const TYPES=[
@@ -1526,7 +1615,16 @@ const OROWS=[{k:'phone',l:'Phone layout',d:'Shows only the Playlist, or the Soun
  {k:'seq',l:'Clean up · keep sequence numbers',d:'When several files in the same folder start with a running number or letter (01. 02. 03., c1. c2., x1. x2.), that number stays at the start of the name, so you can see the order. The rest of the name is still cleaned. Only applies when Clean up file names is on.',b:1},
  {k:'tail',l:'Let the outgoing track\'s tail finish',d:'On: the outgoing track keeps playing to its end, under the new one. Off: it fades out in 1 s.',b:1}];
 const cutChs=()=>[...new Set(ch.filter(c=>c.kind==='list').map(c=>c.name).concat(OPT.nocut||[]))];
-function drawOpt(){$('orows').innerHTML=OROWS.map(o=>o.ch?`<div class="orow"><span><b>${o.l}</b><small>${o.d}</small></span><span class="ochs">${o.ch.map(([v,l])=>`<button class="kb" data-o="${o.k}" data-v="${v}" aria-pressed="${OPT[o.k]===v}">${l}</button>`).join('')}</span></div>`:o.b?`<button class="kp" data-o="${o.k}" aria-pressed="${!!OPT[o.k]}"><i></i><span><b>${o.l}</b><small>${o.d}</small></span></button>`+(o.k==='sk'&&OPT.sk?`<div class="orow"><span><b>Cut the silence in</b><small>Tap a channel to leave it out: its tracks then play from the IN point, silence included.</small></span><span class="ochs">${cutChs().map(n=>`<button class="kb" data-cut="${esc(n)}" aria-pressed="${!(OPT.nocut||[]).includes(n)}">${esc(dn(n))}</button>`).join('')}</span></div>`:''):`<div class="orow"><span><b>${o.l}</b><small>${o.d}</small></span><span class="ostep"><button data-o="${o.k}" data-d="-1">−</button><output>${OPT[o.k]}${o.u}</output><button data-o="${o.k}" data-d="1">+</button></span></div>`).join('')}
+function drawOpt(){$('orows').innerHTML=OROWS.map(o=>o.ch?`<div class="orow"><span><b>${o.l}</b><small>${o.d}</small></span><span class="ochs">${o.ch.map(([v,l])=>`<button class="kb" data-o="${o.k}" data-v="${v}" aria-pressed="${OPT[o.k]===v}">${l}</button>`).join('')}</span></div>`:o.b?`<button class="kp" data-o="${o.k}" aria-pressed="${!!OPT[o.k]}"><i></i><span><b>${o.l}</b><small>${o.d}</small></span></button>`+(o.k==='sk'&&OPT.sk?`<div class="orow"><span><b>Cut the silence in</b><small>Tap a channel to leave it out: its tracks then play from the IN point, silence included.</small></span><span class="ochs">${cutChs().map(n=>`<button class="kb" data-cut="${esc(n)}" aria-pressed="${!(OPT.nocut||[]).includes(n)}">${esc(dn(n))}</button>`).join('')}</span></div>`:''):`<div class="orow"><span><b>${o.l}</b><small>${o.d}</small></span><span class="ostep"><button data-o="${o.k}" data-d="-1">−</button><output>${OPT[o.k]}${o.u}</output><button data-o="${o.k}" data-d="1">+</button></span></div>`).join('')+lxHTML()}
+// LALAL.AI: chiave (solo su questo dispositivo, fuori dalle Opzioni salvate e dai progetti) e preferenze della pulizia
+function lxHTML(){return `<div class="orow"><span><b>LALAL.AI key · voice cleaning</b><small>With ● Record (in the Add window of a channel) you can record a voice and have LALAL.AI clean it from background noise and echo. Paste the activation key from your LALAL.AI profile: it stays on this device only and each cleaning uses your LALAL.AI minutes.</small></span><span class="lxk"><input id="lxk" type="password" autocomplete="off" spellcheck="false" placeholder="activation key" value="${esc(LX.k)}"><button class="kb" data-lx="show">Show</button></span></div>
+<div class="orow"><span><b>Voice cleaning · noise removal</b><small>Mild and Normal keep the voice as it is. Aggressive also compresses it, so quiet words come up.</small></span><span class="ochs">${[['0','Mild'],['1','Normal'],['2','Aggressive']].map(([v,l])=>`<button class="kb" data-lx="nl" data-v2="${v}" aria-pressed="${String(LX.nl)===v}">${l}</button>`).join('')}</span></div>
+<button class="kp" data-lx="ns" aria-pressed="${!!LX.ns}"><i></i><span><b>Record · noise reduction of the browser</b><small>While recording with ● Record, the browser lowers steady background noise (fans, hum). Leave it off if you then clean with LALAL.AI: it works better on the untouched sound.</small></span></button>
+<button class="kp" data-lx="dr" aria-pressed="${!!LX.dr}"><i></i><span><b>Voice cleaning · remove echo</b><small>Takes away the room's reverb too. It can change the voice a little.</small></span></button>`}
+$('ow').addEventListener('input',e=>{if(e.target.id==='lxk'){LX.k=e.target.value.trim();lxSave()}});
+$('ow').addEventListener('click',e=>{const b=e.target.closest('[data-lx]');if(!b)return;const a=b.dataset.lx;
+ if(a==='show'){const i=$('lxk');i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'Show':'Hide';return}
+ if(a==='nl')LX.nl=+b.dataset.v2;else if(a==='dr')LX.dr=!LX.dr;else if(a==='ns')LX.ns=!LX.ns;lxSave();drawOpt()});
 function optChanged(){fadeT=OPT.fade;try{localStorage.setItem(OPT_KEY,JSON.stringify(OPT))}catch(e){}ch.forEach(c=>(c.cues||c.pads.filter(p=>p.sp)).forEach(q=>{mixOf(q);agOf(q)}));drawOpt();render()}
 $('optb').onclick=()=>{drawOpt();$('ow').classList.add('on')};
 $('owclose').onclick=()=>$('ow').classList.remove('on');

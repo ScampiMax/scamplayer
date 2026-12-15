@@ -730,18 +730,22 @@ function setEnd(k,m){const c=ch[k],q=c.cues[c.i];if(!q)return;if(m!=='mix'&&c.rn
  const who=dn(c.name);toast(who+': '+{mix:'automix, the next one comes in when this one drops below '+OPT.out+' dB and starts at its first sound above '+OPT.st+' dB',next:'sequence, the next one starts exactly at the end, files untouched',stop:'stops at the end'}[m]+(m!=='next'?' (hold for Sequence)':'')+(isForce(q)?' · this sound has Force end':''))}
 let press=null,last={k:-1,t:0},tapH=null;
 desk.addEventListener('pointerdown',e=>{
+ if(press&&press.moved)press=null;
  const b=e.target.closest('[data-a]');if(!b)return;const k=+b.closest('.strip').dataset.k,a=b.dataset.a;
  if(a==='fader'){drag(e,k,b);return}
  if(editMode&&a==='pad')return;
  if(a==='scrub'){if(ch[k].state==='paused'){e.preventDefault();scrub(e,k,b.querySelector('.pg'))}return}
  if(a==='act'&&ch[k].state==='paused'&&b.querySelector('.pg')){const pg=b.querySelector('.pg'),r0=pg.getBoundingClientRect();if(e.clientY>r0.top-22&&e.clientY<r0.bottom+26){e.preventDefault();scrub(e,k,pg);return}}
- if(a==='endt'){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;setEnd(k,'next')},600)};return}
- if(a==='back'&&!['idle','paused'].includes(ch[k].state)&&!(ch[k].state==='fading'&&ch[k].bk!=null)){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;navigator.vibrate?.(30);back(k)},500)};return}
- if(a==='rst'){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;navigator.vibrate?.(20);openRst(k,b)},550)};return}
- if(a==='excl'||a==='nce'||a==='pof'){press={ft:1,long:false,h:setTimeout(()=>{press.long=true;openFt(k,b)},550)};return}
- if(a==='act'||a==='pad'){const j=+b.dataset.j;press={long:false,h:setTimeout(()=>{press.long=true;const c=ch[k];if(a==='act'&&c.state==='idle'&&c.cues[c.i]){curDrag(e,k,b);return}let on;if(a==='act'){on=c.state!=='idle';if(on){fadeCh(c,fadeT);c.adv=goes(c)}}else{const p=c.pads[j];on=p.state!=='idle';if(on){p.state='fading';p.fadeLeft=p.fade=fadeT}}paint(k);toast(on?'Stop with fade '+fadeT.toFixed(1)+' s':a==='pad'?'To move or remove pads, turn on Edit at the top':'To edit, turn on Edit at the top')},600)}}
+ if(a==='endt'){press={x:e.clientX,y:e.clientY,ft:1,long:false,h:setTimeout(()=>{press.long=true;setEnd(k,'next')},600)};return}
+ if(a==='back'&&!['idle','paused'].includes(ch[k].state)&&!(ch[k].state==='fading'&&ch[k].bk!=null)){press={x:e.clientX,y:e.clientY,ft:1,long:false,h:setTimeout(()=>{press.long=true;navigator.vibrate?.(30);back(k)},500)};return}
+ if(a==='rst'){press={x:e.clientX,y:e.clientY,ft:1,long:false,h:setTimeout(()=>{press.long=true;navigator.vibrate?.(20);openRst(k,b)},550)};return}
+ if(a==='excl'||a==='nce'||a==='pof'){press={x:e.clientX,y:e.clientY,ft:1,long:false,h:setTimeout(()=>{press.long=true;openFt(k,b)},550)};return}
+ if(a==='act'||a==='pad'){const j=+b.dataset.j;press={x:e.clientX,y:e.clientY,long:false,h:setTimeout(()=>{press.long=true;const c=ch[k];if(a==='act'&&c.state==='idle'&&c.cues[c.i]){curDrag(e,k,b);return}let on;if(a==='act'){on=c.state!=='idle';if(on){fadeCh(c,fadeT);c.adv=goes(c)}}else{const p=c.pads[j];on=p.state!=='idle';if(on){p.state='fading';p.fadeLeft=p.fade=fadeT}}paint(k);toast(on?'Stop with fade '+fadeT.toFixed(1)+' s':a==='pad'?'To move or remove pads, turn on Edit at the top':'To edit, turn on Edit at the top')},600)}}
 });
 desk.addEventListener('pointerup',()=>{if(press)clearTimeout(press.h)});
+/* se il dito scorre (o il sistema prende lo scorrimento: pointercancel su iPad) il tieni-premuto non deve scattare: niente stop del brano in Play */
+desk.addEventListener('pointercancel',()=>{if(press&&!press.long){clearTimeout(press.h);press=null}});
+desk.addEventListener('pointermove',e=>{if(press&&!press.long&&press.x!=null&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>12){clearTimeout(press.h);press.moved=true}});
 let hdP=null;
 desk.addEventListener('pointerdown',e=>{const h=e.target.closest('.hd h2');if(!h)return;const k=+h.closest('.strip').dataset.k;
  hdP=setTimeout(()=>{hdP=null;navigator.vibrate?.(30);if(focus&&focus.length===1&&focus[0]===k){setFocus(null);toast('All channels')}else{setFocus([k]);toast(dn(ch[k].name)+' full screen · hold the name to go back to all')}},600)});
@@ -770,6 +774,7 @@ function scrub(e,k,pg){const c=ch[k],q=c.cues[c.i],D=dur(q);scrubbed=true;const 
  const up=()=>{stopS();document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);toast('Will restart from '+fmt(effL(c)?c.left:D-c.left))};
  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)}
 desk.addEventListener('click',e=>{
+ if(press&&press.moved){press=null;return}
  if(press&&press.ft&&press.long){press=null;return}
  if(scrubbed){scrubbed=false;return}
  const b=e.target.closest('[data-a]');if(!b)return;const k=+b.closest('.strip').dataset.k,a=b.dataset.a,c=ch[k];
